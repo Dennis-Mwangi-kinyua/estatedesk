@@ -30,6 +30,20 @@ try {
   const page = await application.firstWindow();
   await page.waitForURL(`${origin}/login?source=desktop`);
   await page.getByRole("heading", { name: "Desktop workspace" }).waitFor();
+  assert.equal(await application.evaluate(async ({ Menu, shell }) => {
+    const help = Menu.getApplicationMenu().items.find(item => item.label === "Help");
+    const status = help?.submenu.items.find(item => item.label === "System status");
+    if (!status) throw new Error("System status menu item is missing");
+    const original = shell.openExternal;
+    try {
+      let opened;
+      shell.openExternal = async url => { opened = url; };
+      status.click();
+      return opened;
+    } finally {
+      shell.openExternal = original;
+    }
+  }), "https://estatedesk.co.ke/status");
   assert.deepEqual(await page.evaluate(() => ({ node: typeof window.require, process: typeof window.process })),
     { node: "undefined", process: "undefined" });
   assert.deepEqual(await application.evaluate(({ BrowserWindow }) => {

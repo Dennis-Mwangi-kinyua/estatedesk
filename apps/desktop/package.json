@@ -1,6 +1,6 @@
 {
   "name": "@estatedesk/desktop",
-  "version": "0.2.1",
+  "version": "0.2.2",
   "private": true,
   "description": "EstateDesk desktop workspace",
   "author": "EstateDesk",

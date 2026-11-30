@@ -7,6 +7,16 @@ const origin = appOrigin(app.isPackaged ? undefined : process.env.ESTATEDESK_DES
 let window;
 let checkForUpdates = () => {};
 
+async function openSystemStatus() {
+  try {
+    await shell.openExternal(new URL("/status", appOrigin()).href);
+  } catch {
+    if (window && !window.isDestroyed()) {
+      dialog.showErrorBox("System status", "Open estatedesk.co.ke/status in your browser.");
+    }
+  }
+}
+
 function createWindow() {
   window = new BrowserWindow({
     title: "EstateDesk", width: 1280, height: 850, minWidth: 360, minHeight: 600,
@@ -50,10 +60,11 @@ function createWindow() {
     if (!mainFrame || code === -3 || window.isDestroyed()) return;
     const result = await dialog.showMessageBox(window, {
       type: "warning", title: "EstateDesk is unavailable",
-      message: "Check your internet connection, then try again.", buttons: ["Retry", "Close"],
+      message: "Check your internet connection, then try again.", buttons: ["Retry", "Close", "System status"], cancelId: 1,
     });
     if (window.isDestroyed()) return;
     if (result.response === 0) void contents.loadURL(`${origin}/login?source=desktop`).catch(() => {});
+    else if (result.response === 2) void openSystemStatus();
     else window.close();
   });
   void contents.loadURL(`${origin}/login?source=desktop`).catch(() => {});
@@ -68,7 +79,10 @@ else {
       { role: "fileMenu" }, { role: "editMenu" },
       { label: "View", submenu: [{ role: "reload" }, { role: "resetZoom" }, { role: "zoomIn" }, { role: "zoomOut" }, { role: "togglefullscreen" }] },
       { role: "windowMenu" },
-      { label: "Help", submenu: [{ label: "Check for updates", click: () => { void checkForUpdates(); } }] },
+      { label: "Help", submenu: [
+        { label: "System status", click: () => { void openSystemStatus(); } },
+        { label: "Check for updates", click: () => { void checkForUpdates(); } },
+      ] },
     ]));
     createWindow();
     if (app.isPackaged && ["win32", "darwin"].includes(process.platform)) {

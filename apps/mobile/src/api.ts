@@ -52,6 +52,10 @@ function baseUrl() {
 }
 
 
+export function systemStatusUrl() {
+  return new URL("/status", baseUrl()).href;
+}
+
 async function request(path: string, options: { method?: string; body?: unknown; form?: FormData; anonymous?: boolean; guestToken?: string } = {}) {
   const origin = baseUrl();
   const sessionCookie = options.anonymous ? null : await SecureStore.getItemAsync(SESSION_KEY);

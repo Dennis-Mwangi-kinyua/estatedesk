@@ -8,6 +8,7 @@ import { PublicAccessFooter } from "@/components/marketing/public-access-footer"
 import { PublicAccessHeader } from "@/components/marketing/public-access-header";
 import { ReferralCodeField } from "@/components/marketing/referral-code-field";
 import { publicPageMetadata } from "@/lib/seo";
+import { marketplaceContactTopic } from "./topics";
 import { contactSalesAction } from "./actions";
 
 export const metadata: Metadata = publicPageMetadata({
@@ -19,6 +20,7 @@ export const metadata: Metadata = publicPageMetadata({
 
 type SearchParams = Promise<{
   request?: string;
+  topic?: string;
   ref?: string;
   referral?: string;
 }>;
@@ -56,11 +58,11 @@ const responseSteps = [
   },
 ];
 
-function requestMessage(status?: string): RequestMessage | null {
+function requestMessage(status: string | undefined, marketplace: boolean): RequestMessage | null {
   if (status === "sent") {
     return {
       tone: "success",
-      title: "Sales request received",
+      title: marketplace ? "Enquiry received" : "Sales request received",
       text: "Thank you. The EstateDesk team has received your request and will follow up with the right next step.",
     };
   }
@@ -77,7 +79,9 @@ function requestMessage(status?: string): RequestMessage | null {
     return {
       tone: "warning",
       title: "Some details need attention",
-      text: "Please confirm your name, company, work email, and property type before submitting again.",
+      text: marketplace
+        ? "Check your name, email address and message before submitting again."
+        : "Please confirm your name, company, work email, and property type before submitting again.",
     };
   }
 
@@ -123,7 +127,8 @@ export default async function ContactPage({
   searchParams: SearchParams;
 }) {
   const params = await searchParams;
-  const message = requestMessage(params.request);
+  const topic = marketplaceContactTopic(params.topic);
+  const message = requestMessage(params.request, Boolean(topic));
   const referralCode = (params.ref ?? params.referral ?? "").trim();
   const inputClassName =
     "h-12 w-full rounded-2xl border border-slate-200/85 bg-white/90 px-3 text-sm text-slate-950 outline-none transition placeholder:text-slate-400 focus:border-slate-400 focus:ring-4 focus:ring-slate-200/70 dark:border-white/[0.16] dark:bg-[#171b22] dark:text-[#f8fafc] dark:placeholder:text-[#9ca3af] dark:focus:border-white/40 dark:focus:ring-white/10";
@@ -205,10 +210,10 @@ export default async function ContactPage({
               </span>
               <div>
                 <h2 className="text-2xl font-semibold tracking-tight text-slate-950 dark:text-[#f8fafc]">
-                  Contact sales
+                  {topic?.title ?? "Contact sales"}
                 </h2>
                 <p className="mt-1 text-sm leading-6 text-slate-500 dark:text-[#d1d5db]">
-                  Send your details and the EstateDesk team will follow up using the contact information you provide.
+                  {topic?.prompt ?? "Send your details and the EstateDesk team will follow up using the contact information you provide."}
                 </p>
               </div>
             </div>
@@ -216,8 +221,9 @@ export default async function ContactPage({
             <form
               action={contactSalesAction}
               className="space-y-3"
-              data-conversion-event="contact_sales_submit"
+              data-conversion-event={topic ? undefined : "contact_sales_submit"}
             >
+              {topic && <input type="hidden" name="topic" value={topic.key} />}
               <div className="hidden" aria-hidden="true">
                 <label>
                   Website
@@ -230,7 +236,7 @@ export default async function ContactPage({
                 </label>
               </div>
 
-              <div className="grid gap-3 sm:grid-cols-2">
+              <div className={topic ? "grid gap-3" : "grid gap-3 sm:grid-cols-2"}>
                 <Field label="Full name">
                   <input
                     name="fullName"
@@ -244,21 +250,23 @@ export default async function ContactPage({
                   />
                 </Field>
 
-                <Field label="Company">
-                  <input
-                    name="companyName"
-                    type="text"
-                    required
-                    minLength={2}
-                    maxLength={160}
-                    autoComplete="organization"
-                    className={inputClassName}
-                    placeholder="Acme Properties"
-                  />
-                </Field>
+                {!topic && (
+                  <Field label="Company">
+                    <input
+                      name="companyName"
+                      type="text"
+                      required
+                      minLength={2}
+                      maxLength={160}
+                      autoComplete="organization"
+                      className={inputClassName}
+                      placeholder="Acme Properties"
+                    />
+                  </Field>
+                )}
               </div>
 
-              <Field label="Work email">
+              <Field label={topic ? "Email" : "Work email"}>
                 <input
                   name="workEmail"
                   type="email"
@@ -281,39 +289,42 @@ export default async function ContactPage({
                 />
               </Field>
 
-              <ReferralCodeField defaultCode={referralCode} />
+              {!topic && <ReferralCodeField defaultCode={referralCode} />}
 
-              <Field label="What do you manage?">
-                <select
-                  name="managedPropertyType"
-                  required
-                  className={inputClassName}
-                >
-                  <option value="Residential properties">
-                    Residential properties
-                  </option>
-                  <option value="Commercial properties">
-                    Commercial properties
-                  </option>
-                  <option value="Mixed-use properties">
-                    Mixed-use properties
-                  </option>
-                  <option value="Warehouses / godowns">
-                    Warehouses / godowns
-                  </option>
-                  <option value="Multiple property types">
-                    Multiple property types
-                  </option>
-                </select>
-              </Field>
+              {!topic && (
+                <Field label="What do you manage?">
+                  <select
+                    name="managedPropertyType"
+                    required
+                    className={inputClassName}
+                  >
+                    <option value="Residential properties">
+                      Residential properties
+                    </option>
+                    <option value="Commercial properties">
+                      Commercial properties
+                    </option>
+                    <option value="Mixed-use properties">
+                      Mixed-use properties
+                    </option>
+                    <option value="Warehouses / godowns">
+                      Warehouses / godowns
+                    </option>
+                    <option value="Multiple property types">
+                      Multiple property types
+                    </option>
+                  </select>
+                </Field>
+              )}
 
               <Field label="Message">
                 <textarea
                   name="message"
+                  required={Boolean(topic)}
                   rows={4}
                   maxLength={1200}
                   className="w-full resize-none rounded-2xl border border-slate-200/85 bg-white/90 px-3 py-3 text-sm text-slate-950 outline-none transition placeholder:text-slate-400 focus:border-slate-400 focus:ring-4 focus:ring-slate-200/70 dark:border-white/[0.16] dark:bg-[#171b22] dark:text-[#f8fafc] dark:placeholder:text-[#9ca3af] dark:focus:border-white/40 dark:focus:ring-white/10"
-                  placeholder="Number of units, team size, billing pain points, or rollout timeline"
+                  placeholder={topic ? undefined : "Number of units, team size, billing pain points, or rollout timeline"}
                 />
               </Field>
 
@@ -321,7 +332,7 @@ export default async function ContactPage({
                 type="submit"
                 className={`${publicPrimaryAction} w-full`}
               >
-                Send sales request
+                {topic ? "Send enquiry" : "Send sales request"}
                 <ArrowRight className="h-4 w-4" />
               </button>
               <p className="text-xs leading-6 text-muted-foreground">We use these details to respond to your request. Read our <Link href="/privacy" className="font-semibold underline">privacy policy</Link>.</p>

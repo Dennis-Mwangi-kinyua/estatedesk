@@ -57,7 +57,7 @@ Expected responses:
 - Alert on two consecutive deep readiness failures.
 - Alert on failed notification cron runs, failed payment callbacks, and repeated database connection failures.
 - Configure `SENTRY_DSN` or an equivalent provider before production launch.
-- Configure `NEXT_PUBLIC_STATUS_PAGE_URL` when an external public status page is available.
+- The public `/status` page checks `/api/health` from the visitor’s browser. Configure `NEXT_PUBLIC_STATUS_PAGE_URL` to link to incident and uptime history on a separately hosted public status page that stays reachable during application outages.
 - Configure `ALERT_WEBHOOK_URL` only for trusted internal alerting destinations.
 
 ## Authenticated Load Testing
