@@ -202,7 +202,12 @@ test("mobile screens cannot fall back to a website or embedded browser", async (
       if (entry.isDirectory()) await inspect(path);
       else if (/\.tsx?$/.test(path)) {
         const source = await readFile(path, "utf8");
-        assert.doesNotMatch(source, /from ["'](?:react-native-webview|expo-web-browser)["']|Linking\.openURL|tenantWorkspaceSource|workspaceSource/, path);
+        assert.doesNotMatch(source, /from ["'](?:react-native-webview|expo-web-browser)["']|tenantWorkspaceSource|workspaceSource/, path);
+        // Public incident updates are available from the dedicated status button.
+        const navigation = path === join("apps", "mobile", "src", "components", "system-status-button.tsx")
+          ? source.replace("Linking.openURL(systemStatusUrl())", "")
+          : source;
+        assert.doesNotMatch(navigation, /Linking\.openURL/, path);
       }
     }
   }
