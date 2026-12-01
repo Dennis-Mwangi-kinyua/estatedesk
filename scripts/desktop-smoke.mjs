@@ -9,7 +9,12 @@ import { _electron as electron } from "playwright";
 // Use disposable content and a private profile: this never signs in to production.
 const root = fileURLToPath(new URL("../", import.meta.url));
 const profile = await mkdtemp(path.join(tmpdir(), "estatedesk-desktop-smoke-"));
-const server = createServer((_request, response) => {
+const server = createServer((request, response) => {
+  if (request.url === "/dashboard/org/issues/smoke?view=report") {
+    response.writeHead(302, { Location: "/login" });
+    response.end();
+    return;
+  }
   response.writeHead(200, { "Content-Type": "text/html", "Cache-Control": "no-store" });
   response.end('<!doctype html><title>EstateDesk smoke</title><main><h1>Desktop workspace</h1><a href="/dashboard">Workspace</a><input aria-label="Upload" type="file"></main>');
 });
@@ -65,7 +70,12 @@ try {
   assert.equal(application.windows().length, 1);
   await page.reload();
   await page.getByRole("heading", { name: "Desktop workspace" }).waitFor();
-  console.log(`PASS desktop launch, isolation, permissions, navigation, uploads, popup policy and reload (${process.platform})`);
+  await application.evaluate(({ app }) => {
+    app.emit("second-instance", {}, ["estatedesk://open/dashboard/org/issues/smoke?view=report#notes"]);
+  });
+  await page.waitForURL(url => url.pathname === "/login" &&
+    url.searchParams.get("returnTo") === "/dashboard/org/issues/smoke?view=report#notes");
+  console.log(`PASS desktop launch, isolation, permissions, navigation, uploads, popup policy, reload and workspace link (${process.platform})`);
 } finally {
   try { await application?.close(); }
   finally {

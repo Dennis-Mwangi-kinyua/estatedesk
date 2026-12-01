@@ -1,7 +1,7 @@
 "use server";
 
 import { saveRefundProof } from "@/lib/move-outs/refund-proof";
-import { recordMoveOutRefund } from "@/lib/move-outs/refund";
+import { recordMoveOutRefund, refundPaymentContext } from "@/lib/move-outs/refund";
 import { canInspectUnit } from "@/lib/move-outs/inspection-scope";
 
 import { revalidatePath } from "next/cache";
@@ -30,6 +30,7 @@ export async function scheduleInspectionAction(formData: FormData) {
   const noticeId = String(formData.get("noticeId") ?? "").trim();
   const inspectorUserId = String(formData.get("inspectorUserId") ?? "").trim();
   const scheduledAtRaw = String(formData.get("scheduledAt") ?? "").trim();
+  const expectedInspectionVersion = formData.get("expectedInspectionVersion");
 
   if (!noticeId || !inspectorUserId || !scheduledAtRaw) {
     return { ok: false as const, error: "Choose an inspection date, time, and inspector." };
@@ -64,13 +65,16 @@ export async function scheduleInspectionAction(formData: FormData) {
         tenantId: true,
         lease: { select: { unit: { select: { id: true, propertyId: true, buildingId: true } } } },
         inspection: {
-          select: { id: true, status: true },
+          select: { id: true, status: true, updatedAt: true },
         },
       },
     });
 
     if (!notice || (notice.inspection && notice.inspection.status !== "SCHEDULED")) {
       throw new ScheduleInspectionError("This move-out notice can no longer be scheduled. Refresh the page and try again.");
+    }
+    if (expectedInspectionVersion !== null && expectedInspectionVersion !== (notice.inspection?.updatedAt.toISOString() ?? "unscheduled")) {
+      throw new ScheduleInspectionError("The inspection changed. Refresh the move-out notice and try again.");
     }
 
     const inspector = await tx.membership.findMany({
@@ -194,14 +198,27 @@ export async function recordMoveOutRefundAction(form: FormData) {
   const noticeId = String(form.get("noticeId") ?? "").trim();
   const reference = String(form.get("refundReference") ?? "").trim();
   if (!reference || reference.length > 200 || form.get("refundPaid") !== "on") throw new Error("Confirm payment and enter a refund reference (up to 200 characters).");
-  const eligible = await prisma.moveOutNotice.findFirst({ where: { id: noticeId, status: "CLOSED", lease: { orgId: session.activeOrgId!, unit: scopedUnitWhere(session.activeOrgId!, session.membershipScope) } }, include: { lease: true } });
-  if (!eligible) throw new Error("Move-out not found.");
   const proof = form.get("proof");
   if (!(proof instanceof File) || proof.size <= 0 || proof.size > 2 * 1024 * 1024) throw new Error("Attach refund payment proof (image, up to 2MB).");
   const method = String(form.get("refundMethod") ?? "");
   if (!["CASH", "BANK", "MPESA"].includes(method)) throw new Error("Select the refund payment method.");
-  const proofAssetId = await saveRefundProof(proof, { noticeId, orgId: session.activeOrgId!, unitId: eligible.lease.unitId, actorUserId: session.userId });
-  await prisma.$transaction(tx => recordMoveOutRefund(tx, { noticeId, orgId: session.activeOrgId!, actorUserId: session.userId, reference, method, proofAssetId }), { isolationLevel: "Serializable" });
+  const orgId = session.activeOrgId!;
+  const unitScope = scopedUnitWhere(orgId, session.membershipScope);
+  const reviewed = form.get("expectedRefundAmount");
+  const payment = { noticeId, orgId, reference, method, unitScope, expectedAmount: typeof reviewed === "string" ? reviewed : undefined };
+  const { notice } = await refundPaymentContext(prisma, payment);
+  const proofAssetId = await saveRefundProof(proof, { noticeId, orgId, unitId: notice.lease.unitId, actorUserId: session.userId });
+  try {
+    await prisma.$transaction(tx => recordMoveOutRefund(tx, { ...payment, actorUserId: session.userId, proofAssetId }), { isolationLevel: "Serializable" });
+  } catch (error) {
+    // An ambiguous commit may already reference this asset. Keep the evidence in that case.
+    await prisma.asset.updateMany({
+      where: { id: proofAssetId, orgId, deletedAt: null, unitId: notice.lease.unitId,
+        unit: { leases: { none: { moveOutNotices: { some: { closeout: { path: ["refundProofAssetId"], equals: proofAssetId } } } } } } },
+      data: { deletedAt: new Date() },
+    }).catch(() => {});
+    throw error;
+  }
   revalidatePath("/move-outs");
   revalidatePath("/dashboard/org/move-outs");
   revalidatePath(`/dashboard/org/move-outs/${encodePublicId(noticeId, "move-out-notice")}`);

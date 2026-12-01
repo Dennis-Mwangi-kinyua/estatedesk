@@ -26,10 +26,11 @@ export async function importBankStatementAction(formData: FormData) {
   const rows = parseBankStatement(await file.text());
   let matched = 0;
   let unmatched = 0;
+  let ambiguous = 0;
 
   await prisma.$transaction(async (tx) => {
     for (const row of rows) {
-      const payment = await tx.payment.findFirst({
+      const matches = await tx.payment.findMany({
         where: {
           orgId: session.activeOrgId!,
           method: "BANK",
@@ -40,7 +41,10 @@ export async function importBankStatementAction(formData: FormData) {
           reversedAt: null,
         },
         select: { id: true, reconciliationStatus: true },
+        take: 2,
       });
+      if (matches.length > 1) { ambiguous += 1; continue; }
+      const [payment] = matches;
       if (!payment) {
         unmatched += 1;
         continue;
@@ -75,12 +79,12 @@ export async function importBankStatementAction(formData: FormData) {
       }
       matched += 1;
     }
-  });
+  }, { isolationLevel: "Serializable" });
 
   revalidatePaymentSurfaces();
   redirect(
     paymentsMessageUrl(
-      `Bank statement processed: ${matched} matched, ${unmatched} unmatched.`,
+      `Bank statement processed: ${matched} matched, ${unmatched} unmatched, ${ambiguous} ambiguous.`,
     ),
   );
 }
@@ -94,67 +98,70 @@ export async function reconcilePaymentAction(formData: FormData) {
     redirect(paymentsMessageUrl("Payment id is required.", "error"));
   }
 
-  const payment = await prisma.payment.findFirst({
-    where: {
-      id: paymentId,
+  await prisma.$transaction(async tx => {
+    const payment = await tx.payment.findFirst({
+      where: {
+        id: paymentId,
+        orgId: session.activeOrgId!,
+      },
+      select: {
+        id: true,
+        verificationStatus: true,
+        gatewayStatus: true,
+        reversedAt: true,
+        reconciliationStatus: true,
+        amount: true,
+        reference: true,
+        externalReference: true,
+        checkoutRequestId: true,
+      },
+    });
+
+    if (!payment) {
+      redirect(paymentsMessageUrl("Payment not found in this organisation.", "error"));
+    }
+
+    const blocker = paymentReconciliationBlocker(payment);
+    if (blocker) redirect(paymentsMessageUrl(blocker, "error"));
+    if (payment.reconciliationStatus === "RECONCILED") return;
+
+    // Recheck eligibility in the write so a stale page cannot reconcile a payment
+    // that has been rejected or reversed since it was loaded.
+    const updated = await tx.payment.updateMany({
+      where: {
+        id: payment.id,
+        orgId: session.activeOrgId!,
+        verificationStatus: { in: ["VERIFIED", "NOT_REQUIRED"] },
+        gatewayStatus: "SUCCESS",
+        reversedAt: null,
+        reconciliationStatus: payment.reconciliationStatus,
+      },
+      data: {
+        reconciliationStatus: "RECONCILED",
+        reconciledAt: new Date(),
+        reconciledByUserId: session.userId,
+        reconciliationNotes: notes || "Matched against source statement.",
+      },
+    });
+
+    if (updated.count !== 1) {
+      redirect(paymentsMessageUrl("Payment status changed. Refresh and review it before reconciliation.", "error"));
+    }
+
+    await writeAuditLog({
       orgId: session.activeOrgId!,
-    },
-    select: {
-      id: true,
-      verificationStatus: true,
-      gatewayStatus: true,
-      reversedAt: true,
-      reconciliationStatus: true,
-      amount: true,
-      reference: true,
-      externalReference: true,
-      checkoutRequestId: true,
-    },
-  });
-
-  if (!payment) {
-    redirect(paymentsMessageUrl("Payment not found in this organisation.", "error"));
-  }
-
-  const blocker = paymentReconciliationBlocker(payment);
-  if (blocker) redirect(paymentsMessageUrl(blocker, "error"));
-
-  // Recheck eligibility in the write so a stale page cannot reconcile a payment
-  // that has been rejected or reversed since it was loaded.
-  const updated = await prisma.payment.updateMany({
-    where: {
-      id: payment.id,
-      orgId: session.activeOrgId!,
-      verificationStatus: { in: ["VERIFIED", "NOT_REQUIRED"] },
-      gatewayStatus: "SUCCESS",
-      reversedAt: null,
-    },
-    data: {
-      reconciliationStatus: "RECONCILED",
-      reconciledAt: new Date(),
-      reconciledByUserId: session.userId,
-      reconciliationNotes: notes || "Matched against source statement.",
-    },
-  });
-
-  if (updated.count !== 1) {
-    revalidatePaymentSurfaces();
-    redirect(paymentsMessageUrl("Payment status changed. Refresh and review it before reconciliation.", "error"));
-  }
-
-  await writeAuditLog({
-    orgId: session.activeOrgId!,
-    actorUserId: session.userId,
-    action: "PAYMENT_RECONCILED",
-    entityType: "Payment",
-    entityId: payment.id,
-    metadata: {
-      amount: Number(payment.amount),
-      reference:
-        payment.externalReference ?? payment.reference ?? payment.checkoutRequestId,
-      previousStatus: payment.reconciliationStatus,
-    },
-  });
+      actorUserId: session.userId,
+      action: "PAYMENT_RECONCILED",
+      entityType: "Payment",
+      entityId: payment.id,
+      metadata: {
+        amount: Number(payment.amount),
+        reference:
+          payment.externalReference ?? payment.reference ?? payment.checkoutRequestId,
+        previousStatus: payment.reconciliationStatus,
+      },
+    }, tx);
+  }, { isolationLevel: "Serializable" });
 
   revalidatePaymentSurfaces();
   redirect(paymentsMessageUrl("Payment reconciled successfully."));
@@ -169,50 +176,57 @@ export async function disputePaymentReconciliationAction(formData: FormData) {
     throw new Error("Payment id is required.");
   }
 
-  const payment = await prisma.payment.findFirst({
-    where: {
-      id: paymentId,
+  await prisma.$transaction(async tx => {
+    const payment = await tx.payment.findFirst({
+      where: {
+        id: paymentId,
+        orgId: session.activeOrgId!,
+      },
+      select: {
+        id: true,
+        reconciliationStatus: true,
+        reversedAt: true,
+        verificationStatus: true,
+        amount: true,
+        reference: true,
+        externalReference: true,
+        checkoutRequestId: true,
+      },
+    });
+
+    if (!payment) {
+      throw new Error("Payment not found.");
+    }
+
+    if (payment.reversedAt || payment.verificationStatus === "REVERSED") throw new Error("Reversed payments cannot be flagged for reconciliation.");
+    if (payment.reconciliationStatus === "DISPUTED") return;
+
+    await tx.payment.update({
+      where: { id: payment.id },
+      data: {
+        reconciliationStatus: "DISPUTED",
+        reconciledAt: null,
+        reconciledByUserId: null,
+        reconciliationNotes:
+          notes || "Flagged for reconciliation review by finance.",
+      },
+    });
+
+    await writeAuditLog({
       orgId: session.activeOrgId!,
-    },
-    select: {
-      id: true,
-      reconciliationStatus: true,
-      amount: true,
-      reference: true,
-      externalReference: true,
-      checkoutRequestId: true,
-    },
-  });
-
-  if (!payment) {
-    throw new Error("Payment not found.");
-  }
-
-  await prisma.payment.update({
-    where: { id: payment.id },
-    data: {
-      reconciliationStatus: "DISPUTED",
-      reconciledAt: null,
-      reconciledByUserId: null,
-      reconciliationNotes:
-        notes || "Flagged for reconciliation review by finance.",
-    },
-  });
-
-  await writeAuditLog({
-    orgId: session.activeOrgId!,
-    actorUserId: session.userId,
-    action: "PAYMENT_RECONCILIATION_DISPUTED",
-    entityType: "Payment",
-    entityId: payment.id,
-    metadata: {
-      amount: Number(payment.amount),
-      reference:
-        payment.externalReference ?? payment.reference ?? payment.checkoutRequestId,
-      previousStatus: payment.reconciliationStatus,
-      notes: notes || null,
-    },
-  });
+      actorUserId: session.userId,
+      action: "PAYMENT_RECONCILIATION_DISPUTED",
+      entityType: "Payment",
+      entityId: payment.id,
+      metadata: {
+        amount: Number(payment.amount),
+        reference:
+          payment.externalReference ?? payment.reference ?? payment.checkoutRequestId,
+        previousStatus: payment.reconciliationStatus,
+        notes: notes || null,
+      },
+    }, tx);
+  }, { isolationLevel: "Serializable" });
 
   revalidatePaymentSurfaces();
   redirect(paymentsMessageUrl("Payment flagged for reconciliation review."));

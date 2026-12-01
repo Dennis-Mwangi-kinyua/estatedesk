@@ -1,6 +1,6 @@
 const { test } = require("node:test");
 const assert = require("node:assert/strict");
-const { appOrigin, trustedNavigation, externalUrl } = require("../policy.cjs");
+const { appOrigin, trustedNavigation, externalUrl, desktopLink } = require("../policy.cjs");
 
 test("packaged apps only use the production origin", () => {
   assert.equal(appOrigin(), "https://estatedesk.co.ke");
@@ -23,4 +23,18 @@ test("navigation rejects lookalike hosts, credentials and non-web protocols", ()
 test("external browser launches accept only credential-free HTTPS URLs", () => {
   assert.equal(externalUrl("https://example.com/document.pdf"), "https://example.com/document.pdf");
   for (const url of ["file:///etc/passwd", "javascript:alert(1)", "http://example.com", "https://secret@example.com", "ms-settings:privacy"]) assert.equal(externalUrl(url), null);
+});
+
+test("protocol links keep workspace paths, queries and fragments on the configured origin", () => {
+  const origin = appOrigin();
+  assert.equal(desktopLink("estatedesk://open/dashboard/org/issues/abc?tab=details#notes", origin),
+    `${origin}/dashboard/org/issues/abc?tab=details#notes`);
+  for (const link of [
+    "estatedesk://open//example.com/dashboard",
+    "estatedesk://open/dashboard/%2e%2e/api",
+    "estatedesk://open/dashboard/%5c%5cexample.com",
+    "estatedesk://open@someone.example/dashboard",
+    "estatedesk://open/login?returnTo=/dashboard",
+    "estatedesk://open/dashboarding",
+  ]) assert.equal(desktopLink(link, origin), null);
 });

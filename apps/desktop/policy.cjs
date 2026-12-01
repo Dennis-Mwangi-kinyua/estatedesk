@@ -24,4 +24,18 @@ function externalUrl(value) {
   } catch { return null; }
 }
 
-module.exports = { appOrigin, trustedNavigation, externalUrl };
+function workspaceUrl(value, origin) {
+  if (typeof value !== "string" || value.length > 2048 || /[\\\u0000-\u0020]|%2f|%5c/i.test(value)) return null;
+  if (!value.startsWith("/") || value.startsWith("//")) return null;
+  const url = new URL(value, origin);
+  return /^\/(dashboard|platform)(?:\/|$)/.test(url.pathname) ? url.href : null;
+}
+
+function desktopLink(value, origin) {
+  const prefix = "estatedesk://open/";
+  return typeof value === "string" && value.startsWith(prefix)
+    ? workspaceUrl(value.slice(prefix.length - 1), origin)
+    : null;
+}
+
+module.exports = { appOrigin, trustedNavigation, externalUrl, workspaceUrl, desktopLink };

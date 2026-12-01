@@ -31,6 +31,8 @@ function NativeRecordWorkspace({ target, open, onBack, onError, reviewPayments, 
   const [userDetail, setUserDetail] = useState<NativeWorkspaceRecord | null>(null);
   const [detailBusy, setDetailBusy] = useState(false);
   const [detailError, setDetailError] = useState("");
+  const [sharingReport, setSharingReport] = useState(false);
+  const reportRequest = useRef(false);
   const detailRequest = useRef(0);
   const rentStatement = target.kind === "organization" && target.path === "/dashboard/org/collections/statement";
   const userDirectory = target.kind === "platform" && target.path === "/platform/users";
@@ -41,6 +43,22 @@ function NativeRecordWorkspace({ target, open, onBack, onError, reviewPayments, 
   const grid = useCardGrid();
   const detail = userDetail?.id === expanded ? userDetail : data?.records.find(record => record.id === expanded);
   const closeDetail = () => { detailRequest.current++; setExpanded(null); setUserDetail(null); setDetailError(""); setDetailBusy(false); };
+  const shareInspectionReport = async (id: string) => {
+    if (reportRequest.current) return;
+    reportRequest.current = true;
+    setSharingReport(true);
+    setDetailError("");
+    onMutationBusy(true);
+    try { await api.shareOrganizationInspection(id); }
+    catch (cause) {
+      if (cause instanceof api.ApiError && cause.status === 401) onError(cause);
+      else setDetailError(cause instanceof Error ? cause.message : "Unable to share the inspection report.");
+    } finally {
+      reportRequest.current = false;
+      setSharingReport(false);
+      onMutationBusy(false);
+    }
+  };
   const openUser = async (id: string) => {
     const request = ++detailRequest.current;
     setExpanded(id); setUserDetail(null); setDetailBusy(true); setDetailError("");
@@ -80,7 +98,10 @@ function NativeRecordWorkspace({ target, open, onBack, onError, reviewPayments, 
   return <View style={{ gap: 22 }} onLayout={grid.onLayout}>
     {detail ? <WorkspaceRecordPage record={detail} workspace={userDirectory && organization ? `${organization.name} users` : target.title} emoji={target.emoji} close={() => target.recordId && !rentStatement ? onBack() : closeDetail()} open={link => { closeDetail(); open({ ...link, kind: target.kind }); }} act={(actionId, recordId) => setAction({ actionId, recordId })}>
       {detailBusy ? <View style={styles.card}><ActivityIndicator accessibilityLabel="Loading user identity details" /><Text style={styles.subtitle}>Loading identity details…</Text></View> : null}
-      {detailError ? <View style={styles.card}><Text accessibilityRole="alert" style={styles.subtitle}>{detailError}</Text><Button label="Retry user details" onPress={() => { if (expanded) void openUser(expanded); }} /></View> : null}
+      {detailError ? <View style={styles.card}><Text accessibilityRole="alert" style={styles.subtitle}>{detailError}</Text>{userDirectory ? <Button label="Retry user details" onPress={() => { if (expanded) void openUser(expanded); }} /> : null}</View> : null}
+      {target.kind === "organization" && target.path === "/dashboard/org/inspections" && detail.status === "COMPLETED"
+        ? <Button label={sharingReport ? "Preparing inspection report…" : "Share inspection report"} icon="download" disabled={sharingReport} onPress={() => { void shareInspectionReport(detail.id); }} />
+        : null}
       {actionForm}
     </WorkspaceRecordPage> : actionForm}
     <View style={dashboardStyles.hero}>

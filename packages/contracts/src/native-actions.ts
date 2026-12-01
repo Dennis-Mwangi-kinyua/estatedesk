@@ -3,6 +3,7 @@ import { z } from "zod";
 export const nativeActionLinkSchema = z.object({ id: z.string(), title: z.string(), destructive: z.boolean().optional() });
 export const nativeActionFieldSchema = z.object({
   name: z.string(), label: z.string(), type: z.enum(["hidden", "text", "multiline", "email", "phone", "decimal", "integer", "password", "date", "datetime", "select", "photo", "organization", "properties", "multiselect", "checkbox", "signature"]),
+  fileType: z.literal("csv").optional(),
   organizationField: z.string().max(100).optional(),
   required: z.boolean().optional(), maxLength: z.number().optional(), defaultValue: z.string().optional(),
   options: z.array(z.object({ value: z.string(), label: z.string() })).optional(),

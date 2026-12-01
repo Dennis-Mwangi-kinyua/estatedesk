@@ -34,7 +34,7 @@ export async function fixture(deposit = 12000) {
   };
   const close = () => prisma.$transaction(tx => closeMoveOut(tx, input), { isolationLevel: "Serializable", timeout: 15000 });
   const proof = await prisma.asset.create({ data: { orgId: org.id, unitId: unit.id, uploadedByUserId: actor.id, fileName: "refund.png", fileType: "image", mimeType: "image/png", key: "private/refund.png", size: 100, metadata: { purpose: "refund_proof" } } });
-  const refund = (reference = `REFUND-${notice.id}`) => prisma.$transaction(tx => recordMoveOutRefund(tx, { ...input, reference, method: "BANK", proofAssetId: proof.id }), { isolationLevel: "Serializable", timeout: 15000 });
+  const refund = (reference = `REFUND-${notice.id}`, expectedAmount?: string) => prisma.$transaction(tx => recordMoveOutRefund(tx, { ...input, reference, method: "BANK", proofAssetId: proof.id, expectedAmount }), { isolationLevel: "Serializable", timeout: 15000 });
   const cleanup = async () => { await prisma.accountingJournalLine.deleteMany({ where: { orgId: org.id } }); await prisma.organization.delete({ where: { id: org.id } }); await prisma.user.delete({ where: { id: actor.id } }); await prisma.$disconnect(); };
   return { prisma, org, actor, unit, tenant, lease, notice, rent, water, form, close, approveArrears, refund, cleanup, verifyPayment, period };
 }

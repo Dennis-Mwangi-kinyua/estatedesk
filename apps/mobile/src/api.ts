@@ -310,6 +310,9 @@ export async function shareTenantDocument(url: string) {
   if (!path) throw new Error("This document link is unavailable.");
   return downloadPdf(path, "tenant-document", true);
 }
+export async function shareOrganizationInspection(id: string) {
+  return downloadPdf(`/api/mobile/org/inspections/${encodeURIComponent(id)}/report`, `inspection-${id.replace(/[^a-zA-Z0-9-]/g, "")}`, true);
+}
 async function downloadPdf(path: string, filename: string, share: boolean) {
   const cookie = await SecureStore.getItemAsync(SESSION_KEY);
   const controller = new AbortController(); const timeout = setTimeout(() => controller.abort(), 30000);

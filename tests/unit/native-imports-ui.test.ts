@@ -4,6 +4,23 @@ import { build } from "esbuild";
 import { createRequire } from "node:module";
 import path from "node:path";
 import { launchTestBrowser } from "../helpers/browser";
+import { strToU8, zipSync } from "fflate";
+import { spreadsheetImportCsv } from "../../apps/mobile/src/spreadsheet-import";
+
+test("Excel conversion preserves identifying text and quotes CSV fields", async () => {
+  const spreadsheet = "http://schemas.openxmlformats.org/spreadsheetml/2006/main";
+  const office = "http://schemas.openxmlformats.org/officeDocument/2006/relationships";
+  const relations = "http://schemas.openxmlformats.org/package/2006/relationships";
+  const workbook = zipSync({
+    "xl/workbook.xml": strToU8(`<workbook xmlns="${spreadsheet}" xmlns:r="${office}"><sheets><sheet name="Tenants" sheetId="1" r:id="rId1"/></sheets></workbook>`),
+    "xl/_rels/workbook.xml.rels": strToU8(`<Relationships xmlns="${relations}"><Relationship Id="rId1" Type="${office}/worksheet" Target="worksheets/sheet1.xml"/></Relationships>`),
+    "xl/worksheets/sheet1.xml": strToU8(`<worksheet xmlns="${spreadsheet}"><dimension ref="A1:B2"/><sheetData>
+      <row r="1"><c r="A1" t="inlineStr"><is><t>fullName</t></is></c><c r="B1" t="inlineStr"><is><t>phone</t></is></c></row>
+      <row r="2"><c r="A2" t="inlineStr"><is><t>Wanjiku, "Jane"</t></is></c><c r="B2" t="inlineStr"><is><t>0712345678</t></is></c></row>
+    </sheetData></worksheet>`),
+  });
+  assert.equal(await spreadsheetImportCsv(workbook.buffer as ArrayBuffer), 'fullName,phone\n"Wanjiku, ""Jane""",0712345678');
+});
 
 test("native CSV imports invalidate changed previews and require confirmation before writing", async () => {
   const require = createRequire(import.meta.url);

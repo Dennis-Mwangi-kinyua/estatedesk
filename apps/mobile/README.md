@@ -1,8 +1,14 @@
-## CSV file selection update — 18 November 2026
+## CSV and Excel imports
 
-Native imports now offer a CSV document picker with a 1 MB file limit, a 250,000-character content limit, BOM removal and rejection of binary content. Files still require server validation and explicit import confirmation. Temporary picker copies are deleted after reading. Excel workbooks must first be exported as UTF-8 CSV. This adds a native dependency and requires rebuilding the app; installed-device picker acceptance remains outstanding. See [installable release instructions](../../docs/INSTALLABLE_RELEASES.md). Earlier dated statements about missing file selection below are historical.
+Native imports accept UTF-8 CSV and Excel `.xlsx` files up to 1 MB. Excel imports read the first worksheet on the device and use the same 500-row and 250,000-character import limits. Include a header row and format phone numbers and IDs as text to preserve leading zeroes. Converted data requires server validation and explicit import confirmation. The picker deletes its temporary copy after reading. Installed-device picker acceptance remains outstanding. See [installable release instructions](../../docs/INSTALLABLE_RELEASES.md).
 
 # EstateDesk mobile
+
+## Move-out and payment operations
+
+Open a completed notice under **Move-outs** to prepare and share the settlement PDF. Enter the handover date and itemized costs. Review the current bill balances and deposit in the report, request arrears approval if needed, then confirm handover. A changed report, balance or approval requires a fresh review. Pending deposit refunds can be recorded with a payment reference, method and photo proof after any required approval.
+
+Organization-wide payment managers can choose or paste a bank statement CSV under **Payments**. Matches use the transaction reference and exact amount. Ambiguous and unmatched rows are counted separately. Eligible payment records expose reconciliation, dispute and reversal actions.
 
 ## Cross-platform additions — 17 November 2026
 

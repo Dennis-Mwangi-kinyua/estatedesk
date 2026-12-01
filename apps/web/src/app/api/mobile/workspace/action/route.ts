@@ -1,9 +1,12 @@
+import { executeNativePaymentAction } from "@/lib/mobile/native-payment-actions";
 import { executeNativeCollectionAction } from "@/lib/mobile/native-collections";
 import { executeNativePrivacyAction } from "@/lib/mobile/native-privacy";
 import { executeNativeLandlordAction } from "@/lib/mobile/native-landlord-actions";
 import { executeNativeCrmAction } from "@/lib/mobile/native-crm";
 import { guardedSubmission, submissionIdentity } from "@/lib/workflow/submissions";
 import { executeNativeResolutionAction } from "@/lib/mobile/native-resolution-actions";
+import { executeNativeIssueAction } from "@/lib/mobile/native-issue-actions";
+import { executeNativeMoveOutAction } from "@/lib/mobile/native-move-out-actions";
 import { nativeActionRequestSchema, nativeActionDefinitionSchema, nativeActionFormData } from "@estatedesk/contracts/mobile";
 import { executeNativeOperatorAction } from "@/lib/mobile/native-operator-actions";
 import { prisma } from "@/lib/prisma";
@@ -106,6 +109,18 @@ export async function POST(request: Request) {
         return result && "error" in result ? mobileJson({ error: result.error }, 400) : result ? mobileJson(result) : mobileJson({ error: "This action is unavailable." }, 403);
       }
       if (kind === "organization" && input.actionId.startsWith("resolution.")) return mobileJson(await executeNativeResolutionAction(session, input.path, input.actionId, input.recordId, form));
+      if (kind === "organization" && input.actionId.startsWith("issue.")) {
+        const result = await executeNativeIssueAction(session, input.path, input.actionId, input.recordId, form);
+        return "error" in result ? mobileJson(result, 400) : mobileJson(result);
+      }
+      if (kind === "organization" && input.actionId.startsWith("payment.")) {
+        const result = await executeNativePaymentAction(input.actionId, input.recordId, form);
+        return "error" in result ? mobileJson(result, 400) : mobileJson(result);
+      }
+      if (kind === "organization" && input.actionId.startsWith("move-out.")) {
+        const result = await executeNativeMoveOutAction(request, session, input.path, input.actionId, input.recordId, form);
+        return "error" in result ? mobileJson(result, 400) : mobileJson(result);
+      }
       if (kind === "organization" && (input.actionId === "unit.edit" || input.actionId.startsWith("inventory."))) {
         const result = await executeNativeInventoryAction(session, input.path, input.actionId, input.recordId, form);
         return result.error ? mobileJson({ error: result.error }, 400) : mobileJson({ ok: true, message: result.message ?? "Unit saved." });
@@ -208,7 +223,7 @@ export async function POST(request: Request) {
       throw cause;
     }
     };
-    const guarded = /^(privacy\.|bnb\.|landlord\.|crm\.|job\.|notification\.retry|accounting\.|identity\.|provider\.)/.test(input.actionId);
+    const guarded = input.actionId !== "move-out.prepare-settlement" && /^(payment\.|move-out\.|privacy\.|bnb\.|landlord\.|crm\.|job\.|notification\.retry|accounting\.|identity\.|provider\.)/.test(input.actionId);
     return guarded && input.submissionId
       ? guardedSubmission(prisma, submissionIdentity(session.userId, `${session.activeOrgId ?? "platform"}:${input.path}:${input.actionId}:${input.recordId ?? ""}`, input.submissionId, input.values), execute)
       : execute();
