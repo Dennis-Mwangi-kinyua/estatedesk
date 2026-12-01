@@ -180,6 +180,13 @@ export const publicSiteIndexItems: readonly PublicSiteIndexItem[] = [
     changefreq: "monthly",
   },
   {
+    title: "Downloads",
+    path: "/downloads",
+    description: "EstateDesk Windows desktop app downloads.",
+    priority: "0.5",
+    changefreq: "monthly",
+  },
+  {
     title: "Status",
     path: "/status",
     description:

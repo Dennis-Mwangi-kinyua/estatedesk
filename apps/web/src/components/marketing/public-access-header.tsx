@@ -5,13 +5,13 @@ import Link from "@/components/navigation/workspace-link";
 import { VisualSticker } from "@/components/shared/visual-sticker";
 import { useNavigationDialog } from "@/components/navigation/use-navigation-dialog";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { ArrowRight, ChevronDown, Menu, MessageCircleQuestion, X } from "lucide-react";
+import { ArrowRight, ChevronDown, Download, Menu, MessageCircleQuestion, X } from "lucide-react";
 import { BookOpen, Building2, BedDouble, House as Home, LogIn, Mail, Search, UserRoundPlus as UserPlus, WalletCards } from "@/components/shared/colored-icons";
 import { usePathname } from "next/navigation";
 import { HeaderThemeToggle } from "@/components/theme/theme-toggle";
 
 type PublicAccessHeaderProps = {
-  active?: "home" | "vacancies" | "stays" | "services" | "providers" | "pricing" | "contact" | "faq" | "guides" | "careers";
+  active?: "home" | "vacancies" | "stays" | "services" | "providers" | "pricing" | "contact" | "faq" | "guides" | "careers" | "downloads";
   loginHref?: string;
   loginLabel?: string;
   showPricing?: boolean;
@@ -24,6 +24,7 @@ const publicLinks = [
   { href: "/stays", label: "Short stays", key: "stays", icon: BedDouble },
   { href: "/register?intent=demo", label: "Book a free demo", key: "demo", icon: MessageCircleQuestion },
   { href: "/services", label: "Product overview", key: "services", icon: Search },
+  { href: "/downloads", label: "Downloads", key: "downloads", icon: Download },
   { href: "/pricing", label: "Pricing", key: "pricing", icon: WalletCards },
   { href: "/guides", label: "Guides", key: "guides", icon: BookOpen },
   { href: "/faq", label: "FAQ", key: "faq", icon: MessageCircleQuestion },
@@ -31,7 +32,7 @@ const publicLinks = [
 ] as const;
 
 const navigationGroups = [
-  { label: "Product", keys: ["services", "demo", "pricing"] },
+  { label: "Product", keys: ["services", "demo", "pricing", "downloads"] },
   { label: "Find a property", keys: ["vacancies", "stays"] },
   { label: "Careers", keys: ["careers"] },
   { label: "Resources", keys: ["guides", "faq", "contact"] },

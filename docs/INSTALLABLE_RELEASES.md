@@ -28,6 +28,8 @@ Preview and production builds use `https://estatedesk.co.ke`. Deploy and verify 
 
 Run **Cross-platform artifacts**. Download the per-operating-system artifacts after each job succeeds. Current workflow artifacts are unsigned review builds. Public Windows releases require publisher signing; macOS releases require Developer ID signing/notarization and Gatekeeper acceptance. Configure publisher credentials through protected CI secrets before adding signing to release automation.
 
+Upload the signed Windows setup executable to public HTTPS storage. Set `WINDOWS_DESKTOP_INSTALLER_URL` in the web deployment to the direct `.exe` URL, then rebuild the web app to enable the button on `/downloads`. The page shows its availability message when the URL is unset.
+
 On a target development OS, `npm run desktop:package` writes to `apps/desktop/release`. Desktop loads the hosted backend. It does not provide a local database or automatic binary updates.
 
 ## Acceptance before distribution
