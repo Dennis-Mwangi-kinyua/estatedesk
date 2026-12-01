@@ -1,4 +1,4 @@
-import type { IssueStatusFilter, OrgIssue } from "../_lib/types";
+import type { IssueStatusFilter, OrgIssue } from "@/lib/issues/organization/types";
 import { StatusActionButton } from "./status-action-button";
 
 export function IssueDetailsStatusActions({

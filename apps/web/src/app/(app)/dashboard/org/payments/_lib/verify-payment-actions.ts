@@ -1,8 +1,8 @@
 "use server";
 import { redirect } from "next/navigation";
 import { prisma } from "@/lib/prisma";
-import { paymentsMessageUrl, readString, requirePaymentReviewer, revalidatePaymentSurfaces } from "./payment-action-shared";
-import { verifyPayment } from "./verify-payment";
+import { paymentsMessageUrl, readString, requirePaymentReviewer, revalidatePaymentSurfaces } from "@/lib/payments/payment-action-shared";
+import { verifyPayment } from "@/lib/payments/verify-payment";
 
 export async function verifyTenantPaymentAction(formData: FormData) {
   const session = await requirePaymentReviewer();

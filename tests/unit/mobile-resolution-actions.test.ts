@@ -9,7 +9,7 @@ test("native completion reviews enforce role, scope, reviewed version and persis
   const mocks: Record<string, string> = {
     "server-only": "",
     "@/lib/prisma": `export const prisma={issueResolutionReport:{findFirst:async args=>{const f=globalThis.__resolutionFixture;f.calls.push(args);return args.select.id?(f.saved?{id:'report-owned'}:null):f.row}}};`,
-    "@/app/(app)/dashboard/org/issues/actions": `async function review(){const f=globalThis.__resolutionFixture;f.writes++;f.saved=f.persist;throw new Error('NEXT_REDIRECT')}export const approveIssueResolutionReportAction=review;export const rejectIssueResolutionReportAction=review;`,
+    "@/lib/issues/organization-actions": `async function review(){const f=globalThis.__resolutionFixture;f.writes++;f.saved=f.persist;throw new Error('NEXT_REDIRECT')}export const approveIssueResolutionReportAction=review;export const rejectIssueResolutionReportAction=review;`,
     "next/dist/client/components/redirect-error": `export const isRedirectError=e=>e.message==='NEXT_REDIRECT';`,
   };
   const bundle = await build({ entryPoints: ["apps/web/src/lib/mobile/native-resolution-actions.ts"], bundle: true, write: false, platform: "node", format: "cjs", packages: "external", tsconfig: "apps/web/tsconfig.json", plugins: [{ name: "resolution-fixtures", setup(builder) {

@@ -1,7 +1,7 @@
 import type { OrgRole } from "@prisma/client";
 import { DeferredLink } from "@/components/navigation/app-links";
-import type { OrgIssuesPageData } from "../_lib/types";
-import { getIssueFilterLabel } from "../_lib/helpers";
+import type { OrgIssuesPageData } from "@/lib/issues/organization/types";
+import { getIssueFilterLabel } from "@/lib/issues/organization/helpers";
 import { IssuesHeader } from "./issues-header";
 import { IssuesHistory } from "./issues-history";
 import { IssuesPagination } from "./issues-pagination";

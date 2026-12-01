@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 export async function fixture(deposit = 12000) {
   const [{ prisma }, { ensureAccountingFoundation, postJournalEntry }, { postRentChargeAccrual, postWaterBillAccrual }, { closeMoveOut }, { recordMoveOutRefund }, { verifyPayment }, { nairobiDate, parseMoveOutDate }, { createEstateDeskReference }] = await Promise.all([
-    import("../../apps/web/src/lib/prisma"), import("../../apps/web/src/lib/accounting/engine"), import("../../apps/web/src/lib/accounting/billing"), import("../../apps/web/src/lib/move-outs/closeout"), import("../../apps/web/src/lib/move-outs/refund"), import("../../apps/web/src/app/(app)/dashboard/org/payments/_lib/verify-payment"), import("../../apps/web/src/lib/move-outs/validation"), import("../../apps/web/src/lib/estatedesk-reference"),
+    import("../../apps/web/src/lib/prisma"), import("../../apps/web/src/lib/accounting/engine"), import("../../apps/web/src/lib/accounting/billing"), import("../../apps/web/src/lib/move-outs/closeout"), import("../../apps/web/src/lib/move-outs/refund"), import("../../apps/web/src/lib/payments/verify-payment"), import("../../apps/web/src/lib/move-outs/validation"), import("../../apps/web/src/lib/estatedesk-reference"),
   ]);
   const suffix = `${Date.now()}-${Math.random().toString(36).slice(2)}`;
   const day = nairobiDate(); const date = parseMoveOutDate(day); const period = day.slice(0, 7);

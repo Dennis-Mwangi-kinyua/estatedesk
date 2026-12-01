@@ -5,8 +5,8 @@ import { CircleCheck as CheckCircle2, Clock3 } from "@/components/shared/colored
 import type {
   IssueStatusFilter,
   IssuesStats as IssuesStatsType,
-} from "../_lib/types";
-import { buildIssuesHref } from "../_lib/helpers";
+} from "@/lib/issues/organization/types";
+import { buildIssuesHref } from "@/lib/issues/organization/helpers";
 
 type StatButtonProps = {
   filter: IssueStatusFilter;

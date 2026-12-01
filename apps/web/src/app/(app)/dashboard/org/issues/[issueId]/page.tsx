@@ -1,9 +1,9 @@
 import { requireManagementAccess } from "@/lib/permissions/guards";
 import { redirect } from "next/navigation";
-import { getIssueDetailPageData } from "../_lib/queries";
+import { getIssueDetailPageData } from "@/lib/issues/organization/queries";
 import { IssueDetailWorkspace } from "./_components/issue-detail-workspace";
 import { decodePublicSlug } from "@/lib/public-id";
-import { buildIssueDetailHref } from "../_lib/helpers";
+import { buildIssueDetailHref } from "@/lib/issues/organization/helpers";
 
 type PageProps = {
   params: Promise<{

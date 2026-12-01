@@ -4,7 +4,7 @@ import { PDFDocument, StandardFonts, rgb } from "pdf-lib";
 import type { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { readAssetBytes } from "@/lib/storage/read-asset-bytes";
-import { reportChecklistItems } from "@/app/(app)/dashboard/caretaker/inspections/[inspectionId]/_lib/constants";
+import { reportChecklistItems } from "@/lib/move-outs/inspection-checklist";
 
 const PAGE_WIDTH = 595.28;
 const PAGE_HEIGHT = 841.89;

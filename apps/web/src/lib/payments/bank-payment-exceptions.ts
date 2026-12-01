@@ -4,7 +4,7 @@ import { prisma } from "@/lib/prisma";
 import { memberHasOrgPermission } from "@/lib/permissions/role-matrix";
 import { normalizeTransactionReference } from "@/lib/payments/transaction-reference";
 import { getCurrentPeriod } from "@/lib/ledger-utils";
-import { verifyPayment } from "@/app/(app)/dashboard/org/payments/_lib/verify-payment";
+import { verifyPayment } from "@/lib/payments/verify-payment";
 
 export async function resolveBankPaymentException(session: AppSession, form: FormData) {
   if (!session.activeOrgId || session.membershipScope?.scopeType !== "ORG" || !memberHasOrgPermission(session, "payments.manage")) return { error: "Organization-wide payment access is required." };

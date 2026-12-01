@@ -1,13 +1,13 @@
 import { DeferredLink } from "@/components/navigation/app-links";
 import { IssueSlaBadge } from "@/components/issues/issue-sla-badge";
-import type { OrgIssue } from "../_lib/types";
+import type { OrgIssue } from "@/lib/issues/organization/types";
 import {
   buildIssueDetailHref,
   formatDate,
   getIssueUnitLabel,
   getPriorityClasses,
   getStatusClasses,
-} from "../_lib/helpers";
+} from "@/lib/issues/organization/helpers";
 
 type IssuesTableProps = {
   issues: OrgIssue[];

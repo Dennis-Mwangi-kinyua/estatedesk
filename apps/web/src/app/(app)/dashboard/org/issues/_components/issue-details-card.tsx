@@ -1,4 +1,4 @@
-import type { CaretakerOption, IssueStatusFilter, OrgIssue } from "../_lib/types";
+import type { CaretakerOption, IssueStatusFilter, OrgIssue } from "@/lib/issues/organization/types";
 import { SurfaceCard } from "./issues-page-shell";
 import { IssueAssignmentCard } from "./issue-assignment-card";
 import { IssueDetailsStatusActions } from "./issue-details-status-actions";

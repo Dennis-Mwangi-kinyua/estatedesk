@@ -16,7 +16,7 @@ import { encodePublicId } from "@/lib/public-id";
 import { revalidatePublicVacancies } from "@/lib/public-vacancy-cache";
 import { caretakerCanCompleteInspection } from "@/lib/caretaker/issue-actions";
 import { canInspectUnit } from "@/lib/move-outs/inspection-scope";
-import { inspectionChecklistFields } from "@/app/(app)/dashboard/caretaker/inspections/[inspectionId]/_lib/constants";
+import { inspectionChecklistFields } from "@/lib/move-outs/inspection-checklist";
 import { uploadInspectionPhoto } from "@/app/(app)/dashboard/caretaker/inspections/[inspectionId]/_lib/upload-inspection-photo";
 
 export async function completeInspectionAction(formData: FormData) {

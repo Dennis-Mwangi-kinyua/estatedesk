@@ -8,16 +8,16 @@ import { requireUserSession } from "@/lib/auth/session";
 import { encodePublicId } from "@/lib/public-id";
 import { scopedIssueWhere } from "@/lib/permissions/record-scope";
 import { notifyInAppAndPush, notifyRecipients } from "@/lib/notifications/notify";
-import { getCurrentOrgContext } from "./_lib/queries";
+import { getCurrentOrgContext } from "@/lib/issues/organization/queries";
 import {
   buildIssuesHref,
   canAssignCaretakerRole,
   normalizeIssueStatusFilter,
-} from "./_lib/helpers";
+} from "@/lib/issues/organization/helpers";
 import {
   ISSUE_PAGE_PATH,
   RESOLUTION_REPORTS_QUEUE_PATH,
-} from "./_lib/types";
+} from "@/lib/issues/organization/types";
 
 export async function assignCaretakerAction(formData: FormData) {
   const issueId = String(formData.get("issueId") ?? "");

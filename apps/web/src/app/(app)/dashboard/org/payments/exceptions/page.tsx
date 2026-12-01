@@ -2,7 +2,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { prisma } from "@/lib/prisma";
 import { memberHasOrgPermission } from "@/lib/permissions/role-matrix";
-import { requirePaymentManager } from "../_lib/payment-action-shared";
+import { requirePaymentManager } from "@/lib/payments/payment-action-shared";
 import { updatePaymentException } from "./actions";
 
 export default async function BankExceptionsPage({ searchParams }: {

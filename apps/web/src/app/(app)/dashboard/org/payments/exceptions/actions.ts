@@ -3,7 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { resolveBankPaymentException } from "@/lib/payments/bank-payment-exceptions";
-import { requirePaymentManager } from "../_lib/payment-action-shared";
+import { requirePaymentManager } from "@/lib/payments/payment-action-shared";
 
 export async function updatePaymentException(form: FormData) {
   const result = await resolveBankPaymentException(await requirePaymentManager(), form);

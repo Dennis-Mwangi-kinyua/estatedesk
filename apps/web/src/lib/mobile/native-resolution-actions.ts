@@ -3,7 +3,7 @@ import type { AppSession } from "@/lib/auth/session";
 import type { NativeActionDefinition, NativeActionLink } from "@estatedesk/contracts/mobile";
 import { prisma } from "@/lib/prisma";
 import { nativeOrgWideAccess, nativeUnitScope } from "./native-workspace-policy";
-import { approveIssueResolutionReportAction, rejectIssueResolutionReportAction } from "@/app/(app)/dashboard/org/issues/actions";
+import { approveIssueResolutionReportAction, rejectIssueResolutionReportAction } from "@/lib/issues/organization-actions";
 import { isRedirectError } from "next/dist/client/components/redirect-error";
 
 export function nativeResolutionActions(status?: string): NativeActionLink[] {

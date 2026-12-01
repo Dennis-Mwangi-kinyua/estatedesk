@@ -44,8 +44,8 @@ export async function nativePaymentDefinition(session: AppSession, workspacePath
 }
 
 export async function executeNativePaymentAction(id: string, recordId: string | undefined, form: FormData) {
-  const { disputePaymentReconciliationAction, importBankStatementAction, reconcilePaymentAction } = await import("@/app/(app)/dashboard/org/payments/_lib/reconciliation-actions");
-  const { reverseVerifiedPaymentAction } = await import("@/app/(app)/dashboard/org/payments/_lib/reverse-payment-actions");
+  const { disputePaymentReconciliationAction, importBankStatementAction, reconcilePaymentAction } = await import("@/lib/payments/reconciliation-actions");
+  const { reverseVerifiedPaymentAction } = await import("@/lib/payments/reverse-payment-actions");
   const actions = { "payment.reverse": reverseVerifiedPaymentAction, "payment.reconcile": reconcilePaymentAction, "payment.dispute": disputePaymentReconciliationAction, "payment.import-statement": importBankStatementAction };
   const execute = actions[id as keyof typeof actions];
   if (!execute || !Object.hasOwn(actions, id)) return { error: "Payment action unavailable." };

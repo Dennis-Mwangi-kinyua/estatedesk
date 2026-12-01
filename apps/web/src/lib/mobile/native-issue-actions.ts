@@ -3,7 +3,7 @@ import type { AppSession } from "@/lib/auth/session";
 import type { NativeActionDefinition } from "@estatedesk/contracts/mobile";
 import { prisma } from "@/lib/prisma";
 import { nativeIssueRecordActions, nativeIssueStatusOptions } from "./native-workspace-policy";
-import { assignCaretakerAction, updateIssueStatusAction } from "@/app/(app)/dashboard/org/issues/actions";
+import { assignCaretakerAction, updateIssueStatusAction } from "@/lib/issues/organization-actions";
 import { isRedirectError } from "next/dist/client/components/redirect-error";
 import { scopedIssueWhere } from "@/lib/permissions/record-scope";
 import type { TicketStatus } from "@prisma/client";

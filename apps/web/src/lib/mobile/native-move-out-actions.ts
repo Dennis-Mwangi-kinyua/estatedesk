@@ -58,7 +58,7 @@ export async function executeNativeMoveOutAction(request: Request, session: AppS
   if (!["move-out.release-unit", "move-out.schedule-inspection"].includes(actionId)) {
     return executeNativeMoveOutFinancialAction(request, session, actionId, recordId, form);
   }
-  const { releaseMoveOutUnitAction, scheduleInspectionAction } = await import("@/app/(app)/move-outs/_lib/actions");
+  const { releaseMoveOutUnitAction, scheduleInspectionAction } = await import("@/lib/move-outs/management-actions");
   if (actionId === "move-out.release-unit") {
     await releaseMoveOutUnitAction(form);
     return { ok: true as const, message: "Unit released for rental." };

@@ -9,7 +9,7 @@ import { loadMoveOutBalances } from "@/lib/move-outs/balances";
 import { depositHeldCents, finalBillingIssues } from "@/lib/move-outs/readiness";
 import { financialStatus } from "@/lib/move-outs/financial-status";
 import { parseMoveOutDate, nairobiDate } from "@/lib/move-outs/validation";
-import { reportChecklistItems } from "@/app/(app)/dashboard/caretaker/inspections/[inspectionId]/_lib/constants";
+import { reportChecklistItems } from "@/lib/move-outs/inspection-checklist";
 import { readFile } from "node:fs/promises";
 import path from "node:path";
 import type { MoveOutReportPhoto } from "@/lib/documents/move-out-report-pdf";

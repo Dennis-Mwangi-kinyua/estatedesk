@@ -108,7 +108,7 @@ export async function nativeMoveOutFinancialDefinition(input: {
 
 export async function executeNativeMoveOutFinancialAction(request: Request, session: AppSession, actionId: string, noticeId: string, form: FormData) {
   const orgId = session.activeOrgId!;
-  const { closeMoveOutAction, recordMoveOutRefundAction } = await import("@/app/(app)/move-outs/_lib/actions");
+  const { closeMoveOutAction, recordMoveOutRefundAction } = await import("@/lib/move-outs/management-actions");
   const { requestArrearsApproval, decideArrearsApproval } = await import("@/features/move-outs/arrears-approval-actions");
   if (actionId === "move-out.prepare-settlement") {
     const date = String(form.get("actualMoveOutDate") ?? "");

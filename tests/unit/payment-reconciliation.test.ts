@@ -21,7 +21,7 @@ test("reconciliation only accepts successful, verified payments that have not be
 });
 
 async function loadReconciliationActions(fixture: Record<string, unknown>) {
-  const bundle = await build({ entryPoints: [path.resolve("apps/web/src/app/(app)/dashboard/org/payments/_lib/reconciliation-actions.ts")], bundle: true, write: false, platform: "node", format: "cjs", packages: "external", tsconfig: "apps/web/tsconfig.json", plugins: [{ name: "reconciliation-action-fixture", setup(builder) {
+  const bundle = await build({ entryPoints: [path.resolve("apps/web/src/lib/payments/reconciliation-actions.ts")], bundle: true, write: false, platform: "node", format: "cjs", packages: "external", tsconfig: "apps/web/tsconfig.json", plugins: [{ name: "reconciliation-action-fixture", setup(builder) {
     builder.onResolve({ filter: /^(next\/navigation|@\/lib\/(prisma|audit\/security)|\.\/payment-action-shared)$/ }, args => ({ path: args.path, namespace: "fixture" }));
     builder.onLoad({ filter: /.*/, namespace: "fixture" }, args => ({ contents: args.path === "next/navigation" ? 'export const redirect=fixture.redirect;' : args.path.endsWith("prisma") ? 'export const prisma=fixture.db;' : args.path.endsWith("security") ? 'export const writeAuditLog=fixture.audit;' : 'export const requirePaymentManager=fixture.authorize; export const revalidatePaymentSurfaces=fixture.revalidate; export const readString=(form,key)=>String(form.get(key)??"").trim(); export const paymentsMessageUrl=(message,messageType="success")=>"/dashboard/org/payments?"+new URLSearchParams({message,messageType});', loader: "js", resolveDir: process.cwd() }));
   } }] });
