@@ -6,8 +6,8 @@ import { nativeRoute, nativeBody } from "@/lib/mobile/route";
 import { mobilePaymentReviewInputSchema } from "@estatedesk/contracts/mobile";
 import { requireOrgPermission } from "@/lib/permissions/guards";
 import { reviewWhere } from "@/lib/mobile/payment-review";
-import { revalidatePaymentSurfaces } from "@/app/(app)/dashboard/org/payments/_lib/payment-action-shared";
-import { verifyPayment } from "@/app/(app)/dashboard/org/payments/_lib/verify-payment";
+import { revalidatePaymentSurfaces } from "@/lib/payments/payment-action-shared";
+import { verifyPayment } from "@/lib/payments/verify-payment";
 import { notifyRecipients } from "@/lib/notifications/notify";
 export async function GET(request: Request) {
   return nativeRoute(request, async () => {

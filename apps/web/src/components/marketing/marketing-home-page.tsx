@@ -1,3 +1,4 @@
+import { RentPreview } from "@/components/marketing/rent-preview";
 import { publicPrimaryAction, publicSecondaryAction } from "@/components/marketing/public-action";
 import Link from "@/components/navigation/workspace-link";
 import { ArrowRight, Building2, ClipboardList, Droplets, ShieldCheck, WalletCards, Wrench } from "lucide-react";
@@ -95,6 +96,7 @@ export default function MarketingHomePage() {
               <div className="mt-8 flex flex-col gap-3 sm:flex-row sm:flex-wrap">
                 <Link href="/register" className={button}>Start free<ArrowRight aria-hidden="true" className="h-4 w-4" /></Link>
                 <Link href="/register?intent=demo" className={secondaryButton}>Book a free demo</Link>
+                <a href="#rent-preview" className={secondaryButton}>Try the rent preview</a>
               </div>
               <p className="mt-4 text-sm leading-6 text-muted-foreground">Free opens a workspace on this visit. Pro, Plus, and Custom are reviewed before sign-in is arranged.</p>
               <Link href="/pricing" className="mt-3 inline-flex min-h-11 items-center text-sm font-semibold underline underline-offset-4">Compare Free, Pro, Plus and Custom plans</Link>
@@ -112,6 +114,7 @@ export default function MarketingHomePage() {
             </aside>
           </div>
         </section>
+        <RentPreview />
         <section className="border-b border-emerald-200 bg-emerald-50 text-emerald-950 dark:border-emerald-800 dark:bg-emerald-950 dark:text-emerald-50" aria-labelledby="demo-title">
           <div className="mx-auto grid max-w-6xl gap-8 px-4 py-10 sm:px-6 sm:py-14 lg:grid-cols-2 lg:items-center">
             <div>

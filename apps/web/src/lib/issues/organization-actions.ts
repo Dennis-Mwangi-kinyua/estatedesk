@@ -8,20 +8,22 @@ import { requireUserSession } from "@/lib/auth/session";
 import { encodePublicId } from "@/lib/public-id";
 import { scopedIssueWhere } from "@/lib/permissions/record-scope";
 import { notifyInAppAndPush, notifyRecipients } from "@/lib/notifications/notify";
-import { getCurrentOrgContext } from "./_lib/queries";
+import { getCurrentOrgContext } from "@/lib/issues/organization/queries";
 import {
   buildIssuesHref,
   canAssignCaretakerRole,
   normalizeIssueStatusFilter,
-} from "./_lib/helpers";
+} from "@/lib/issues/organization/helpers";
 import {
   ISSUE_PAGE_PATH,
   RESOLUTION_REPORTS_QUEUE_PATH,
-} from "./_lib/types";
+} from "@/lib/issues/organization/types";
 
 export async function assignCaretakerAction(formData: FormData) {
   const issueId = String(formData.get("issueId") ?? "");
   const caretakerUserId = String(formData.get("caretakerUserId") ?? "");
+  const expectedStatus = formData.get("expectedStatus") as TicketStatus | null;
+  const expectedCaretaker = formData.get("expectedCaretaker");
   const page = String(formData.get("page") ?? "1");
   const activeFilter = normalizeIssueStatusFilter(
     String(formData.get("filter") ?? "all"),
@@ -66,8 +68,12 @@ export async function assignCaretakerAction(formData: FormData) {
     redirect(buildIssuesHref(Number(page) || 1, issueId, activeFilter));
   }
 
+  const issueScope = scopedIssueWhere(membership.orgId, { scopeType: membership.scopeType, scopeId: membership.scopeId });
+  const assignmentVersion = expectedStatus && typeof expectedCaretaker === "string"
+    ? { status: expectedStatus, assignedToUserId: expectedCaretaker === "unassigned" ? null : expectedCaretaker }
+    : {};
   const issue = await prisma.issueTicket.findFirst({
-    where: { AND: [scopedIssueWhere(membership.orgId, { scopeType: membership.scopeType, scopeId: membership.scopeId }), { id: issueId }] },
+    where: { AND: [issueScope, { id: issueId, ...assignmentVersion }] },
     select: {
       id: true,
       title: true,
@@ -94,6 +100,8 @@ export async function assignCaretakerAction(formData: FormData) {
     await tx.issueTicket.update({
       where: {
         id: issue.id,
+        ...assignmentVersion,
+        AND: [issueScope],
       },
       data: {
         assignedTo: {
@@ -180,6 +188,7 @@ export async function updateIssueStatusAction(formData: FormData) {
     String(formData.get("filter") ?? "all"),
   );
   const nextStatus = String(formData.get("status") ?? "") as TicketStatus;
+  const expectedStatus = formData.get("expectedStatus") as TicketStatus | null;
   const resolutionNotes = String(formData.get("resolutionNotes") ?? "").trim();
 
   if (!issueId || !nextStatus) {
@@ -189,8 +198,9 @@ export async function updateIssueStatusAction(formData: FormData) {
   const membership = await getCurrentOrgContext();
   const session = await requireUserSession();
 
+  const issueScope = scopedIssueWhere(membership.orgId, { scopeType: membership.scopeType, scopeId: membership.scopeId });
   const issue = await prisma.issueTicket.findFirst({
-    where: { AND: [scopedIssueWhere(membership.orgId, { scopeType: membership.scopeType, scopeId: membership.scopeId }), { id: issueId }] },
+    where: { AND: [issueScope, { id: issueId, ...(expectedStatus ? { status: expectedStatus } : {}) }] },
     select: {
       id: true,
       title: true,
@@ -228,6 +238,7 @@ export async function updateIssueStatusAction(formData: FormData) {
     await tx.issueTicket.update({
       where: {
         id: issue.id,
+        ...(expectedStatus ? { status: expectedStatus, AND: [issueScope] } : {}),
       },
       data,
     });

@@ -4,7 +4,7 @@ import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { CalendarClock } from "lucide-react";
 import { UserRound } from "@/components/shared/colored-icons";
-import { scheduleInspectionAction } from "@/app/(app)/move-outs/_lib/actions";
+import { scheduleInspectionAction } from "@/lib/move-outs/management-actions";
 
 export function ScheduleForm({
   noticeId,

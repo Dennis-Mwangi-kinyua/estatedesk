@@ -170,7 +170,7 @@ export async function reverseVerifiedPaymentAction(formData: FormData) {
         message: `A previously verified payment was reversed: ${reason}`,
       });
     }
-  });
+  }, { isolationLevel: "Serializable" });
 
   revalidatePaymentSurfaces();
   redirect(paymentsMessageUrl("Payment reversed and allocations corrected."));

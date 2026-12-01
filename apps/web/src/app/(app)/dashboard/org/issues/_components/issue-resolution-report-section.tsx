@@ -1,9 +1,9 @@
-import type { IssueStatusFilter, OrgIssue } from "../_lib/types";
-import { formatDate } from "../_lib/helpers";
+import type { IssueStatusFilter, OrgIssue } from "@/lib/issues/organization/types";
+import { formatDate } from "@/lib/issues/organization/helpers";
 import {
   approveIssueResolutionReportAction,
   rejectIssueResolutionReportAction,
-} from "../actions";
+} from "@/lib/issues/organization-actions";
 
 export function IssueResolutionReportSection({
   issue,

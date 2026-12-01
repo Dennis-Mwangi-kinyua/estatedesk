@@ -9,7 +9,7 @@ import {
   SectionIntro,
 } from "@/app/(app)/dashboard/caretaker/_components/caretaker-ui";
 import { badgeClass } from "../../_lib/helpers";
-import { reportChecklistItems } from "../_lib/constants";
+import { reportChecklistItems } from "@/lib/move-outs/inspection-checklist";
 import {
   formatDate,
   formatDateTime,

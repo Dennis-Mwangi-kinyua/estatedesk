@@ -78,8 +78,8 @@ test("authenticated HTML always reaches the network", async () => {
 test("worker updates retain recent hashed bundles used by existing tabs", async () => {
  const sw = worker();
  await sw.seed("estatedesk-pwa-v0.1.0-static", "/_next/static/obsolete.js", "obsolete");
- await sw.seed("estatedesk-pwa-v0.2.1-static", "/_next/static/previous.js", "previous");
- await sw.seed("estatedesk-pwa-v0.2.2-static", "/_next/static/current-tab.js", "current-tab");
+ await sw.seed("estatedesk-pwa-v0.2.0-static", "/_next/static/previous.js", "previous");
+ await sw.seed("estatedesk-pwa-v0.2.1-static", "/_next/static/current-tab.js", "current-tab");
  await sw.activate();
  assert.equal(sw.cacheNames().includes("estatedesk-pwa-v0.1.0-static"), false);
  assert.equal(await (await sw.request("/_next/static/current-tab.js"))?.text(), "current-tab");

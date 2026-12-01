@@ -7,13 +7,13 @@ import { InAppGuideHint } from "@/components/help/in-app-guide-hint";
 import {
   approveIssueResolutionReportAction,
   rejectIssueResolutionReportAction,
-} from "@/app/(app)/dashboard/org/issues/actions";
+} from "@/lib/issues/organization-actions";
 import {
   formatDate,
   buildIssueDetailHref,
   getIssueUnitLabel,
   getPriorityClasses,
-} from "@/app/(app)/dashboard/org/issues/_lib/helpers";
+} from "@/lib/issues/organization/helpers";
 import type { getResolutionReportsQueueData } from "../_lib/queries";
 
 const panelShellClassName =

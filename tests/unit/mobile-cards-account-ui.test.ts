@@ -18,13 +18,13 @@ for (const platform of ["android", "ios"]) test(`${platform}: native cards fit n
     plugins: [{ name: "native-hosts", setup(builder) {
       builder.onResolve({ filter: /^react-native$|^\.\/app-icon$|^\.\.\/(api|photos)$/ }, args => ({ path: args.path, namespace: "fixture" }));
       builder.onLoad({ filter: /.*/, namespace: "fixture" }, args => ({ loader: "tsx", resolveDir: process.cwd(), contents: args.path === "./app-icon" ? `import React from'react';export const AppIcon=()=> <span aria-hidden="true">◈</span>;export const IconTile=()=> <span aria-hidden="true" style={{display:'block',width:48,height:48}}>◈</span>;`
-        : args.path === "../api" ? `export const getAccountDeletion=async()=>({status:"NONE",updatedAt:null});export const updateAccountDeletion=async()=>({ok:true});export const updateProfilePicture=async()=>{};export const deleteProfilePicture=async()=>{};`
+        : args.path === "../api" ? `export const getAccountDeletion=async()=>({status:"NONE",updatedAt:null});export const updateAccountDeletion=async()=>({ok:true});export const updateProfilePicture=async()=>{};export const deleteProfilePicture=async()=>{};export const systemStatusUrl=()=>'https://estatedesk.co.ke/status';`
         : args.path === "../photos" ? `export const pickPhoto=async()=>null;export const removePickedPhoto=()=>{};` : `import React from'react';
       function style(value){const result=Object.assign({},...[value].flat(Infinity).filter(Boolean));if(typeof result.lineHeight==='number')result.lineHeight=result.lineHeight+'px';return result;}
       export const View=({children,style:s})=><div style={{display:'flex',flexDirection:'column',...style(s)}}>{children}</div>;
       export const Text=({children,style:s,accessibilityRole})=><span role={accessibilityRole==='header'?'heading':undefined} style={style(s)}>{children}</span>;
       export const Pressable=({children,style:s,accessibilityLabel,disabled,onPress})=><button aria-label={accessibilityLabel} disabled={disabled} onClick={onPress} style={{display:'flex',flexDirection:'column',textAlign:'left',boxSizing:'border-box',fontFamily:'inherit',...style(typeof s==='function'?s({pressed:false}):s)}}>{children}</button>;
-      export const TextInput=()=> <input/>;export const ActivityIndicator=()=> <span>Loading</span>;export const Alert={alert(){}};export const Image=({style:s})=><img style={style(s)}/>;export const StyleSheet={create:v=>v};export const Platform={OS:'${platform}'};export const PixelRatio={get:()=>2};export const useWindowDimensions=()=>({width:innerWidth,fontScale:1});` }));
+      export const TextInput=()=> <input/>;export const ActivityIndicator=()=> <span>Loading</span>;export const Alert={alert(){}};export const Linking={openURL:async url=>{window.__externalUrl=url}};export const Image=({style:s})=><img style={style(s)}/>;export const StyleSheet={create:v=>v};export const Platform={OS:'${platform}'};export const PixelRatio={get:()=>2};export const useWindowDimensions=()=>({width:innerWidth,fontScale:1});` }));
     } }],
   });
   const browser = await launchTestBrowser({ headless: true });
@@ -44,6 +44,8 @@ for (const platform of ["android", "ios"]) test(`${platform}: native cards fit n
       assert.equal(await page.evaluate(() => (window as any).__opened), "Completion reports");
       await page.getByRole("button", { name: "Security", exact: true }).click();
       assert.equal(await page.evaluate(() => (window as any).__screen), "security");
+      await page.getByRole("button", { name: "System status", exact: true }).click();
+      assert.equal(await page.evaluate(() => (window as any).__externalUrl), "https://estatedesk.co.ke/status");
       await page.getByRole("button", { name: "Sign out", exact: true }).click();
       assert.equal(await page.evaluate(() => (window as any).__logout), true);
       await page.screenshot({ path: path.join(tmpdir(), `estatedesk-${platform}-cards-account-${width}.png`), fullPage: true });

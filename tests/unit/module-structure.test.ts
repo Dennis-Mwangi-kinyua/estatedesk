@@ -32,6 +32,7 @@ type ModularRoute = {
   lib: string[];
   components: string[];
   maxPageLines?: number;
+  libDirectory?: string;
 };
 
 const MODULAR_ROUTES: ModularRoute[] = [
@@ -78,6 +79,7 @@ const MODULAR_ROUTES: ModularRoute[] = [
   },
   {
     name: "org issues",
+    libDirectory: "apps/web/src/lib/issues/organization",
     page: "apps/web/src/app/(app)/dashboard/org/issues/page.tsx",
     lib: ["queries.ts", "helpers.ts", "types.ts"],
     components: ["issues-header.tsx", "issues-stats.tsx", "issues-stage-board.tsx"],
@@ -405,7 +407,7 @@ describe("modular page structure", () => {
       assertThinPage(route.page, route.maxPageLines ?? 80);
 
       for (const file of route.lib) {
-        assertModule(`${base}/_lib/${file}`);
+        assertModule(`${route.libDirectory ?? `${base}/_lib`}/${file}`);
       }
 
       for (const file of route.components) {

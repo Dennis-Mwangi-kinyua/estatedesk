@@ -20,14 +20,14 @@ test("reconciliation only accepts successful, verified payments that have not be
   assert.match(paymentReconciliationBlocker({ verificationStatus: "VERIFIED", gatewayStatus: "SUCCESS", reversedAt: new Date() })!, /Reversed/);
 });
 
-async function loadReconcileAction(fixture: Record<string, unknown>) {
-  const bundle = await build({ entryPoints: [path.resolve("apps/web/src/app/(app)/dashboard/org/payments/_lib/reconciliation-actions.ts")], bundle: true, write: false, platform: "node", format: "cjs", packages: "external", tsconfig: "apps/web/tsconfig.json", plugins: [{ name: "reconciliation-action-fixture", setup(builder) {
+async function loadReconciliationActions(fixture: Record<string, unknown>) {
+  const bundle = await build({ entryPoints: [path.resolve("apps/web/src/lib/payments/reconciliation-actions.ts")], bundle: true, write: false, platform: "node", format: "cjs", packages: "external", tsconfig: "apps/web/tsconfig.json", plugins: [{ name: "reconciliation-action-fixture", setup(builder) {
     builder.onResolve({ filter: /^(next\/navigation|@\/lib\/(prisma|audit\/security)|\.\/payment-action-shared)$/ }, args => ({ path: args.path, namespace: "fixture" }));
     builder.onLoad({ filter: /.*/, namespace: "fixture" }, args => ({ contents: args.path === "next/navigation" ? 'export const redirect=fixture.redirect;' : args.path.endsWith("prisma") ? 'export const prisma=fixture.db;' : args.path.endsWith("security") ? 'export const writeAuditLog=fixture.audit;' : 'export const requirePaymentManager=fixture.authorize; export const revalidatePaymentSurfaces=fixture.revalidate; export const readString=(form,key)=>String(form.get(key)??"").trim(); export const paymentsMessageUrl=(message,messageType="success")=>"/dashboard/org/payments?"+new URLSearchParams({message,messageType});', loader: "js", resolveDir: process.cwd() }));
   } }] });
-  const module = { exports: {} as { reconcilePaymentAction: (form: FormData) => Promise<void> } };
+  const module = { exports: {} as { reconcilePaymentAction: (form: FormData) => Promise<void>; importBankStatementAction: (form: FormData) => Promise<void> } };
   new Function("require", "module", "exports", "fixture", bundle.outputFiles[0].text)(require, module, module.exports, fixture);
-  return module.exports.reconcilePaymentAction;
+  return module.exports;
 }
 
 test("reconcile action redirects invalid and stale submissions without changing payments or auditing success", async () => {
@@ -37,14 +37,18 @@ test("reconcile action redirects invalid and stale submissions without changing 
   let count = 1;
   let authorized = 0;
   let lastWrite: any;
-  const action = await loadReconcileAction({
+  const transaction = { payment: {
+    findFirst: async (input: any) => { assert.equal(input.where.orgId, "org-1"); return payment; },
+    updateMany: async (input: any) => { writes++; lastWrite = input; return { count }; },
+  } };
+  const { reconcilePaymentAction: action } = await loadReconciliationActions({
     authorize: async () => { authorized++; return { activeOrgId: "org-1", userId: "manager" }; },
     revalidate: () => {},
     redirect: (url: string) => { throw Object.assign(new Error("redirect"), { url }); },
-    audit: async () => { audits++; },
-    db: { payment: {
-      findFirst: async (input: any) => { assert.equal(input.where.orgId, "org-1"); return payment; },
-      updateMany: async (input: any) => { writes++; lastWrite = input; return { count }; },
+    audit: async (_entry: unknown, db: unknown) => { assert.equal(db, transaction); audits++; },
+    db: { $transaction: async (work: (db: typeof transaction) => Promise<void>, options: { isolationLevel: string }) => {
+      assert.equal(options.isolationLevel, "Serializable");
+      return work(transaction);
     } },
   });
   const form = new FormData();
@@ -82,6 +86,41 @@ test("reconcile action redirects invalid and stale submissions without changing 
   assert.equal(lastWrite.where.reversedAt, null);
   assert.equal(lastWrite.data.reconciliationNotes, "Matched bank statement");
   assert.equal(authorized, 8);
+});
+
+test("bank statement import skips ambiguous matches and audits only the uniquely matched payment", async () => {
+  const updates: string[] = [];
+  const audits: string[] = [];
+  const statementRows: string[] = [];
+  const transaction = {
+    payment: {
+      findMany: async ({ where, take }: { where: { orgId: string; externalReference: { equals: string } }; take: number }) => {
+        assert.equal(where.orgId, "org-1");
+        assert.equal(take, 2);
+        if (where.externalReference.equals === "ONE") return [{ id: "one", reconciliationStatus: "UNRECONCILED" }];
+        if (where.externalReference.equals === "TWO") return [{ id: "two-a" }, { id: "two-b" }];
+        return [];
+      },
+      update: async ({ where }: { where: { id: string } }) => { updates.push(where.id); },
+    },
+    bankPaymentException: { findUnique: async () => null, upsert: async ({ create }: { create: { reason: string } }) => { statementRows.push(create.reason); } },
+    auditLog: { create: async ({ data }: { data: { entityId: string } }) => { audits.push(data.entityId); } },
+  };
+  const { importBankStatementAction } = await loadReconciliationActions({
+    authorize: async () => ({ activeOrgId: "org-1", userId: "manager", membershipScope: { scopeType: "ORG" } }),
+    revalidate: () => {},
+    redirect: (url: string) => { throw Object.assign(new Error("redirect"), { url }); },
+    db: { $transaction: async (work: (db: typeof transaction) => Promise<void>) => work(transaction) },
+  });
+  const form = new FormData();
+  form.set("statement", new File(["transactionId,amount,paidAt\nONE,500,2026-10-01\nTWO,600,2026-10-01\nTHREE,700,2026-10-01"], "statement.csv"));
+  await assert.rejects(importBankStatementAction(form), (error: Error & { url?: string }) => {
+    const url = new URL(error.url ?? "/", "https://example.test");
+    return url.searchParams.get("message") === "Bank statement processed: 1 matched, 1 unmatched, 1 ambiguous.";
+  });
+  assert.deepEqual(updates, ["one"]);
+  assert.deepEqual(audits, ["one"]);
+  assert.deepEqual(statementRows, ["MATCHED", "AMBIGUOUS", "UNMATCHED"]);
 });
 
 test("reconciliation UI keeps disputed payments visible and only offers reconciliation for eligible rows", async () => {

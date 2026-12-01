@@ -1,10 +1,10 @@
-import type { OrgIssue } from "../_lib/types";
+import type { OrgIssue } from "@/lib/issues/organization/types";
 import {
   formatDate,
   getIssueUnitLabel,
   getPriorityClasses,
   getStatusClasses,
-} from "../_lib/helpers";
+} from "@/lib/issues/organization/helpers";
 
 export function IssueDetailsSummary({ issue }: { issue: OrgIssue }) {
   return (

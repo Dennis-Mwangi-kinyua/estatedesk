@@ -6,7 +6,7 @@ import Link from "next/link";
 import { Camera, Check, FileText, Send } from "lucide-react";
 import { ClipboardCheck } from "@/components/shared/colored-icons";
 import { completeInspectionAction } from "./actions/complete-inspection-action";
-import { inspectionChecklistFields } from "@/app/(app)/dashboard/caretaker/inspections/[inspectionId]/_lib/constants";
+import { inspectionChecklistFields } from "@/lib/move-outs/inspection-checklist";
 
 export function InspectionReportForm({ inspectionId, backHref = "/dashboard/caretaker/inspections" }: { inspectionId: string; backHref?: string }) {
   const [answers, setAnswers] = useState<Record<string, string>>({});

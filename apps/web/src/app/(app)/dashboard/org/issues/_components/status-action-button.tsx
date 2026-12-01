@@ -1,5 +1,5 @@
-import type { IssueStatusFilter } from "../_lib/types";
-import { updateIssueStatusAction } from "../actions";
+import type { IssueStatusFilter } from "@/lib/issues/organization/types";
+import { updateIssueStatusAction } from "@/lib/issues/organization-actions";
 
 export function StatusActionButton({
   issueId,

@@ -1,3 +1,4 @@
+import { scopedIssueWhere } from "@/lib/permissions/record-scope";
 
 
 
@@ -11,7 +12,7 @@ import "server-only";
 import type { AppSession } from "@/lib/auth/session";
 import type { MobileWorkspaceKind, NativeWorkspaceRecord } from "@estatedesk/contracts/mobile";
 import { prisma } from "@/lib/prisma";
-import { nativeOrgWideAccess, nativeUnitScope } from "./native-workspace-policy";
+import { nativeIssueRecordActions, nativeMoveOutRecordActions, nativeOrgWideAccess, nativeUnitScope } from "./native-workspace-policy";
 
 
 
@@ -26,12 +27,14 @@ import { memberHasOrgPermission } from "@/lib/permissions/role-matrix";
 
 
 
+import { nativePaymentActions } from "./native-payment-actions";
 import { card } from "./native-records-display";
 export async function nativeOrganizationRecords(session: AppSession, kind: MobileWorkspaceKind, path: string, q: string, page: number, recordId?: string): Promise<{ records: NativeWorkspaceRecord[]; notice?: string; searchable?: boolean; hasMore?: boolean } | undefined> {
   const orgId = session.activeOrgId!;
   const unit = nativeUnitScope(orgId, session.membershipScope);
   const wide = nativeOrgWideAccess(session.membershipScope);
-  const limit = { skip: (page - 1) * 25, take: 26 };
+  const limit = { skip: recordId ? 0 : (page - 1) * 25, take: recordId ? 1 : 26 };
+  const target = recordId ? { id: recordId } : {};
   const newest = [{ createdAt: "desc" as const }, { id: "desc" as const }];
   const contains = { contains: q, mode: "insensitive" as const };
   const section = path === "/api-keys" ? "api-keys" : path.replace(kind === "platform" ? /^\/platform\/?/ : kind === "landlord" ? /^\/dashboard\/landlord\/?/ : /^\/dashboard\/org\/?/, "");
@@ -51,19 +54,22 @@ if (kind === "organization") {
         })) };
       }
       case "tenants": {
-        const rows = await prisma.tenant.findMany({ where: { orgId, deletedAt: null, ...(wide ? {} : { leases: { some: { deletedAt: null, unit } } }), ...(q ? { fullName: contains } : {}) }, ...limit, orderBy: newest,
+        const rows = await prisma.tenant.findMany({ where: { ...target, orgId, deletedAt: null, ...(wide ? {} : { leases: { some: { orgId, deletedAt: null, unit } } }), ...(q ? { fullName: contains } : {}) }, ...limit, orderBy: newest,
           select: { id: true, fullName: true, phone: true, email: true, status: true, type: true, archivedAt: true, blacklistedAt: true, leases: { where: { status: "ACTIVE", deletedAt: null }, select: { id: true }, take: 1 } } });
         return { records: rows.map(row => ({ ...card(row.id, row.fullName, row.status, { Phone: row.phone, Email: row.email, Type: row.type }), actions: nativeTenantRecordActions(session, path, { archivedAt: row.archivedAt, blacklistedAt: row.blacklistedAt, hasActiveLease: row.leases.length > 0 }) })) };
       }
       case "leases": {
-        const rows = await prisma.lease.findMany({ where: { orgId, deletedAt: null, tenant: { deletedAt: null }, unit, ...(q ? { tenant: { deletedAt: null, fullName: contains } } : {}) }, ...limit, orderBy: newest,
+        const rows = await prisma.lease.findMany({ where: { ...target, orgId, deletedAt: null, tenant: { deletedAt: null }, unit, ...(q ? { tenant: { deletedAt: null, fullName: contains } } : {}) }, ...limit, orderBy: newest,
           select: { id: true, status: true, startDate: true, endDate: true, monthlyRent: true, deposit: true, dueDay: true, tenant: { select: { fullName: true } }, unit: { select: { houseNo: true, property: { select: { name: true } } } } } });
         return { records: rows.map(row => card(row.id, row.tenant.fullName, row.status, { Property: row.unit.property.name, Unit: row.unit.houseNo, "Monthly rent": row.monthlyRent, Deposit: row.deposit, "Due day": row.dueDay, Start: row.startDate, End: row.endDate })) };
       }
       case "issues": {
-        const rows = await prisma.issueTicket.findMany({ where: { orgId, ...(wide ? {} : { unit }), ...(q ? { title: contains } : {}) }, ...limit, orderBy: newest,
+        const rows = await prisma.issueTicket.findMany({ where: { AND: [scopedIssueWhere(orgId, session.membershipScope), { ...target, ...(q ? { title: contains } : {}) }] }, ...limit, orderBy: newest,
           select: { id: true, title: true, status: true, priority: true, description: true, createdAt: true, assignedTo: { select: { fullName: true } } } });
-        return { records: rows.map(row => card(row.id, row.title, row.status, { Priority: row.priority, Description: row.description, Assigned: row.assignedTo?.fullName, Reported: row.createdAt })) };
+        return { records: rows.map(row => ({
+          ...card(row.id, row.title, row.status, { Priority: row.priority, Description: row.description, Assigned: row.assignedTo?.fullName, Reported: row.createdAt }),
+          actions: nativeIssueRecordActions(session.activeOrgRole, row.status),
+        })) };
       }
       case "issues/resolution-reports": {
         const rows = await prisma.issueResolutionReport.findMany({ where: { orgId, issue: { ...(wide ? {} : { unit }), ...(q ? { title: contains } : {}) } }, ...limit,
@@ -73,8 +79,15 @@ if (kind === "organization") {
       }
       case "move-outs": {
         const rows = await prisma.moveOutNotice.findMany({ where: { lease: { orgId, deletedAt: null, unit }, ...(q ? { referenceCode: contains } : {}) }, ...limit, orderBy: newest,
-          select: { id: true, referenceCode: true, status: true, noticeDate: true, moveOutDate: true, notes: true, tenant: { select: { fullName: true } } } });
-        return { records: rows.map(row => card(row.id, row.referenceCode, row.status, { Tenant: row.tenant.fullName, "Notice date": row.noticeDate, "Move-out date": row.moveOutDate, Notes: row.notes })) };
+          select: { id: true, referenceCode: true, status: true, noticeDate: true, moveOutDate: true, notes: true, closeout: true, tenant: { select: { fullName: true } },
+            inspection: { select: { status: true, scheduledAt: true } }, lease: { select: { unit: { select: { status: true, houseNo: true } } } } } });
+        return { records: rows.map(row => ({
+          ...card(row.id, row.referenceCode, row.status, { Tenant: row.tenant.fullName, Unit: row.lease.unit.houseNo, "Notice date": row.noticeDate,
+            "Move-out date": row.moveOutDate, Inspection: row.inspection?.scheduledAt, Notes: row.notes }),
+          actions: nativeMoveOutRecordActions(session.activeOrgRole, row.status, row.inspection?.status, row.lease.unit.status,
+            row.closeout && typeof row.closeout === "object" && !Array.isArray(row.closeout) ? String(row.closeout.refundStatus) : undefined,
+            memberHasOrgPermission(session, "move-outs.arrears.approve")),
+        })) };
       }
       case "inspections": {
         const rows = await prisma.inspection.findMany({ where: { notice: { lease: { orgId, deletedAt: null, unit } }, ...(q ? { referenceCode: contains } : {}) }, ...limit, orderBy: newest,
@@ -186,7 +199,7 @@ if (kind === "organization") {
         return { records: [listingCard, ...stayCards, ...requestCards], searchable: true };
       }
       case "units": {
-        const rows = await prisma.unit.findMany({ where: { ...unit, ...(q ? { OR: [{ houseNo: contains }, { property: { name: contains } }] } : {}) }, ...limit, orderBy: newest, select: { id: true, houseNo: true, status: true, type: true, rentAmount: true, property: { select: { name: true } } } });
+        const rows = await prisma.unit.findMany({ where: { AND: [unit, target], ...(q ? { OR: [{ houseNo: contains }, { property: { name: contains } }] } : {}) }, ...limit, orderBy: newest, select: { id: true, houseNo: true, status: true, type: true, rentAmount: true, property: { select: { name: true } } } });
         return { records: rows.map(row => ({ ...card(row.id, `${row.property.name} · ${row.houseNo}`, row.status, { Type: row.type, Rent: row.rentAmount }),
           ...(wide && ["ADMIN", "MANAGER"].includes(session.activeOrgRole ?? "") ? { actions: [{ id: "unit.edit", title: "Edit unit" }, { id: "inventory.unit.delete", title: "Delete unit", destructive: true }] } : {}),
         })) };
@@ -198,8 +211,8 @@ if (kind === "organization") {
       }
       case "payments": {
         if (!wide) return restricted;
-        const rows = await prisma.payment.findMany({ where: { orgId, ...(q ? { reference: contains } : {}) }, ...limit, orderBy: newest, select: { id: true, amount: true, reference: true, method: true, gatewayStatus: true, verificationStatus: true, createdAt: true, org: { select: { currencyCode: true } } } });
-        return { records: rows.map(row => card(row.id, row.reference ?? "Awaiting reference", row.verificationStatus, { Amount: `${row.org.currencyCode} ${row.amount}`, Method: row.method, Gateway: row.gatewayStatus, Created: row.createdAt })) };
+        const rows = await prisma.payment.findMany({ where: { ...target, orgId, ...(q ? { reference: contains } : {}) }, ...limit, orderBy: newest, select: { id: true, amount: true, reference: true, method: true, gatewayStatus: true, verificationStatus: true, reconciliationStatus: true, reversedAt: true, remittedToKra: true, createdAt: true, org: { select: { currencyCode: true } } } });
+        return { records: rows.map(row => ({ ...card(row.id, row.reference ?? "Awaiting reference", row.verificationStatus, { Amount: `${row.org.currencyCode} ${row.amount}`, Method: row.method, Gateway: row.gatewayStatus, Reconciliation: row.reconciliationStatus, Created: row.createdAt }), actions: nativePaymentActions(session, row) })) };
       }
       case "service-providers": {
         if (!wide) return restricted;
@@ -208,7 +221,7 @@ if (kind === "organization") {
       }
       case "insights": case "search": {
         const rows = await prisma.unit.findMany({ where: { ...unit, ...(q ? { OR: [{ houseNo: contains }, { property: { name: contains } }] } : {}) }, ...limit, orderBy: newest, select: { id: true, houseNo: true, status: true, type: true, rentAmount: true, property: { select: { name: true } } } });
-        return { records: rows.map(row => card(row.id, `${row.property.name} · ${row.houseNo}`, row.status, { Type: row.type, Rent: row.rentAmount })), notice: section === "insights" ? "Unit occupancy and rental amounts in your assigned scope. Predictive insights are not available in this native view." : "Search currently covers units and property names." };
+        return { records: rows.map(row => card(row.id, `${row.property.name} · ${row.houseNo}`, row.status, { Type: row.type, Rent: row.rentAmount })), notice: section === "insights" ? "Unit occupancy and rental amounts in your assigned scope. Predictive insights are not available in this native view." : "Search by tenant, unit, property, payment reference or issue title." };
       }
       case "support": {
         const rows = await prisma.platformMessage.findMany({ where: { orgId, senderUserId: session.userId, ...(q ? { subject: contains } : {}) }, ...limit, orderBy: newest, select: { id: true, subject: true, message: true, status: true, createdAt: true } });

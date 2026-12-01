@@ -7,7 +7,7 @@ import { build } from "esbuild";
 import { createRequire } from "node:module";
 import { PrismaClient } from "@prisma/client";
 import { PrismaPg } from "@prisma/adapter-pg";
-import { nativeWorkspaceEntry, nativeUnitScope, nativeOrgWideAccess } from "../../apps/web/src/lib/mobile/native-workspace-policy";
+import { nativeWorkspaceEntry, nativeUnitScope, nativeOrgWideAccess, nativeIssueRecordActions, nativeIssueStatusOptions, nativeMoveOutRecordActions } from "../../apps/web/src/lib/mobile/native-workspace-policy";
 import { nativeWorkspaceQuerySchema, nativeWorkspacePageSchema } from "../../packages/contracts/src/mobile";
 import { canAccessWorkspacePath } from "../../apps/web/src/lib/permissions/workspace-access";
 
@@ -25,6 +25,20 @@ test("native record scopes retain organization and property/building/unit restri
   }
   assert.deepEqual(nativeUnitScope("org", { scopeType: "UNKNOWN", scopeId: "assigned" }).id, { in: [] });
   assert.equal(nativeOrgWideAccess({ scopeType: "UNKNOWN", scopeId: "assigned" }), false);
+});
+
+test("management actions retain role requirements and workflow transitions", () => {
+  for (const role of ["TENANT", "CARETAKER", "SECURITY", null]) {
+    assert.deepEqual(nativeIssueRecordActions(role, "OPEN"), []);
+    assert.deepEqual(nativeMoveOutRecordActions(role, "SUBMITTED"), []);
+  }
+  assert.deepEqual(nativeIssueRecordActions("OFFICE", "OPEN").map(action => action.id), ["issue.update-status", "issue.assign-caretaker"]);
+  assert.deepEqual(nativeIssueRecordActions("ACCOUNTANT", "OPEN").map(action => action.id), ["issue.update-status"]);
+  assert.deepEqual(nativeIssueStatusOptions("IN_PROGRESS").map(option => option.value), ["CANCELLED"]);
+  assert.equal(nativeMoveOutRecordActions("MANAGER", "INSPECTION_SCHEDULED", "SCHEDULED")[0]?.title, "Reschedule inspection");
+  assert.deepEqual(nativeMoveOutRecordActions("MANAGER", "INSPECTION_SCHEDULED", "COMPLETED"), []);
+  assert.equal(nativeMoveOutRecordActions("ADMIN", "CLOSED", "COMPLETED", "UNDER_MAINTENANCE")[0]?.id, "move-out.release-unit");
+  assert.deepEqual(nativeMoveOutRecordActions("ADMIN", "CLOSED", "COMPLETED", "VACANT"), []);
 });
 
 test("native tools retain web role, blocked section and super-admin restrictions", () => {
@@ -145,9 +159,10 @@ test("native record queries are bounded, scoped, and never serialize private col
     await read({ ...session, membershipScope: { scopeType: "ORG", scopeId: "org" } }, "organization", "/dashboard/org/agreements", "", 1, "agreement-target");
     assert.equal((fixture.calls.at(-1)!.args.where as { id: string; orgId: string }).id, "agreement-target");
     assert.equal((fixture.calls.at(-1)!.args.where as { orgId: string }).orgId, "org");
-    const beforeUnsupportedDetail = fixture.calls.length;
-    await read(session, "organization", "/dashboard/org/tenants", "", 1, "foreign-record");
-    assert.equal(fixture.calls.length, beforeUnsupportedDetail);
+    const detail = await read(session, "organization", "/dashboard/org/tenants", "", 1, "foreign-record");
+    assert.deepEqual(detail.records, []);
+    assert.match(JSON.stringify(fixture.calls.at(-1)?.args.where), /"orgId":"org"/);
+    assert.match(JSON.stringify(fixture.calls.at(-1)?.args.where), /"id":"foreign-record"/);
     assert.equal(organizationSelect.passwordHash, undefined);
     fixture.rows = [];
     for (const path of ["/platform/users", "/platform/admins"]) {
@@ -202,7 +217,12 @@ test("mobile screens cannot fall back to a website or embedded browser", async (
       if (entry.isDirectory()) await inspect(path);
       else if (/\.tsx?$/.test(path)) {
         const source = await readFile(path, "utf8");
-        assert.doesNotMatch(source, /from ["'](?:react-native-webview|expo-web-browser)["']|Linking\.openURL|tenantWorkspaceSource|workspaceSource/, path);
+        assert.doesNotMatch(source, /from ["'](?:react-native-webview|expo-web-browser)["']|tenantWorkspaceSource|workspaceSource/, path);
+        // Public incident updates are available from the dedicated status button.
+        const navigation = path === join("apps", "mobile", "src", "components", "system-status-button.tsx")
+          ? source.replace("Linking.openURL(systemStatusUrl())", "")
+          : source;
+        assert.doesNotMatch(navigation, /Linking\.openURL/, path);
       }
     }
   }

@@ -16,14 +16,14 @@ import {
   type OrgIssuesPageData,
   type IssuesSearchParams,
   type OrgIssue,
-} from "./types";
+} from "@/lib/issues/organization/types";
 import {
   buildIssueFilterWhere,
   buildIssuesHref,
   canAssignCaretakerRole,
   clampPage,
   normalizeIssueStatusFilter,
-} from "./helpers";
+} from "@/lib/issues/organization/helpers";
 
 export const getCurrentOrgContext = cache(async function getCurrentOrgContext() {
   const session = await requireUserSession();

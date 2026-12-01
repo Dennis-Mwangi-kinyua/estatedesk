@@ -1,7 +1,7 @@
 "use server";
 
 import { redirect } from "next/navigation";
-import { paymentsMessageUrl, readString, requirePaymentReviewer, revalidatePaymentSurfaces } from "./payment-action-shared";
+import { paymentsMessageUrl, readString, requirePaymentReviewer, revalidatePaymentSurfaces } from "@/lib/payments/payment-action-shared";
 import { prisma } from "@/lib/prisma";
 import { notifyRecipients } from "@/lib/notifications/notify";
 

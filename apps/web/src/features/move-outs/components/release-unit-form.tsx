@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useTransition } from "react";
-import { releaseMoveOutUnitAction } from "@/app/(app)/move-outs/_lib/actions";
+import { releaseMoveOutUnitAction } from "@/lib/move-outs/management-actions";
 
 export function ReleaseUnitForm({ noticeId }: { noticeId: string }) {
   const [done, setDone] = useState(false);

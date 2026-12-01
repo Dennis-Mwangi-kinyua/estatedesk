@@ -16,7 +16,7 @@ import { CloseoutForm } from "@/features/move-outs/components/closeout-form";
 import { ArrearsReview } from "@/features/move-outs/components/arrears-review";
 import { MoveOutProgress } from "@/features/move-outs/components/progress";
 import { SettlementSummary } from "@/features/move-outs/components/settlement-summary";
-import { closeMoveOutAction } from "@/app/(app)/move-outs/_lib/actions";
+import { closeMoveOutAction } from "@/lib/move-outs/management-actions";
 import { scopedUnitWhere } from "@/lib/permissions/record-scope";
 
 export const dynamic = "force-dynamic";

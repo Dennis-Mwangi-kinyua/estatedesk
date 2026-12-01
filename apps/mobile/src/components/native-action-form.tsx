@@ -1,3 +1,5 @@
+import * as DocumentPicker from "expo-document-picker";
+import { File } from "expo-file-system";
 import { PropertyChoice } from "./property-choice";
 import { nativeFieldReview } from "../form-review";
 import { ListingPhotoField } from "./listing-photo-field";
@@ -32,7 +34,39 @@ function Choice({ field, value, change, disabled }: { field: NativeActionField; 
   </SafeAreaView></Modal></View>;
 }
 
+function CsvFileField({ field, value, change, disabled }: { field: NativeActionField; value: string; change: (value: string) => void; disabled: boolean }) {
+  const [picking, setPicking] = useState(false);
+  const [error, setError] = useState("");
+  async function choose() {
+    setPicking(true);
+    setError("");
+    let file: File | undefined;
+    try {
+      const result = await DocumentPicker.getDocumentAsync({ type: ["text/csv", "text/comma-separated-values", "text/plain", "application/csv"], copyToCacheDirectory: true, multiple: false });
+      if (result.canceled) return;
+      const asset = result.assets[0];
+      file = new File(asset.uri);
+      if (!/\.csv$/i.test(asset.name)) throw new Error("Choose a CSV file.");
+      if (Math.max(asset.size ?? 0, file.size) > 300000) throw new Error("Choose a CSV file no larger than 300 KB.");
+      const csv = (await file.text()).replace(/^\uFEFF/, "");
+      if (csv.length > (field.maxLength ?? 100000) || csv.includes("\0")) throw new Error("Use UTF-8 CSV with at most 100,000 characters.");
+      change(csv);
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : "Could not read the bank statement.");
+    } finally {
+      try { if (file?.exists) file.delete(); } catch { /* The OS can clear any remaining temporary copy. */ }
+      setPicking(false);
+    }
+  }
+  return <View style={{ gap: 10 }}>
+    <Button label={picking ? "Opening CSV…" : "Choose bank statement CSV"} secondary disabled={disabled || picking} onPress={() => { void choose(); }} />
+    <Field label={field.label} value={value} onChangeText={change} multiline autoCorrect={false} autoCapitalize="none" maxLength={field.maxLength} editable={!disabled && !picking} />
+    {error ? <Text accessibilityRole="alert" style={styles.error}>{error}</Text> : null}
+  </View>;
+}
+
 function FormField({ field, value, change, disabled, accessCard = false, values = {} }: { values?: Record<string,string>; field: NativeActionField; value: string; change: (value: string) => void; disabled: boolean; accessCard?: boolean }) {
+  if (field.fileType === "csv") return <CsvFileField field={field} value={value} change={change} disabled={disabled} />;
   if (field.type === "properties") return <PropertyChoice label={field.label} organization={values[field.organizationField??"orgId"]??""} value={value} change={change} disabled={disabled}/>;
   if (field.type === "signature") {
     const signature: SignatureValue = value ? JSON.parse(value) : { signatureMethod: "TYPED" };
@@ -48,7 +82,7 @@ function FormField({ field, value, change, disabled, accessCard = false, values 
     })}</View>;
     return <View style={{ gap: 10 }}><Text style={styles.label}>{field.label}</Text>{field.options?.map(option => <Button key={option.value} label={option.label} checked={selected.includes(option.value)} disabled={disabled} secondary onPress={() => change(JSON.stringify(selected.includes(option.value) ? selected.filter(item => item !== option.value) : [...selected, option.value]))} />)}</View>;
   }
-  if (field.type === "photo") return <ListingPhotoField label={field.label} value={value} change={change} disabled={disabled} />;
+  if (field.type === "photo") return <ListingPhotoField label={field.label} subject={field.name === "proof" ? "payment proof photo" : undefined} value={value} change={change} disabled={disabled} />;
   if (field.type === "date" || field.type === "datetime") return <DateTimeField label={`${field.label}${field.required ? " *" : ""}`} value={value} change={change} datetime={field.type === "datetime"} disabled={disabled} />;
   if (field.type === "organization") return <OrganizationChoice field={field} value={value} change={change} disabled={disabled} />;
   if (field.type === "select") return <Choice field={field} value={value} change={change} disabled={disabled} />;

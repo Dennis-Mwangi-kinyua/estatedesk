@@ -7,7 +7,7 @@ import { Wrench } from "@/components/shared/colored-icons";
 import { InAppGuideHint } from "@/components/help/in-app-guide-hint";
 import { canCreateOrgIssue } from "@/lib/issues/share-routing";
 import { ISSUE_TRACKING_WORKFLOW } from "../_lib/constants";
-import type { OrgMembershipContext, IssuesStats } from "../_lib/types";
+import type { OrgMembershipContext, IssuesStats } from "@/lib/issues/organization/types";
 import { panelShellClassName } from "./issues-ui";
 
 export function IssuesHeader({

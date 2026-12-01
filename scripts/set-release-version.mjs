@@ -13,6 +13,9 @@ async function updateJson(path, updater) {
   await writeFile(path, `${JSON.stringify(value, null, 2)}\n`);
 }
 
+const mobileVersion = version.split("-")[0];
+
+await updateJson("apps/mobile/package.json", (value) => { value.version = mobileVersion; });
 await updateJson("package.json", (value) => { value.version = version; });
 await updateJson("apps/web/package.json", (value) => { value.version = version; });
 await updateJson("apps/desktop/package.json", (value) => { value.version = version; });
@@ -21,16 +24,18 @@ await updateJson("package-lock.json", (value) => {
   value.packages[""].version = version;
   value.packages["apps/web"].version = version;
   value.packages["apps/desktop"].version = version;
+  value.packages["apps/mobile"].version = mobileVersion;
 });
 
 const serviceWorkerPath = "apps/web/public/sw.js";
 const serviceWorker = await readFile(serviceWorkerPath, "utf8");
+const cacheVersionPattern = /^const CACHE_VERSION = "estatedesk-pwa-v[^"]+";/m;
 const updatedServiceWorker = serviceWorker.replace(
-  /^const CACHE_VERSION = "estatedesk-pwa-v[^"]+";/m,
+  cacheVersionPattern,
   `const CACHE_VERSION = "estatedesk-pwa-v${version}";`,
 );
 
-if (updatedServiceWorker === serviceWorker) {
+if (!cacheVersionPattern.test(serviceWorker)) {
   console.error("Could not update the service-worker cache version.");
   process.exit(1);
 }

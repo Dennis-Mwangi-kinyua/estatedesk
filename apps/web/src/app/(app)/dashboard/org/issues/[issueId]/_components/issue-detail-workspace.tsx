@@ -1,13 +1,13 @@
 import Link from "@/components/navigation/workspace-link";
 import type { OrgRole } from "@prisma/client";
 import { ArrowLeft } from "lucide-react";
-import type { IssueDetailPageData } from "../../_lib/types";
+import type { IssueDetailPageData } from "@/lib/issues/organization/types";
 import {
   formatDate,
   getIssueUnitLabel,
   getPriorityClasses,
   getStatusClasses,
-} from "../../_lib/helpers";
+} from "@/lib/issues/organization/helpers";
 import { IssueDetailsCard } from "../../_components/issue-details-card";
 import { IssueProgressTracker } from "../../_components/issue-progress-tracker";
 import { panelShellClassName } from "../../_components/issues-ui";

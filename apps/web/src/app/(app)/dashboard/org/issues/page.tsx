@@ -5,9 +5,9 @@ import {
   resolveIssueCreatePath,
 } from "@/lib/issues/share-routing";
 import { decodePublicSlug } from "@/lib/public-id";
-import { buildIssueDetailHref } from "./_lib/helpers";
-import { getIssueDetailPageData, getOrgIssuesPageData } from "./_lib/queries";
-import type { IssuesPageProps } from "./_lib/types";
+import { buildIssueDetailHref } from "@/lib/issues/organization/helpers";
+import { getIssueDetailPageData, getOrgIssuesPageData } from "@/lib/issues/organization/queries";
+import type { IssuesPageProps } from "@/lib/issues/organization/types";
 import { IssuesEmptyWorkspace } from "./_components/issues-empty-workspace";
 import { IssuesWorkspace } from "./_components/issues-workspace";
 
