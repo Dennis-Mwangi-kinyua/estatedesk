@@ -21,16 +21,56 @@ type Request = Omit<NativeActionRequest, "values">;
 const visible = (field: NativeActionField, values: Record<string, string>) => !field.when || values[field.when.field] === field.when.equals;
 const defaults = (fields: NativeActionField[]) => Object.fromEntries(fields.map(field => [field.name, field.defaultValue ?? ""]));
 
-function Choice({ field, value, change, disabled }: { field: NativeActionField; value: string; change: (value: string) => void; disabled: boolean }) {
+type ChoiceOption = NonNullable<NativeActionField["options"]>[number];
+
+function Choice({ field, value, change, disabled, searchOptions, rememberOption }: {
+  field: NativeActionField;
+  value: string;
+  change: (value: string) => void;
+  disabled: boolean;
+  searchOptions?: (query: string) => Promise<ChoiceOption[]>;
+  rememberOption?: (option: ChoiceOption) => void;
+}) {
   const [opened, setOpened] = useState(false);
   const [query, setQuery] = useState("");
-  const choices = (field.options ?? []).map((option, index) => ({ ...option, key: `${index}:${option.value}` })).filter(option => option.label.toLowerCase().includes(query.trim().toLowerCase()));
-  return <View style={{ gap: 8 }}><Text style={styles.label}>{field.label}{field.required ? " *" : ""}</Text><Pressable accessibilityRole="button" accessibilityLabel={field.label} accessibilityHint="Choose an option" disabled={disabled} onPress={() => { Keyboard.dismiss(); setQuery(""); setOpened(true); }} style={[styles.input, { flexDirection: "row", alignItems: "center", gap: 12 }]}>
+  const [results, setResults] = useState<ChoiceOption[]>([]);
+  const [status, setStatus] = useState("");
+  const remote = useRef(searchOptions);
+  remote.current = searchOptions;
+  const term = query.trim();
+
+  useEffect(() => {
+    if (!opened || !field.searchable || term.length < 2) return;
+    let current = true;
+    const timer = setTimeout(() => {
+      void remote.current?.(term).then(options => {
+        if (current) {
+          setResults(options);
+          setStatus(options.length ? "" : "No matching leases.");
+        }
+      }).catch(() => {
+        if (current) setStatus("Could not search. Close the picker and try again.");
+      });
+    }, 300);
+    return () => { current = false; clearTimeout(timer); };
+  }, [opened, field.searchable, term]);
+
+  function updateQuery(next: string) {
+    if (next.trim() !== term) {
+      setResults([]);
+      setStatus(next.trim().length >= 2 ? "Searching…" : "");
+    }
+    setQuery(next);
+  }
+
+  const options = field.searchable ? results : (field.options ?? []).filter(option => option.label.toLowerCase().includes(term.toLowerCase()));
+  const choices = options.map((option, index) => ({ ...option, key: `${index}:${option.value}` }));
+  return <View style={{ gap: 8 }}><Text style={styles.label}>{field.label}{field.required ? " *" : ""}</Text><Pressable accessibilityRole="button" accessibilityLabel={field.label} accessibilityHint="Choose an option" disabled={disabled} onPress={() => { Keyboard.dismiss(); setQuery(""); setResults([]); setStatus(""); setOpened(true); }} style={[styles.input, { flexDirection: "row", alignItems: "center", gap: 12 }]}>
     <Text style={[styles.subtitle, { flex: 1 }]}>{field.options?.find(option => option.value === value)?.label ?? "Choose…"}</Text><AppIcon name="chevron-down" size={18} />
   </Pressable><Modal visible={opened} animationType="slide" presentationStyle="pageSheet" onRequestClose={() => setOpened(false)}><SafeAreaView style={{ flex: 1, padding: 20, gap: 16, backgroundColor: "#f3f6f3" }}>
     <Button label="Back to form" icon="arrow-left" secondary onPress={() => setOpened(false)} /><Text accessibilityRole="header" style={styles.cardTitle}>{field.label}</Text>
-    <TextInput accessibilityLabel={`Find ${field.label}`} placeholder="Search options…" placeholderTextColor="#62766a" value={query} onChangeText={setQuery} style={styles.input} autoCorrect={false} />
-    <FlatList data={choices} keyboardShouldPersistTaps="handled" keyExtractor={option => option.key} ListEmptyComponent={<Text style={styles.subtitle}>No matching options.</Text>} renderItem={({ item }) => <Pressable accessibilityRole="radio" accessibilityLabel={item.label} accessibilityState={{ checked: value === item.value }} onPress={() => { change(item.value); setOpened(false); }} style={[styles.card, { marginBottom: 10, flexDirection: "row", alignItems: "center" }]}><Text style={[styles.subtitle, { flex: 1 }]}>{item.label}</Text>{value === item.value ? <AppIcon name="check-circle" /> : null}</Pressable>} />
+    <TextInput accessibilityLabel={field.searchable ? "Search tenant name" : `Find ${field.label}`} placeholder={field.searchable ? "Search tenant name…" : "Search options…"} placeholderTextColor="#62766a" value={query} onChangeText={updateQuery} maxLength={field.searchable ? 100 : undefined} style={styles.input} autoCorrect={false} />
+    <FlatList data={choices} keyboardShouldPersistTaps="handled" keyExtractor={option => option.key} ListEmptyComponent={<Text accessibilityLiveRegion="polite" style={styles.subtitle}>{field.searchable ? status || "Enter at least two characters." : "No matching options."}</Text>} renderItem={({ item }) => <Pressable accessibilityRole="radio" accessibilityLabel={item.label} accessibilityState={{ checked: value === item.value }} onPress={() => { rememberOption?.({ value: item.value, label: item.label }); change(item.value); setOpened(false); }} style={[styles.card, { marginBottom: 10, flexDirection: "row", alignItems: "center" }]}><Text style={[styles.subtitle, { flex: 1 }]}>{item.label}</Text>{value === item.value ? <AppIcon name="check-circle" /> : null}</Pressable>} />
   </SafeAreaView></Modal></View>;
 }
 
@@ -206,7 +246,25 @@ export function NativeActionForm({ request, close, onError, onBusyChange }: { re
       const count = shown[index].type === "signature" || shown[index + 1]?.type === "signature" ? 1 : 2;
       const pair = shown.slice(index, index + count);
       index += count;
-      pairs.push(<FormColumns key={pair[0].name}>{pair.map(field => <FormField key={field.name} field={field} values={current} value={current[field.name] ?? ""} change={value => update(field, value, groupId, key)} disabled={busy || !!savedDraft} />)}</FormColumns>);
+      pairs.push(<FormColumns key={pair[0].name}>{pair.map(field => {
+        const value = current[field.name] ?? "";
+        const change = (selected: string) => update(field, selected, groupId, key);
+        const disabled = busy || !!savedDraft;
+        if (field.type === "select" && field.searchable) {
+          return <Choice key={field.name} field={field} value={value} change={change} disabled={disabled}
+            searchOptions={async search => {
+              const form = await api.getNativeAction({ kind, path, actionId, recordId, search });
+              return form.groups.flatMap(item => item.fields).find(item => item.name === field.name)?.options ?? [];
+            }}
+            rememberOption={option => setDefinition(form => form && ({
+              ...form, groups: form.groups.map(item => ({
+                ...item, fields: item.fields.map(candidate => candidate.name === field.name
+                  ? { ...candidate, options: [option] } : candidate),
+              })),
+            }))} />;
+        }
+        return <FormField key={field.name} field={field} values={current} value={value} change={change} disabled={disabled} />;
+      })}</FormColumns>);
     }
     return pairs;
   }

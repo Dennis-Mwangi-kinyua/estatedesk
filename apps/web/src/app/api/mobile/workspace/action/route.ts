@@ -46,11 +46,12 @@ import { getPlatformUnlockCookieName, getSessionCookieName, getSupportSessionCoo
 
 export async function GET(request: Request) {
   return nativeRoute(request, async session => {
-    const input = nativeActionRequestSchema.parse(Object.fromEntries(new URL(request.url).searchParams));
+    const params = new URL(request.url).searchParams;
+    const input = nativeActionRequestSchema.parse(Object.fromEntries(params));
     if (input.kind === "landlord") return mobileJson({ error: "Landlord pages are read-only in this native workspace." }, 403);
     if (!mobileWorkspaceAllowed(session, input.kind) || !nativeWorkspaceEntry(mobileWorkspaceLinks(session, input.kind), input.path)) return mobileJson({ error: "This action is unavailable for your account." }, 403);
     if (/^(collection\.|crm\.|landlord\.|privacy\.|bnb\.listing\.)/.test(input.actionId) && request.headers.get("x-estatedesk-forms") !== "2026-11-09") return mobileJson({error:"Update your EstateDesk app to use this workflow."},409);
-    const definition = await nativeActionDefinition(session, input.kind, input.path, input.actionId, input.recordId);
+    const definition = await nativeActionDefinition(session, input.kind, input.path, input.actionId, input.recordId, params.get("search")?.slice(0, 100));
     if (definition && request.headers.get("x-estatedesk-signatures") !== "image-v1") {
       definition.groups = definition.groups.map(group => ({ ...group, fields: group.fields.filter(field => field.type !== "signature") }));
     }

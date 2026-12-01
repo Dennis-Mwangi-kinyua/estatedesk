@@ -189,7 +189,7 @@ async function ensureWorkflowBackend() {
   const capabilities = await request("/capabilities") as { workflowVersion?: number };
   if (capabilities.workflowVersion !== WORKFLOW_PROTOCOL_VERSION) throw new ApiError("The app and server need matching updates before you can submit this workflow.", 426);
 }
-export async function getNativeAction(input: Omit<NativeActionRequest, "values">) {
+export async function getNativeAction(input: Omit<NativeActionRequest, "values"> & { search?: string }) {
   await ensureWorkflowBackend();
   const query = Object.entries(input).filter(([, value]) => value !== undefined).map(([key, value]) => `${key}=${encodeURIComponent(value!)}`).join("&");
   return nativeActionDefinitionSchema.parse(await request(`/workspace/action?${query}`));
@@ -245,7 +245,7 @@ export async function submitReading(body: object, photos: Record<string, Photo> 
 export async function getPaymentMethods() { return mobilePaymentMethodsSchema.parse(await request("/tenant/payments")); }
 export async function getPaymentHistory() { return mobilePaymentHistorySchema.parse(await request("/tenant/payments/history")); }
 export async function submitPayment(body: MobilePaymentInput) { return request("/tenant/payments", { method: "POST", body }); }
-export async function getNotifications() { return mobileNotificationsSchema.parse(await request("/notifications")); }
+export async function getNotifications(id?: string) { return mobileNotificationsSchema.parse(await request(id ? `/notifications?id=${encodeURIComponent(id)}` : "/notifications")); }
 export async function readNotification(id: string) { return request("/notifications", { method: "POST", body: { id } }); }
 export async function registerPush(token: string, platform: "ios" | "android") { return request("/push", { method: "POST", body: { token, platform } }); }
 export async function disablePush() { return request("/push", { method: "DELETE" }); }

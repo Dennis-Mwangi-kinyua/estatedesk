@@ -10,6 +10,7 @@ let tray;
 let ready = false;
 let checkForUpdates = () => {};
 let loadWorkspace = () => {};
+let resetAlertsSession = () => {};
 let pendingUrl = process.argv.map(arg => desktopLink(arg, origin)).find(Boolean);
 
 function showWorkspace(url) {
@@ -75,6 +76,7 @@ function createWindow() {
     const current = new URL(url);
     if (current.pathname === "/login") {
       revokePermissions();
+      resetAlertsSession();
       if (linkedWorkspace) {
         const target = new URL(linkedWorkspace);
         const returnTo = target.pathname + target.search + target.hash;
@@ -119,12 +121,15 @@ else {
   });
   app.whenReady().then(() => {
     if (app.isPackaged) app.setAsDefaultProtocolClient("estatedesk");
-    const desktopAlerts = process.platform === "win32" && Notification.isSupported();
+    const windows = process.platform === "win32";
+    const desktopAlerts = Notification.isSupported();
     const { installDesktopNotifications } = require("./notifications.cjs");
     const setAlerts = installDesktopNotifications({ Notification, origin, session: electronSession.fromPartition("persist:estatedesk"), openWorkspace: showWorkspace });
-    if (desktopAlerts) app.setAppUserModelId("ke.co.estatedesk.desktop");
-    function setBackgroundAlerts(enabled) {
-      if (enabled && !tray) {
+    if (windows && desktopAlerts) app.setAppUserModelId("ke.co.estatedesk.desktop");
+    let alertsEnabled = false;
+    resetAlertsSession = () => { if (alertsEnabled) setAlerts(true); };
+    function setDesktopAlerts(enabled) {
+      if (enabled && windows && !tray) {
         const iconPath = app.isPackaged
           ? path.join(process.resourcesPath, "tray-icon.png")
           : path.join(__dirname, "../web/public/icons/icon-192.png");
@@ -146,10 +151,11 @@ else {
         tray?.destroy();
         tray = undefined;
       }
+      alertsEnabled = enabled;
       setAlerts(enabled);
       return enabled;
     }
-    app.on("before-quit", () => setBackgroundAlerts(false));
+    app.on("before-quit", () => setDesktopAlerts(false));
     Menu.setApplicationMenu(Menu.buildFromTemplate([
       ...(process.platform === "darwin" ? [{ role: "appMenu" }] : []),
       { role: "fileMenu" }, { role: "editMenu" },
@@ -157,8 +163,10 @@ else {
       { role: "windowMenu" },
       { label: "Help", submenu: [
         { label: "System status", click: () => { void openSystemStatus(); } },
-        { label: "Check for updates", click: () => { void checkForUpdates(); } },
-        ...(desktopAlerts ? [{ label: "Keep desktop alerts running", type: "checkbox", click: item => { item.checked = setBackgroundAlerts(item.checked); } }] : []),
+        ...(process.platform === "linux"
+          ? [{ label: "Download updates", click: () => showWorkspace(new URL("/downloads", origin).href) }]
+          : [{ label: "Check for updates", click: () => { void checkForUpdates(); } }]),
+        ...(desktopAlerts ? [{ label: windows ? "Keep desktop alerts running" : "Enable desktop alerts", type: "checkbox", click: item => { item.checked = setDesktopAlerts(item.checked); } }] : []),
       ] },
     ]));
     ready = true;

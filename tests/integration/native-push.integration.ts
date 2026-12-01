@@ -27,6 +27,9 @@ test("native delivery claims are unique, hide content, reconcile receipts, and d
     await Promise.all([dispatchNativePush(), dispatchNativePush()]);
     assert.equal(calls.filter(call => call.path.endsWith("/send")).length, 1);
     assert.equal(JSON.stringify(calls).includes("Sensitive account"), false);
+    assert.deepEqual(calls.find(call => call.path.endsWith("/send"))?.body.data, {
+      screen: "notifications", notificationId: notification.id,
+    });
     assert.equal(await f.prisma.nativePushDelivery.count({ where: { deviceId: device.id, notificationId: notification.id } }), 1);
     await f.prisma.nativePushDelivery.updateMany({ where: { deviceId: device.id }, data: { createdAt: new Date(Date.now() - 16 * 60000) } });
     await dispatchNativePush();

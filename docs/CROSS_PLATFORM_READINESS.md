@@ -2,7 +2,7 @@
 
 The native organization workspace supports issue status changes, caretaker assignment, scheduling and rescheduling move-out inspections, sharing completed inspection reports, and releasing a closed move-out's unit for rental once maintenance is complete. These actions reuse the web's organization and record-scope checks. Issue status actions follow the web's available transitions, and inspection scheduling checks the appointment version before saving.
 
-Native organization search covers units, property names, tenants, leases, payment references and maintenance titles. Mobile collections also includes an account statement with rent, water, deposits, allocations and unapplied credit. Organization-wide payment managers can assign and match existing payments from the native bank exception queue. Recording a new bank payment from an exception uses the web or desktop form.
+Native organization search covers units, property names, tenants, leases, payment references and maintenance titles. Mobile collections also includes an account statement with rent, water, deposits, allocations and unapplied credit. Organization-wide payment managers can assign and match existing payments from the native bank exception queue. Eligible mobile staff can search for a tenant lease, review the imported statement amount and reference, and record and reconcile a new bank payment from the exception. Posting uses the same permissions, verification, and accounting workflow as web and desktop.
 
 WhatsApp maintenance accepts `REPORT <description>` and photos with that caption from a uniquely verified number with one active tenancy. Send `STATUS` for the latest ticket or `STATUS <reference>` for a specific ticket. Photo evidence uses the existing private Cloudflare Images integration. Provider acceptance requires a configured Meta number and a live signed webhook test.
 
@@ -13,7 +13,7 @@ WhatsApp maintenance accepts `REPORT <description>` and photos with that caption
 | Caretaker | Assigned issues, field inspection completion and saved field drafts | Installed-device acceptance for camera attachments, offline recovery and draft submission |
 | Tenant | Move-out requests and progress, inspection details, and lease signing | Installed-device acceptance for document opening, signature capture and submission |
 
-Windows supports workspace links and opt-in notification-area alerts after the main window closes. Quitting EstateDesk stops delivery. Mobile imports accept CSV and Excel workbooks through the same server preview and confirmation. See [desktop behavior](../apps/desktop/README.md), [mobile import instructions](../apps/mobile/README.md) and [installable release instructions](INSTALLABLE_RELEASES.md).
+Native push taps open the selected notification from the authorized inbox. Windows, macOS, and Linux support opt-in desktop alerts on systems with desktop notifications. Windows keeps them active in the notification area after the window closes. Quitting EstateDesk stops desktop delivery. Mobile imports accept CSV and Excel workbooks through the same server preview and confirmation. See [desktop behavior](../apps/desktop/README.md), [mobile import instructions](../apps/mobile/README.md) and [installable release instructions](INSTALLABLE_RELEASES.md).
 
 # Cross-platform readiness — 9 November 2026
 

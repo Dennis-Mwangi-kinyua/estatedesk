@@ -92,9 +92,9 @@ export function nativeRecordActions(kind: MobileWorkspaceKind, path: string, sta
   ];
 }
 
-export async function nativeActionDefinition(session: AppSession, kind: MobileWorkspaceKind, path: string, actionId: string, recordId?: string): Promise<NativeActionDefinition | null> {
+export async function nativeActionDefinition(session: AppSession, kind: MobileWorkspaceKind, path: string, actionId: string, recordId?: string, search?: string): Promise<NativeActionDefinition | null> {
   if (kind === "landlord") return null;
-  if (kind === "organization" && actionId.startsWith("bank-exception.")) return nativeBankExceptionDefinition(session, path, actionId, recordId);
+  if (kind === "organization" && actionId.startsWith("bank-exception.")) return nativeBankExceptionDefinition(session, path, actionId, recordId, search);
   if (kind === "organization" && actionId.startsWith("payment.")) return nativePaymentDefinition(session, path, actionId, recordId);
   if (kind === "organization" && actionId.startsWith("issue.")) return nativeIssueDefinition(session, path, actionId, recordId);
   if (kind === "organization" && actionId.startsWith("move-out.")) return nativeMoveOutDefinition(session, path, actionId, recordId);

@@ -12,7 +12,7 @@ The rent statement link shows paginated rent charges, allocated amounts and rema
 
 ## Bank payment exceptions and account statements
 
-Open **Bank payment exceptions** from Collections Today or Payments. Statement imports retain rows that were matched as well as rows needing review. A repeated import preserves existing resolutions. Organization-wide payment managers can assign an active staff owner and match an existing bank payment for the exact amount. On web and desktop, staff with both payment recording and verification permission can post an unmatched row against an eligible lease. The established payment-verification workflow allocates the payment and records the receipt and ledger posting.
+Open **Bank payment exceptions** from Collections Today or Payments. Statement imports retain rows that were matched as well as rows needing review. A repeated import preserves existing resolutions. Organization-wide payment managers can assign an active staff owner and match an existing bank payment for the exact amount. On web, desktop, and native mobile, staff with both payment recording and verification permission can search for an eligible lease and post an unmatched row. The established payment-verification workflow allocates the payment and records the receipt and ledger posting.
 
 Open **Account statement** from a collection account for charges, deposits, water, posted payments, recorded allocations, and remaining unapplied payment credit. The existing rent-only statement remains available.
 

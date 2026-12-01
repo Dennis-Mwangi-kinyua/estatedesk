@@ -6,6 +6,7 @@ export const nativeActionFieldSchema = z.object({
   fileType: z.literal("csv").optional(),
   organizationField: z.string().max(100).optional(),
   required: z.boolean().optional(), maxLength: z.number().optional(), defaultValue: z.string().optional(),
+  searchable: z.boolean().optional(),
   options: z.array(z.object({ value: z.string(), label: z.string() })).optional(),
   when: z.object({ field: z.string(), equals: z.string() }).optional(),
 });

@@ -49,7 +49,7 @@ export async function dispatchNativePush() {
       attempted++;
       const where = { deviceId_notificationId: { deviceId: device.id, notificationId: notification.id } };
       try {
-        const result = await expoRequest("send", { to: device.token, sound: "default", title: "EstateDesk", body: "You have a new workspace notification.", data: { screen: "notifications" } });
+        const result = await expoRequest("send", { to: device.token, sound: "default", title: "EstateDesk", body: "You have a new workspace notification.", data: { screen: "notifications", notificationId: notification.id } });
         const ticket = result.data;
         if (ticket?.status === "ok" && typeof ticket.id === "string") {
           await prisma.nativePushDelivery.update({ where, data: { status: "ACCEPTED", ticketId: ticket.id } }); accepted++;

@@ -110,7 +110,7 @@ export function Workflows({ session, refreshSession, onError, logout, loggingOut
     busyRef.current = true; setBusy(true); setNotice("");
     try { await action(); if (refreshHome) setHomeRevision(value => value + 1); return true; } catch (error) { onError(error); return false; } finally { busyRef.current = false; setBusy(false); }
   }
-  async function load(target: Screen) {
+  async function load(target: Screen, notificationId?: string) {
     Keyboard.dismiss();
     await run(async () => {
       setScreen(target); setLoadingScreen(true); setLoadFailed(false); setLoadError("");
@@ -118,7 +118,12 @@ export function Workflows({ session, refreshSession, onError, logout, loggingOut
         if (target === "bills" || target === "water-bills" || target === "invoices") setBills(await api.getBills());
         if (target === "issues") { setIssues(await api.getIssues()); setUnitId(""); }
         if (target === "meters") { setMeters(await api.getMeters()); setUnitId(""); }
-        if (target === "notifications") setNotifications(await api.getNotifications());
+        if (target === "notifications") {
+          const items = await api.getNotifications(notificationId);
+          setNotifications(items);
+          setSelectedNotification(notificationId && items[0]?.id === notificationId ? notificationId : undefined);
+          if (notificationId && items[0]?.id !== notificationId) setNotice("That notification is unavailable in this workspace.");
+        }
         if (target === "profile") setProfile(await api.getProfile());
         if (target === "community") setCommunity(await api.getCommunity());
         if (target === "expenditures") setExpenditures(await api.getExpenditures());
@@ -173,15 +178,34 @@ export function Workflows({ session, refreshSession, onError, logout, loggingOut
     ]);
   }
 
+  const [selectedNotification, setSelectedNotification] = useState<string>();
+  const [notificationTap, setNotificationTap] = useState<{ id?: string }>();
+  const loadRef = useRef(load);
+  loadRef.current = load;
+
   useEffect(() => {
-    const listener = Notifications.addNotificationResponseReceivedListener(() => { void load("notifications"); });
+    let active = true;
+    let lastRequest: string | undefined;
+    function receive(response: Notifications.NotificationResponse) {
+      const request = response.notification.request;
+      if (!active || lastRequest === request.identifier) return;
+      lastRequest = request.identifier;
+      const id = request.content.data?.notificationId;
+      setNotificationTap({ id: typeof id === "string" && id.length > 0 && id.length <= 200 ? id : undefined });
+      void Notifications.clearLastNotificationResponseAsync().catch(onError);
+    }
+    const listener = Notifications.addNotificationResponseReceivedListener(receive);
     void Notifications.getLastNotificationResponseAsync().then(response => {
-      if (response) { void load("notifications"); void Notifications.clearLastNotificationResponseAsync().catch(onError); }
-    }).catch(onError);
-    return () => listener.remove();
-    // Register once per mounted organization workspace; opening a notification always fetches current authorized data.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+      if (response && !lastRequest) receive(response);
+    }).catch(cause => { if (active) onError(cause); });
+    return () => { active = false; listener.remove(); };
+  }, [onError]);
+
+  useEffect(() => {
+    if (!notificationTap || busy || session.requiresAccountSetup) return;
+    setNotificationTap(undefined);
+    void loadRef.current("notifications", notificationTap.id);
+  }, [notificationTap, busy, session.requiresAccountSetup]);
 
   useEffect(() => {
     const listener = BackHandler.addEventListener("hardwareBackPress", () => {
@@ -348,8 +372,8 @@ export function Workflows({ session, refreshSession, onError, logout, loggingOut
         <Button label="Disable device notifications" icon="bell" disabled={busy} onPress={() => void run(async () => { await api.disablePush(); setNotice("Device notifications disabled."); })} secondary />
       </View>
       <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 12 }}>
-        <Text accessibilityRole="header" style={styles.cardTitle}>Recent updates</Text>
-        <Button label="Refresh" icon="refresh-cw" onPress={() => void load("notifications")} disabled={busy} secondary />
+        <Text accessibilityRole="header" style={styles.cardTitle}>{selectedNotification ? "Selected notification and recent updates" : "Recent updates"}</Text>
+        <Button label="Refresh" icon="refresh-cw" onPress={() => void load("notifications", selectedNotification)} disabled={busy} secondary />
       </View>
       {notifications.length === 0 ? <View style={styles.card}>
         <IconTile name="inbox" />
@@ -365,7 +389,7 @@ export function Workflows({ session, refreshSession, onError, logout, loggingOut
           </View>
           {!item.readAt ? <Text style={{ color: "#14634e", fontSize: 12, fontWeight: "700" }}>NEW</Text> : null}
         </View>
-        {!item.readAt ? <Button label="Mark as read" icon="check" disabled={busy} onPress={() => void run(async () => { await api.readNotification(item.id); setNotifications(await api.getNotifications()); })} secondary /> : null}
+        {!item.readAt ? <Button label="Mark as read" icon="check" disabled={busy} onPress={() => void run(async () => { await api.readNotification(item.id); setNotifications(await api.getNotifications(selectedNotification)); })} secondary /> : null}
       </View>)}
     </> : null}
     {session.requiresAccountSetup || screen === "profile" || screen === "home" && session.role === "TENANT" && tenantTab === "account" ? <Button label={loggingOut ? "Signing out…" : "Sign out"} onPress={logout} disabled={busy} secondary /> : null}

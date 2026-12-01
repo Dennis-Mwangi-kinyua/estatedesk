@@ -32,7 +32,11 @@ function installDesktopNotifications({ Notification, origin, session, openWorksp
         title: "EstateDesk",
         body: next.links.length === 1 ? "You have a new notification." : "You have new notifications.",
       });
-      notification.on("click", () => openWorkspace(target ?? new URL("/dashboard", origin).href));
+      notification.on("click", () => {
+        if (attempt === generation && current?.scope === next.scope) {
+          openWorkspace(target ?? new URL("/dashboard", origin).href);
+        }
+      });
       notification.show();
     } catch { /* The next scheduled check can recover from a connection failure. */ }
     finally { pending = false; }

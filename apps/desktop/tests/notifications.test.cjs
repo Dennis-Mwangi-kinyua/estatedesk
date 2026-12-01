@@ -48,5 +48,9 @@ test("desktop alerts use the signed-in inbox and reset on organization changes",
   tick();
   await setImmediate();
   assert.equal(presented.length, 1);
+  presented[0].click();
+  assert.equal(opened.length, 1);
   setAlerts(false);
+  presented[0].click();
+  assert.equal(opened.length, 1);
 });

@@ -47,6 +47,20 @@ test("native tenant issues, memberships, notification ownership and logout enfor
   const url = configureTestDatabase()!;
   const db = new PrismaClient({ adapter: new PrismaPg({ connectionString: url }) });
   try {
+    const [mine, other] = await Promise.all([
+      db.notification.create({ data: { orgId: fixture.orgId, userId: fixture.accounts.TENANT.id, channel: "IN_APP", type: "ISSUE_CREATED", status: "SENT", title: "Selected native alert", message: "Signed-in notification test", createdAt: new Date(0) } }),
+      db.notification.create({ data: { orgId: fixture.orgId, userId: fixture.accounts.ADMIN.id, channel: "IN_APP", type: "ISSUE_CREATED", status: "SENT", title: "Private staff alert", message: "Staff only" } }),
+    ]);
+    try {
+      const inbox = await request.get(`/api/mobile/notifications?id=${mine.id}`, { headers });
+      expect(inbox.status()).toBe(200);
+      expect((await inbox.json())[0].id).toBe(mine.id);
+      const foreign = await request.get(`/api/mobile/notifications?id=${other.id}`, { headers });
+      expect(foreign.status()).toBe(200);
+      expect((await foreign.json()).map((item: { id: string }) => item.id)).not.toContain(other.id);
+    } finally {
+      await db.notification.deleteMany({ where: { id: { in: [mine.id, other.id] } } });
+    }
     await db.issueTicket.deleteMany({ where: { orgId: fixture.orgId, title } });
   } finally { await db.$disconnect(); }
   expect((await request.post("/api/mobile/logout", { headers })).status()).toBe(200);
@@ -69,9 +83,20 @@ test("native account setup validates terms and current password", async ({ reque
   expect((await denied.json()).error).toContain("incorrect");
   const accepted = await request.post("/api/mobile/account/setup", { headers, data: { currentPassword: password, newPassword: "A-valid-test-password-2026!", confirmPassword: "A-valid-test-password-2026!", acceptedTerms: true } });
   expect(accepted.status(), await accepted.text()).toBe(200);
-  expect((await (await request.get("/api/mobile/session", { headers })).json()).requiresAccountSetup).toBe(false);
-  await request.post("/api/mobile/logout", { headers });
-  } finally { await db.membership.deleteMany({ where: { userId: user.id } }); await db.user.delete({ where: { id: user.id } }); await db.$disconnect(); }
+  const { sessionCookie } = await accepted.json();
+  expect(sessionCookie).toEqual(expect.any(String));
+  expect((await request.get("/api/mobile/session", { headers })).status()).toBe(401);
+  const updatedHeaders = { ...native, Cookie: sessionCookie };
+  const session = await request.get("/api/mobile/session", { headers: updatedHeaders });
+  expect(session.status()).toBe(200);
+  expect((await session.json()).requiresAccountSetup).toBe(false);
+  await request.post("/api/mobile/logout", { headers: updatedHeaders });
+  } finally {
+    await db.auditLog.deleteMany({ where: { actorUserId: user.id } });
+    await db.membership.deleteMany({ where: { userId: user.id } });
+    await db.user.delete({ where: { id: user.id } });
+    await db.$disconnect();
+  }
 });
 
 test("native manual payments stay pending and assigned meter submissions await organization approval", async ({ request }) => {
