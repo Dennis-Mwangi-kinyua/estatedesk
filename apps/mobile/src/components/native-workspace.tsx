@@ -34,7 +34,7 @@ function NativeRecordWorkspace({ target, open, onBack, onError, reviewPayments, 
   const [sharingReport, setSharingReport] = useState(false);
   const reportRequest = useRef(false);
   const detailRequest = useRef(0);
-  const rentStatement = target.kind === "organization" && target.path === "/dashboard/org/collections/statement";
+  const rentStatement = target.kind === "organization" && ["/dashboard/org/collections/statement", "/dashboard/org/collections/account-statement"].includes(target.path);
   const userDirectory = target.kind === "platform" && target.path === "/platform/users";
   const platformReports = target.kind === "platform" && target.path === "/platform/reports";
   const jobQueue = target.kind === "platform" && ["/platform/jobs", "/platform/jobs/notifications"].includes(target.path);

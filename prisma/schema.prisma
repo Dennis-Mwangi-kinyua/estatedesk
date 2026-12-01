@@ -189,6 +189,7 @@ model PlatformWebhookEvent {
 
 /// Tenant organization / property management company boundary.
 model Organization {
+  bankPaymentExceptions BankPaymentException[]
   recruitmentJobs RecruitmentJob[]
   managementApprovals OrgManagementApproval[]
   managementPolicy OrgManagementPolicy?
@@ -1809,6 +1810,25 @@ model Payment {
   @@index([orgId, unappliedAmount])
   @@index([reconciledByUserId, reconciledAt])
   @@index([reversedByUserId, reversedAt])
+}
+
+model BankPaymentException {
+  id             String       @id @default(cuid())
+  orgId          String
+  transactionRef String
+  amount         Decimal      @db.Decimal(12, 2)
+  statementDate  DateTime
+  payerName      String
+  sourceLine     Int
+  reason         String
+  ownerUserId    String
+  paymentId      String?      @unique
+  resolvedAt     DateTime?
+  createdAt      DateTime     @default(now())
+  org            Organization @relation(fields: [orgId], references: [id], onDelete: Cascade)
+
+  @@unique([orgId, transactionRef, amount, statementDate], map: "BankPaymentException_statement_row_key")
+  @@index([orgId, resolvedAt, createdAt])
 }
 
 /// Allocation of a single payment across one or many rent charge periods.

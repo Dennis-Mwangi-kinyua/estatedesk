@@ -41,6 +41,7 @@ export const ORGANIZATION_PURGE_PLAN = [
   {"model":"MeterReading","delegate":"meterReading","path":["unit","property","orgId"]},
   {"model":"WaterBill","delegate":"waterBill","path":["orgId"]},
   {"model":"TaxCharge","delegate":"taxCharge","path":["orgId"]},
+  {"model":"BankPaymentException","delegate":"bankPaymentException","path":["orgId"]},
   {"model":"PaymentAllocation","delegate":"paymentAllocation","path":["orgId"]},
   {"model":"RentCharge","delegate":"rentCharge","path":["orgId"]},
   {"model":"Receipt","delegate":"receipt","path":["payment","orgId"]},

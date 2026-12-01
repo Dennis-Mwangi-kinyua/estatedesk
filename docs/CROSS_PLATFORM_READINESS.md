@@ -2,6 +2,10 @@
 
 The native organization workspace supports issue status changes, caretaker assignment, scheduling and rescheduling move-out inspections, sharing completed inspection reports, and releasing a closed move-out's unit for rental once maintenance is complete. These actions reuse the web's organization and record-scope checks. Issue status actions follow the web's available transitions, and inspection scheduling checks the appointment version before saving.
 
+Native organization search covers units, property names, tenants, leases, payment references and maintenance titles. Mobile collections also includes an account statement with rent, water, deposits, allocations and unapplied credit. Organization-wide payment managers can assign and match existing payments from the native bank exception queue. Recording a new bank payment from an exception uses the web or desktop form.
+
+WhatsApp maintenance accepts `REPORT <description>` and photos with that caption from a uniquely verified number with one active tenancy. Send `STATUS` for the latest ticket or `STATUS <reference>` for a specific ticket. Photo evidence uses the existing private Cloudflare Images integration. Provider acceptance requires a configured Meta number and a live signed webhook test.
+
 | Role | Mobile coverage in the reviewed workflows | Remaining mobile work |
 | --- | --- | --- |
 | Organization administrator, manager and office staff | Caretaker assignment, issue status and completion report review, scoped move-out inspection scheduling, inspection PDF sharing, unit release, financial closeout and recording approved refunds with evidence | Installed-device acceptance for settlement, arrears approval and refund evidence |

@@ -6,7 +6,8 @@ import {
   parseMetaWhatsappWebhook,
   type TenantBillingContext,
 } from "@/lib/whatsapp/inbound-bot";
-import { sendMetaWhatsappText, toWhatsappPhone } from "@/lib/whatsapp/meta";
+import { verifiedWhatsappLease, whatsappMaintenanceReply, type WhatsappTenant } from "@/lib/whatsapp/maintenance";
+import { sendMetaWhatsappText } from "@/lib/whatsapp/meta";
 import { getCurrentPeriod } from "@/lib/ledger-utils";
 import { getPeriodBillForTenant } from "@/lib/billing/period-bill";
 import {
@@ -34,34 +35,9 @@ export async function GET(request: Request) {
   return Response.json({ ok: false, error: "Verification failed" }, { status: 403 });
 }
 
-async function resolveTenantContext(
-  waFrom: string,
-): Promise<TenantBillingContext | null> {
-  const digits = toWhatsappPhone(waFrom);
-  const local = digits.startsWith("254") ? `0${digits.slice(3)}` : digits;
-  const plus = digits.startsWith("254") ? `+${digits}` : `+${digits}`;
-
-  const tenant = await prisma.tenant.findFirst({
-    where: {
-      deletedAt: null,
-      OR: [
-        { phone: digits },
-        { phone: local },
-        { phone: plus },
-        { phone: { endsWith: digits.slice(-9) } },
-      ],
-    },
-    select: {
-      id: true,
-      orgId: true,
-      fullName: true,
-      phone: true,
-    },
-    orderBy: { updatedAt: "desc" },
-  });
-
-  if (!tenant) return null;
-
+async function resolveTenantContext(lease: WhatsappTenant | null, appUrl: string): Promise<TenantBillingContext | null> {
+  if (!lease) return null;
+  const tenant = { id: lease.tenantId, orgId: lease.orgId, fullName: lease.tenant.fullName };
   const period = getCurrentPeriod();
   const bill = await getPeriodBillForTenant({
     db: prisma,
@@ -69,11 +45,6 @@ async function resolveTenantContext(
     tenantId: tenant.id,
     period,
   });
-
-  const appUrl =
-    process.env.NEXT_PUBLIC_APP_URL?.trim() ||
-    process.env.APP_URL?.trim() ||
-    "https://estatedesk.co.ke";
 
   let serviceBalance = 0;
   let rentBalance = 0;
@@ -86,20 +57,11 @@ async function resolveTenantContext(
     }
   }
 
-  const latestReceipt = await prisma.documentRecord.findFirst({
-    where: {
-      orgId: tenant.orgId,
-      documentType: "RECEIPT",
-      status: "ISSUED",
-      entityType: "payment",
-    },
-    orderBy: { issuedAt: "desc" },
-    select: { verificationCode: true, id: true, serialNumber: true },
+  const latestReceipt = await prisma.payment.findFirst({
+    where: { orgId: tenant.orgId, payerTenantId: tenant.id, gatewayStatus: "SUCCESS", reversedAt: null,
+      verificationStatus: { in: ["VERIFIED", "NOT_REQUIRED"] }, receipt: { document: { status: "ISSUED" } } },
+    orderBy: [{ paidAt: "desc" }, { id: "desc" }], select: { id: true },
   });
-
-  const receiptPath = latestReceipt
-    ? `/api/receipts/${latestReceipt.id}`
-    : null;
 
   return {
     tenantName: tenant.fullName,
@@ -111,7 +73,7 @@ async function resolveTenantContext(
     waterBalanceKes: waterBalance,
     serviceBalanceKes: serviceBalance,
     portalUrl: `${appUrl}/dashboard/tenant`,
-    latestReceiptUrl: receiptPath ? `${appUrl}${receiptPath}` : null,
+    latestReceiptUrl: latestReceipt ? `${appUrl}/dashboard/tenant/documents` : null,
   };
 }
 
@@ -146,10 +108,13 @@ export async function POST(request: Request) {
       return Response.json({ ok: true, handled: 0 });
     }
 
+    const appUrl = (process.env.NEXT_PUBLIC_APP_URL?.trim() || process.env.APP_URL?.trim() || "https://estatedesk.co.ke").replace(/\/$/, "");
     let handled = 0;
     for (const message of messages) {
-      const context = await resolveTenantContext(message.from);
-      const reply = buildWhatsappBotReply(message, context);
+      const tenant = appSecret ? await verifiedWhatsappLease(message.from) : null;
+      const maintenance = appSecret ? await whatsappMaintenanceReply(message, tenant, appUrl) : null;
+      const reply = maintenance ? { intent: "maintenance", body: maintenance }
+        : buildWhatsappBotReply(message, await resolveTenantContext(tenant, appUrl));
 
       try {
         await sendMetaWhatsappText({
@@ -169,12 +134,8 @@ export async function POST(request: Request) {
             provider: "whatsapp",
             path: "/api/webhooks/whatsapp",
             statusCode: 200,
-            summary: `intent=${reply.intent} from=${message.from}`,
-            payload: {
-              intent: reply.intent,
-              from: message.from,
-              text: message.text.slice(0, 200),
-            },
+            summary: `intent=${reply.intent}`,
+            payload: { intent: reply.intent },
           },
         });
       } catch {

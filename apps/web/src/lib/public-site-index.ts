@@ -182,7 +182,7 @@ export const publicSiteIndexItems: readonly PublicSiteIndexItem[] = [
   {
     title: "Downloads",
     path: "/downloads",
-    description: "EstateDesk Windows desktop app downloads.",
+    description: "EstateDesk app downloads for Windows, iOS, and Android.",
     priority: "0.5",
     changefreq: "monthly",
   },

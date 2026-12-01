@@ -10,6 +10,12 @@ Existing open payment promises contribute their owner and follow-up date when no
 
 The rent statement link shows paginated rent charges, allocated amounts and remaining balances for that tenant, with organization ownership checked on the server. The separate payment-record link is shown only to roles that can open tenant records. Payment verification and reconciliation continue through the established payment workspace; collection actions do not invent payments or reconcile transactions.
 
+## Bank payment exceptions and account statements
+
+Open **Bank payment exceptions** from Collections Today or Payments. Statement imports retain rows that were matched as well as rows needing review. A repeated import preserves existing resolutions. Organization-wide payment managers can assign an active staff owner and match an existing bank payment for the exact amount. On web and desktop, staff with both payment recording and verification permission can post an unmatched row against an eligible lease. The established payment-verification workflow allocates the payment and records the receipt and ledger posting.
+
+Open **Account statement** from a collection account for charges, deposits, water, posted payments, recorded allocations, and remaining unapplied payment credit. The existing rent-only statement remains available.
+
 ## Review payments before reminding
 
 Tenant-linked pending rent payments, disputes, successful unapplied payments and successful unreconciled payments are flagged for review. Payments linked through a rent charge are attributed to its tenant even without a payer-tenant field. Unidentified rent payments are flagged separately for manual matching. An unconfirmed M-Pesa STK attempt alone is not treated as proof of payment; a successful callback or a manual pending proof is reviewed. A flagged tenant cannot have a reminder approved from this workspace until the issue is resolved.

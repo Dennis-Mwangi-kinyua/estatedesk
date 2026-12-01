@@ -159,9 +159,10 @@ test("native record queries are bounded, scoped, and never serialize private col
     await read({ ...session, membershipScope: { scopeType: "ORG", scopeId: "org" } }, "organization", "/dashboard/org/agreements", "", 1, "agreement-target");
     assert.equal((fixture.calls.at(-1)!.args.where as { id: string; orgId: string }).id, "agreement-target");
     assert.equal((fixture.calls.at(-1)!.args.where as { orgId: string }).orgId, "org");
-    const beforeUnsupportedDetail = fixture.calls.length;
-    await read(session, "organization", "/dashboard/org/tenants", "", 1, "foreign-record");
-    assert.equal(fixture.calls.length, beforeUnsupportedDetail);
+    const detail = await read(session, "organization", "/dashboard/org/tenants", "", 1, "foreign-record");
+    assert.deepEqual(detail.records, []);
+    assert.match(JSON.stringify(fixture.calls.at(-1)?.args.where), /"orgId":"org"/);
+    assert.match(JSON.stringify(fixture.calls.at(-1)?.args.where), /"id":"foreign-record"/);
     assert.equal(organizationSelect.passwordHash, undefined);
     fixture.rows = [];
     for (const path of ["/platform/users", "/platform/admins"]) {

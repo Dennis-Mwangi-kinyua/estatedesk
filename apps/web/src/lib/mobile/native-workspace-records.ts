@@ -1,8 +1,10 @@
+import { BANK_EXCEPTIONS_PATH, nativeBankExceptionRecords } from "./native-bank-exceptions";
+import { nativeOrgSearch } from "./native-org-search";
 import { card, type Value } from "./native-records-display";
 import { nativeLandlordRecords } from "./native-records-landlord";
 import { nativeOrganizationRecords } from "./native-records-organization";
 import { nativePlatformRecords } from "./native-records-platform";
-import { nativeRentStatement, RENT_STATEMENT_PATH } from "./native-rent-statement";
+import { nativeAccountStatement, ACCOUNT_STATEMENT_PATH, nativeRentStatement, RENT_STATEMENT_PATH } from "./native-rent-statement";
 import { nativePrivacyRecords } from "./native-privacy";
 import { nativeLandlordRecordActions } from "./native-landlord-actions";
 import { nativeCollectionRecords, COLLECTION_PATH } from "./native-collections";
@@ -39,7 +41,10 @@ export async function nativeWorkspaceRecords(session: AppSession, kind: MobileWo
     return {records:rows.map(row=>card(row.id,row.name,undefined,{Location:row.location}))};
   }
   if (path === "/platform/privacy-requests") return nativePrivacyRecords(session, kind, path, q, page);
+  if (kind === "organization" && path === BANK_EXCEPTIONS_PATH) return nativeBankExceptionRecords(session, q, page, recordId);
+  if (kind === "organization" && path === ACCOUNT_STATEMENT_PATH) return nativeAccountStatement(session, recordId, page);
   if (kind === "organization" && path === RENT_STATEMENT_PATH) return nativeRentStatement(session, recordId, page);
+  if (kind === "organization" && path === "/dashboard/org/search" && q.trim()) return nativeOrgSearch(session, q, page);
   if (kind === "organization" && path === COLLECTION_PATH) return nativeCollectionRecords(session, q, page);
   if (crmPaths(kind).includes(path)) return nativeCrmRecords(session, kind, path, q, page, recordId);
   const orgId = session.activeOrgId!;
@@ -68,7 +73,7 @@ export async function nativeWorkspaceRecords(session: AppSession, kind: MobileWo
       ...Object.fromEntries(group.items.map((item, index) => [`${index + 1}. ${item.title}`, `${item.detail} · ${waitingAge(item.since)} · ${item.status}`])),
     }), links: [{ title: "Open queue", path: group.nativePath, emoji: "📋", description: group.nextAction }] })), notice: "Counts cover the whole queue. Each detail shows the oldest 25 items and the responsible team." };
   }
-  if (recordId && !(kind === "platform" && ["users", "admins"].includes(section)) && section !== "agreements" && section !== "airbnb/bookings" && !(kind === "landlord" && ["property", "unit"].includes(section))) return { records: [], notice: "This record destination is unavailable." };
+  if (recordId && !(kind === "platform" && ["users", "admins"].includes(section)) && !(kind === "organization" && ["units", "tenants", "leases", "payments", "issues"].includes(section)) && section !== "agreements" && section !== "airbnb/bookings" && !(kind === "landlord" && ["property", "unit"].includes(section))) return { records: [], notice: "This record destination is unavailable." };
   if (section === "landlords" && (kind === "platform" || kind === "organization")) {
     if (kind === "organization" && (!wide || !["ADMIN", "MANAGER"].includes(session.activeOrgRole ?? ""))) return restricted;
     const rows = await prisma.landlordProfile.findMany({

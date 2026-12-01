@@ -1,3 +1,4 @@
+import { executeNativeBankException } from "@/lib/mobile/native-bank-exceptions";
 import { executeNativePaymentAction } from "@/lib/mobile/native-payment-actions";
 import { executeNativeCollectionAction } from "@/lib/mobile/native-collections";
 import { executeNativePrivacyAction } from "@/lib/mobile/native-privacy";
@@ -113,6 +114,10 @@ export async function POST(request: Request) {
         const result = await executeNativeIssueAction(session, input.path, input.actionId, input.recordId, form);
         return "error" in result ? mobileJson(result, 400) : mobileJson(result);
       }
+      if (kind === "organization" && input.actionId.startsWith("bank-exception.")) {
+        const result = await executeNativeBankException(session, input.actionId, input.recordId, form);
+        return mobileJson(result, result.ok ? 200 : 400);
+      }
       if (kind === "organization" && input.actionId.startsWith("payment.")) {
         const result = await executeNativePaymentAction(input.actionId, input.recordId, form);
         return "error" in result ? mobileJson(result, 400) : mobileJson(result);
@@ -223,7 +228,7 @@ export async function POST(request: Request) {
       throw cause;
     }
     };
-    const guarded = input.actionId !== "move-out.prepare-settlement" && /^(payment\.|move-out\.|privacy\.|bnb\.|landlord\.|crm\.|job\.|notification\.retry|accounting\.|identity\.|provider\.)/.test(input.actionId);
+    const guarded = input.actionId !== "move-out.prepare-settlement" && /^(bank-exception\.|payment\.|move-out\.|privacy\.|bnb\.|landlord\.|crm\.|job\.|notification\.retry|accounting\.|identity\.|provider\.)/.test(input.actionId);
     return guarded && input.submissionId
       ? guardedSubmission(prisma, submissionIdentity(session.userId, `${session.activeOrgId ?? "platform"}:${input.path}:${input.actionId}:${input.recordId ?? ""}`, input.submissionId, input.values), execute)
       : execute();

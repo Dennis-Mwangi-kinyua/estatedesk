@@ -11,6 +11,7 @@ export type InboundWhatsappMessage = {
   text: string;
   messageId?: string;
   timestamp?: string;
+  mediaId?: string;
 };
 
 export type BotReply = {
@@ -36,6 +37,8 @@ const MENU = [
   "3. PAY — how to pay via M-Pesa",
   "4. RECEIPT — latest verified receipt",
   "5. HELP — talk to your property office",
+  "REPORT — describe a maintenance issue or use REPORT as a photo caption",
+  "STATUS — check your latest maintenance ticket",
 ].join("\n");
 
 function normalize(text: string) {
@@ -241,6 +244,7 @@ export function parseMetaWhatsappWebhook(body: unknown): InboundWhatsappMessage[
             timestamp?: string;
             type?: string;
             text?: { body?: string };
+            image?: { id?: string; caption?: string };
           }>;
         };
       }>;
@@ -248,16 +252,20 @@ export function parseMetaWhatsappWebhook(body: unknown): InboundWhatsappMessage[
   };
 
   const out: InboundWhatsappMessage[] = [];
-  for (const entry of root.entry ?? []) {
-    for (const change of entry.changes ?? []) {
-      for (const msg of change.value?.messages ?? []) {
-        if (msg.type && msg.type !== "text") continue;
-        const text = msg.text?.body?.trim();
-        if (!msg.from || !text) continue;
+  for (const entry of Array.isArray(root.entry) ? root.entry : []) {
+    for (const change of Array.isArray(entry?.changes) ? entry.changes : []) {
+      const messages = change?.value?.messages;
+      for (const msg of Array.isArray(messages) ? messages : []) {
+        if (!msg || (msg.type && msg.type !== "text" && msg.type !== "image")) continue;
+        const image = msg.type === "image" ? msg.image : undefined;
+        const textInput = image ? image.caption : msg.text?.body;
+        const text = typeof textInput === "string" ? textInput.trim() : "";
+        if (typeof msg.from !== "string" || !/^\d{8,15}$/.test(msg.from) || !text || (image && typeof image.id !== "string")) continue;
         out.push({
           from: msg.from,
           text,
-          messageId: msg.id,
+          messageId: typeof msg.id === "string" ? msg.id : undefined,
+          ...(image?.id ? { mediaId: image.id } : {}),
           timestamp: msg.timestamp,
         });
       }

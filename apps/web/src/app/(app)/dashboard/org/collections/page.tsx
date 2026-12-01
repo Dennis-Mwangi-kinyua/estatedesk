@@ -1,3 +1,6 @@
+import Link from "next/link";
+import { prisma } from "@/lib/prisma";
+import { memberHasOrgPermission } from "@/lib/permissions/role-matrix";
 import { ManagementWorkspace, type ManagementQuery } from "@/features/org-management/workspace";
 import { requireOrgManagement } from "@/features/org-management/access";
 import { collectionsData, type CollectionQuery } from "@/features/collections/queries";
@@ -8,5 +11,8 @@ export default async function Page({searchParams}:{searchParams:Promise<Collecti
   const query=await searchParams;
   if(query.view==="promises"||query.status)return <ManagementWorkspace section="collections" query={query}/>;
   const session=await requireOrgManagement("collections");
-  return <CollectionsView data={await collectionsData(session,query)} canRemind={canAccessWorkspacePath(session,"/dashboard/org/notifications")} canSetup={canAccessWorkspacePath(session,"/dashboard/org/setup")} canTenantRecords={canAccessWorkspacePath(session,"/dashboard/org/tenants")}/>;
+  const canReview = session.membershipScope?.scopeType === "ORG" &&
+    canAccessWorkspacePath(session, "/dashboard/org/payments") && memberHasOrgPermission(session, "payments.manage");
+  const exceptions = canReview ? await prisma.bankPaymentException.count({ where: { orgId: session.activeOrgId!, resolvedAt: null } }) : 0;
+  return <>{canReview && <Link className="inline-flex min-h-11 items-center font-semibold underline" href="/dashboard/org/payments/exceptions">Bank payment exceptions ({exceptions})</Link>}<CollectionsView data={await collectionsData(session,query)} canRemind={canAccessWorkspacePath(session,"/dashboard/org/notifications")} canSetup={canAccessWorkspacePath(session,"/dashboard/org/setup")} canTenantRecords={canAccessWorkspacePath(session,"/dashboard/org/tenants")}/></>;
 }

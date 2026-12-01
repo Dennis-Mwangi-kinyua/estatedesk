@@ -24,12 +24,23 @@ export async function importBankStatementAction(formData: FormData) {
   }
 
   const rows = parseBankStatement(await file.text());
+  if (session.membershipScope?.scopeType !== "ORG") throw new Error("Bank statement matching requires organization-wide access.");
+  if (rows.some(row => row.transactionId.length > 100 || row.payerName.length > 200 ||
+      row.amount > 9999999999.99 || !new Prisma.Decimal(row.amount).equals(new Prisma.Decimal(row.amount).toDecimalPlaces(2)))) {
+    throw new Error("Use references up to 100 characters, payer names up to 200, and amounts with at most two decimal places.");
+  }
   let matched = 0;
   let unmatched = 0;
   let ambiguous = 0;
 
   await prisma.$transaction(async (tx) => {
     for (const row of rows) {
+      const rowKey = { orgId: session.activeOrgId!, transactionRef: row.transactionId,
+        amount: new Prisma.Decimal(row.amount), statementDate: row.paidAt };
+      const saved = await tx.bankPaymentException.findUnique({
+        where: { orgId_transactionRef_amount_statementDate: rowKey }, select: { resolvedAt: true },
+      });
+      if (saved?.resolvedAt) { matched += 1; continue; }
       const matches = await tx.payment.findMany({
         where: {
           orgId: session.activeOrgId!,
@@ -43,12 +54,28 @@ export async function importBankStatementAction(formData: FormData) {
         select: { id: true, reconciliationStatus: true },
         take: 2,
       });
-      if (matches.length > 1) { ambiguous += 1; continue; }
       const [payment] = matches;
-      if (!payment) {
-        unmatched += 1;
+      const assigned = payment && matches.length === 1 ? await tx.bankPaymentException.findUnique({
+        where: { paymentId: payment.id }, select: { transactionRef: true, statementDate: true },
+      }) : null;
+      const alreadyLinked = assigned && (assigned.transactionRef !== row.transactionId || assigned.statementDate.getTime() !== row.paidAt.getTime());
+      if (matches.length !== 1 || alreadyLinked) {
+        const reason = matches.length ? "AMBIGUOUS" : "UNMATCHED";
+        if (reason === "AMBIGUOUS") ambiguous += 1;
+        else unmatched += 1;
+        await tx.bankPaymentException.upsert({
+          where: { orgId_transactionRef_amount_statementDate: rowKey },
+          create: { ...rowKey, payerName: row.payerName, sourceLine: row.line, reason, ownerUserId: session.userId },
+          update: {},
+        });
         continue;
       }
+      const resolution = { paymentId: payment.id, resolvedAt: new Date() };
+      await tx.bankPaymentException.upsert({
+        where: { orgId_transactionRef_amount_statementDate: rowKey },
+        create: { ...rowKey, ...resolution, payerName: row.payerName, sourceLine: row.line, reason: "MATCHED", ownerUserId: session.userId },
+        update: resolution,
+      });
 
       if (payment.reconciliationStatus !== "RECONCILED") {
         await tx.payment.update({

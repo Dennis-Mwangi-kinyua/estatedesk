@@ -92,6 +92,9 @@ export function PaymentsReconciliationSection({
         />
       </div>
 
+      <Link href="/dashboard/org/payments/exceptions" className="inline-flex min-h-11 items-center font-semibold underline">
+        Bank payment exceptions
+      </Link>
       <form
         action={importBankStatementAction}
         className="flex flex-col gap-3 rounded-2xl border border-sky-200 bg-sky-50/70 p-4 dark:border-sky-800 dark:bg-sky-950/20 sm:flex-row sm:items-end"

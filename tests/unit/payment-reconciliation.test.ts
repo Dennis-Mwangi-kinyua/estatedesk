@@ -91,6 +91,7 @@ test("reconcile action redirects invalid and stale submissions without changing 
 test("bank statement import skips ambiguous matches and audits only the uniquely matched payment", async () => {
   const updates: string[] = [];
   const audits: string[] = [];
+  const statementRows: string[] = [];
   const transaction = {
     payment: {
       findMany: async ({ where, take }: { where: { orgId: string; externalReference: { equals: string } }; take: number }) => {
@@ -102,10 +103,11 @@ test("bank statement import skips ambiguous matches and audits only the uniquely
       },
       update: async ({ where }: { where: { id: string } }) => { updates.push(where.id); },
     },
+    bankPaymentException: { findUnique: async () => null, upsert: async ({ create }: { create: { reason: string } }) => { statementRows.push(create.reason); } },
     auditLog: { create: async ({ data }: { data: { entityId: string } }) => { audits.push(data.entityId); } },
   };
   const { importBankStatementAction } = await loadReconciliationActions({
-    authorize: async () => ({ activeOrgId: "org-1", userId: "manager" }),
+    authorize: async () => ({ activeOrgId: "org-1", userId: "manager", membershipScope: { scopeType: "ORG" } }),
     revalidate: () => {},
     redirect: (url: string) => { throw Object.assign(new Error("redirect"), { url }); },
     db: { $transaction: async (work: (db: typeof transaction) => Promise<void>) => work(transaction) },
@@ -118,6 +120,7 @@ test("bank statement import skips ambiguous matches and audits only the uniquely
   });
   assert.deepEqual(updates, ["one"]);
   assert.deepEqual(audits, ["one"]);
+  assert.deepEqual(statementRows, ["MATCHED", "AMBIGUOUS", "UNMATCHED"]);
 });
 
 test("reconciliation UI keeps disputed payments visible and only offers reconciliation for eligible rows", async () => {

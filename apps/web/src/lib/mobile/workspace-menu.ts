@@ -1,3 +1,4 @@
+import { memberHasOrgPermission } from "@/lib/permissions/role-matrix";
 import type { AppSession } from "@/lib/auth/session";
 import type { MobileWorkspaceKind, MobileWorkspaceLink } from "@estatedesk/contracts/mobile";
 import { SIDEBAR_LINKS } from "@/components/layout/org-sidebar-links";
@@ -43,6 +44,9 @@ const presentation: Record<string, [string, string]> = {
 export function mobileWorkspaceLinks(session: AppSession, kind: MobileWorkspaceKind): MobileWorkspaceLink[] {
   if (!mobileWorkspaceAllowed(session, kind)) return [];
   const candidates = kind === "organization" ? [...SIDEBAR_LINKS.filter(item => item.native !== false).map(item => ({ title: item.label, path: item.href, description: "" })),
+    ...(session.membershipScope?.scopeType === "ORG" && memberHasOrgPermission(session, "payments.manage")
+      ? [{ title: "Bank payment exceptions", path: "/dashboard/org/payments/exceptions", description: "Review unmatched bank statement rows." }] : []),
+    { title: "Account statements", path: "/dashboard/org/collections/account-statement", description: "Review charges, payments and unapplied credit for a collection account." },
     { title: "Rent statements", path: "/dashboard/org/collections/statement", description: "Open a collection account to review its rent charges and allocations." },
     { title: "BnB bookings & guest access", path: "/dashboard/org/airbnb/bookings", description: "Manage stays, guest access and requests in the app." },
     { title: "Help & guides", path: "/dashboard/org/help", description: "Find guides for all organization workflows." },

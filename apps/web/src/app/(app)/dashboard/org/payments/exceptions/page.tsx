@@ -1,0 +1,90 @@
+import Link from "next/link";
+import { redirect } from "next/navigation";
+import { prisma } from "@/lib/prisma";
+import { memberHasOrgPermission } from "@/lib/permissions/role-matrix";
+import { requirePaymentManager } from "../_lib/payment-action-shared";
+import { updatePaymentException } from "./actions";
+
+export default async function BankExceptionsPage({ searchParams }: {
+  searchParams: Promise<{ page?: string; message?: string; tenant?: string }>;
+}) {
+  const session = await requirePaymentManager();
+  if (session.membershipScope?.scopeType !== "ORG") redirect("/dashboard/org/payments");
+  const orgId = session.activeOrgId!;
+  const { page, message, tenant } = await searchParams;
+  const pageNumber = Math.min(1000, Math.max(1, Math.trunc(Number(page) || 1)));
+  const search = tenant?.trim().slice(0, 100) ?? "";
+  const canAllocate = memberHasOrgPermission(session, "payments.record") && memberHasOrgPermission(session, "payments.verify");
+  const [rows, team, org, leases] = await Promise.all([
+    prisma.bankPaymentException.findMany({ where: { orgId, resolvedAt: null }, orderBy: [{ createdAt: "asc" }, { id: "asc" }], skip: (pageNumber - 1) * 15, take: 16 }),
+    prisma.membership.findMany({ where: { orgId, scopeType: "ORG", role: { in: ["ADMIN", "MANAGER", "ACCOUNTANT", "OFFICE"] },
+      employmentEndedAt: null, deactivatedAt: null, user: { status: "ACTIVE", deletedAt: null } },
+      distinct: ["userId"], select: { userId: true, user: { select: { fullName: true } } } }),
+    prisma.organization.findUniqueOrThrow({ where: { id: orgId }, select: { currencyCode: true } }),
+    canAllocate && search.length >= 2 ? prisma.lease.findMany({ where: { orgId, deletedAt: null, status: { in: ["ACTIVE", "TERMINATED"] },
+      tenant: { orgId, deletedAt: null, fullName: { contains: search, mode: "insensitive" } } }, take: 25, orderBy: [{ startDate: "desc" }, { id: "asc" }],
+      select: { id: true, tenant: { select: { fullName: true } }, unit: { select: { houseNo: true, property: { select: { name: true } } } } } }) : [],
+  ]);
+  const shown = rows.slice(0, 15);
+  const suggestions = await Promise.all(shown.map(row => prisma.payment.findMany({
+    where: { orgId, method: "BANK", amount: row.amount, verificationStatus: { in: ["VERIFIED", "NOT_REQUIRED"] }, gatewayStatus: "SUCCESS", reversedAt: null },
+    take: 15, orderBy: [{ paidAt: "desc" }, { id: "asc" }],
+    select: { id: true, externalReference: true, reference: true, payerTenant: { select: { fullName: true } } },
+  })));
+  const money = new Intl.NumberFormat("en-KE", { currency: org.currencyCode, style: "currency" });
+  const date = new Intl.DateTimeFormat("en-KE", { dateStyle: "medium", timeZone: "Africa/Nairobi" });
+  const control = "min-h-11 rounded-lg border bg-background px-3";
+  const button = "min-h-11 rounded-lg border px-3 font-semibold";
+  const pageLink = (p: number) => `?${new URLSearchParams({ page: String(p), ...(search ? { tenant: search } : {}) })}`;
+  return (
+    <section className="mx-auto max-w-5xl space-y-5 pb-16">
+      <Link href="/dashboard/org/payments" className="text-sm font-semibold underline">Back to payments</Link>
+      <h1 className="text-3xl font-semibold">Bank payment exceptions</h1>
+      <p className="text-sm text-muted-foreground">Review statement rows that could not be matched automatically.</p>
+      {message && <p role="status" className="rounded-lg border p-3">{message.slice(0, 300)}</p>}
+      {canAllocate && <form className="flex flex-wrap items-end gap-2">
+        <label className="grid gap-1 text-sm">Find a tenant lease<input className={control} name="tenant" defaultValue={search} minLength={2} maxLength={100} /></label>
+        <button className={button}>Search leases</button>
+      </form>}
+      {shown.map((row, index) => <article key={row.id} className="space-y-4 rounded-xl border bg-card p-4 sm:p-5">
+        <h2 className="break-words font-semibold">{row.transactionRef} · {money.format(Number(row.amount))}</h2>
+        <p className="text-sm text-muted-foreground">{date.format(row.statementDate)} · {row.payerName || "Payer not supplied"} · {row.reason === "AMBIGUOUS" ? "Multiple possible matches" : "No automatic match"}</p>
+        <form action={updatePaymentException} className="flex flex-wrap items-end gap-2">
+          <input type="hidden" name="exceptionId" value={row.id} /><input type="hidden" name="operation" value="assign" />
+          <label className="grid gap-1 text-sm">Assigned to
+            <select className={control} name="owner" defaultValue={row.ownerUserId} required>
+              {!team.some(member => member.userId === row.ownerUserId) && <option value="">Choose an active owner</option>}
+              {team.map(member => <option key={member.userId} value={member.userId}>{member.user.fullName}</option>)}
+            </select>
+          </label>
+          <button className={button}>Save owner</button>
+        </form>
+        <form action={updatePaymentException} className="grid gap-2 border-t pt-3 text-sm">
+          <input type="hidden" name="exceptionId" value={row.id} />
+          <label className="grid gap-1">Existing bank payment
+            <select className={control} name="paymentId" defaultValue="">
+              <option value="">Choose a payment with the same amount</option>
+              {suggestions[index].map(payment => <option key={payment.id} value={payment.id}>{payment.externalReference ?? payment.reference ?? payment.id} · {payment.payerTenant?.fullName ?? "Unidentified payer"}</option>)}
+            </select>
+          </label>
+          {leases.length > 0 && <label className="grid gap-1">Lease for a new payment
+            <select className={control} name="leaseId" defaultValue=""><option value="">Choose the tenant and unit</option>
+              {leases.map(lease => <option value={lease.id} key={lease.id}>{lease.tenant.fullName} · {lease.unit.property.name} · {lease.unit.houseNo}</option>)}
+            </select>
+          </label>}
+          <label className="grid gap-1">Review note<input className={control} name="note" maxLength={2000} minLength={5} required /></label>
+          <label className="flex gap-2"><input name="confirm" type="checkbox" required />I reviewed the statement row and the payment or lease.</label>
+          <div className="flex flex-wrap gap-2">
+            {suggestions[index].length > 0 && <button className={button} name="operation" value="match">Match existing payment</button>}
+            {leases.length > 0 && <button className={button} name="operation" value="allocate">Post and allocate new payment</button>}
+          </div>
+        </form>
+      </article>)}
+      {!shown.length && <p>No outstanding bank payment exceptions.</p>}
+      <nav className="flex gap-4 text-sm">
+        {pageNumber > 1 && <Link href={pageLink(pageNumber - 1)}>Previous</Link>}
+        {rows.length > 15 && <Link href={pageLink(pageNumber + 1)}>Next</Link>}
+      </nav>
+    </section>
+  );
+}
