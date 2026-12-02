@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { PublicAccessHeader } from "@/components/marketing/public-access-header";
 import { PublicAccessFooter } from "@/components/marketing/public-access-footer";
@@ -5,9 +6,9 @@ import { productFeatures } from "@/lib/product-features";
 import { absoluteUrl, publicPageMetadata } from "@/lib/seo";
 import { serializeJsonForHtml } from "@/lib/security/safe-json";
 
-export const metadata = publicPageMetadata({
-  title: "Property Management Features: Rent, CRM & Mobile",
-  description: "Explore EstateDesk’s rent statements, M-Pesa payments, accounting, water billing, CRM, recruitment, CSV imports, security and cross-platform tools.",
+export const metadata: Metadata = publicPageMetadata({
+  title: "Property Management Features for Rental Teams",
+  description: "Explore EstateDesk tenant portals, M-Pesa payments, service charges, property accounting, maintenance, short stays, CRM, recruitment and mobile tools.",
   path: "/features",
 });
 
@@ -25,7 +26,7 @@ export default function FeaturesPage() {
     <PublicAccessHeader active="services" />
     <main className="mx-auto max-w-6xl px-4 py-10 sm:px-6 sm:py-16">
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: serializeJsonForHtml(data) }} />
-      <h1 className="text-3xl font-semibold tracking-tight sm:text-5xl">Property management features, in one workspace</h1>
+      <h1 className="text-3xl font-semibold tracking-tight sm:text-5xl">Property management software features</h1>
       <p className="mt-5 max-w-3xl text-lg leading-8 text-muted-foreground">From tenant setup to rent follow-up, fieldwork and owner reporting, explore what EstateDesk includes. Availability depends on your plan, role and configured integrations.</p>
       <nav aria-label="Feature topics" className="my-8 flex flex-wrap gap-2">
         {productFeatures.map(feature => <a key={feature.id} href={`#${feature.id}`} className="inline-flex min-h-11 items-center rounded-lg border border-border px-3 py-2 text-sm underline underline-offset-4">{feature.title}</a>)}

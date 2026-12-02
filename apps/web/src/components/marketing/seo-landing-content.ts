@@ -22,50 +22,50 @@ const commonAudiences = [
 export const kenyaLandingContent: SeoLandingPageContent = {
   path: "/property-management-software-kenya",
   eyebrow: "Property management software Kenya",
-  title: "Property Management Software in Kenya for Rent, M-Pesa and Water Billing",
+  title: "Rental property management for Kenyan landlords and agencies",
   serviceType: "Property management software Kenya",
-  summary: "EstateDesk helps Kenyan landlords and agencies manage tenants, rent, M-Pesa payment records, water billing, caretaker work and accounting in one online workspace.",
+  summary: "Manage Kenyan rentals with M-Pesa collections, tenant portals, service charges, water meter readings, maintenance and double-entry accounting.",
   intro: [
-    "EstateDesk is property management software designed specifically for how Kenyan rental businesses actually run. A Nairobi agency, a Kiambu landlord, a Mombasa caretaker, or a diaspora owner managing units remotely all face the same problem: rent lives in M-Pesa, water readings live in notebooks, vacancies live on WhatsApp status, and tax-ready paperwork is assembled late. EstateDesk unifies tenants, leases, combined rent+utility bills, payments, accounting, tax-ready receipts, vacancies, maintenance, and staff roles in one secure system.",
-    "Unlike generic global property software that assumes foreign banking and no field caretakers, EstateDesk prioritises Kenya-first workflows: M-Pesa and multi-bank collection, period bills that clear service charges, garbage, security, and water before rent, offline meter readings that sync when connectivity returns, bilingual caretaker tools, and KRA eTIMS/eRITS-shaped receipts with seller PIN and control-unit fields ready for certified submission.",
-    "Property managers get day-to-day control; accountants get a double-entry ledger with AR/AP aging and books health; landlords get remote visibility; tenants get invoices, payments, and public vacancy discovery. That is why EstateDesk is the stronger alternative to Excel, notebooks, chat-only ops, and one-size-fits-all foreign PMS products for Kenyan portfolios.",
+    "Use one workspace for leases, rent, service charges, repairs and vacancies. Office staff can review payment evidence and follow up on arrears while caretakers collect water readings and inspection photos.",
+    "Configure supported M-Pesa and bank payment options for your organisation. Combined period bills can apply payments to service, garbage, security and water charges before rent. Supported caretaker queues sync selected work after a connection returns.",
+    "Accountants can review receivables, payables and month-end close. Landlords can follow the records shared by their managing team, and tenants can sign in to review bills, leases, receipts and property notices.",
   ],
   audienceTitle: "Who uses EstateDesk in Kenya?",
   audiences: commonAudiences,
-  featureTitle: "Why EstateDesk outperforms other property management software",
+  featureTitle: "EstateDesk workflows for Kenyan rental portfolios",
   features: [
     {
-      title: "M-Pesa + multi-bank rent ops",
-      body: "STK, paybill, KCB IPN, and multi-bank virtual account helpers so collections match how Kenyan tenants and commercial clients actually pay—not foreign ACH assumptions.",
+      title: "M-Pesa rent collection and bank payments",
+      body: "Review M-Pesa STK Push, paybill and supported bank workflows. Live collection depends on your organisation’s payment provider configuration.",
     },
     {
-      title: "KRA eTIMS / eRITS-ready receipts",
-      body: "Verified payments produce tax-shaped receipts with seller PIN, control unit serial, item lines, and live submission hooks when KRA credentials are configured.",
+      title: "KRA receipt preparation and rental tax records",
+      body: "Prepare receipt fields such as seller PIN, control unit serial and line items for configured eTIMS workflows. Live submissions require applicable credentials and integration setup.",
     },
     {
       title: "Service-before-rent bill allocation",
-      body: "Combined period bills clear service, garbage, security, and water before residual funds apply to rent—critical for fair partial M-Pesa payments.",
+      body: "Combined period bills can clear applicable service, garbage, security and water charges before the remaining payment is applied to rent.",
     },
     {
       title: "Offline caretaker metering",
-      body: "IndexedDB multi-store queue, basement readings, photo evidence, and background sync when bars return—field reality that cloud-only tools ignore.",
+      body: "Capture supported meter readings and evidence photos during connection loss, then sync when connectivity returns.",
     },
     {
       title: "Double-entry accounting",
-      body: "General ledger, cash position, trial balance, AR/AP aging, books health, budgets, and owner distributions—not just a payment spreadsheet.",
+      body: "Review the ledger, trial balance, receivables, payables, vendor bills, period close, budgets and owner distributions.",
     },
     {
       title: "Public rental vacancy listings",
-      body: "Public location/category vacancy pages help tenants find units on Google while managers run operations in the same product—no separate marketing stack required.",
+      body: "Publish listings with location, property type and enquiry details so tenants can find available units.",
     },
   ],
   benefitsTitle: "Benefits for property teams in Kenya",
   benefits: [
     "Replace notebooks, Excel, and WhatsApp-only ops with one auditable system of record.",
-    "Collect rent and utilities the Kenyan way—M-Pesa, paybill, bank rails—with clear balances.",
-    "Stay tax-ready with eTIMS-shaped receipts and taxpayer profiles instead of last-minute PDF chaos.",
+    "Collect rent and utility payments through configured M-Pesa, paybill or bank options.",
+    "Keep taxpayer profiles and receipt records available for review.",
     "Keep caretakers accountable offline and online with SLA issues, inspections, and unit QR access.",
-    "Grow from free small-landlord plans to Pro, Plus, or Custom agency scale without re-platforming.",
+    "Compare plan limits for individual landlords, agencies and larger portfolios.",
   ],
   howItWorksTitle: "How EstateDesk works",
   howItWorks: [
@@ -84,19 +84,19 @@ export const kenyaLandingContent: SeoLandingPageContent = {
   ],
   faq: [
     {
-      question: "What is the best property management software in Kenya?",
+      question: "What should I look for in property management software in Kenya?",
       answer:
-        "The best property management software in Kenya must support M-Pesa collections, water billing, caretaker field work, vacancies, accounting, and KRA-ready tax receipts. EstateDesk is built for those local workflows—unlike generic foreign PMS tools or spreadsheets.",
+        "Check how the software handles M-Pesa collections, water billing, field work, accounting and rental tax records. Ask which payment and receipt integrations are available for your organisation.",
     },
     {
       question: "Does EstateDesk support KRA eTIMS?",
       answer:
-        "Yes. EstateDesk generates eTIMS-ready receipt fields (seller PIN, CU serial, item lines) on verified payments and can submit sales payloads when KRA_ETIMS credentials and control unit serial are configured.",
+        "EstateDesk supports eTIMS receipt preparation, including seller PIN, control unit serial and line items. Live submission depends on compatible credentials and configuration.",
     },
     {
-      question: "Why is EstateDesk better than Excel for landlords?",
+      question: "Can I start with existing rental spreadsheets?",
       answer:
-        "Excel cannot allocate partial M-Pesa payments across utilities and rent, run offline caretaker queues, publish SEO vacancy pages, post double-entry journals, or produce tax-ready receipt trails. EstateDesk does all of that in one workspace.",
+        "Yes. Use the guided CSV import to preview and validate property, unit and tenant records before committing them to EstateDesk.",
     },
     {
       question: "Can EstateDesk manage multiple properties in Kenya?",
@@ -106,12 +106,12 @@ export const kenyaLandingContent: SeoLandingPageContent = {
     {
       question: "Does EstateDesk support vacant house listings?",
       answer:
-        "Yes. Public vacancy pages help tenants find houses, apartments, bedsitters, shops, and offices online—with location SEO that drives discovery without a separate website.",
+        "Yes. Publish houses, apartments, bedsitters, shops and offices for tenants to find and enquire about online.",
     },
   ],
   ctaTitle: "Run Kenya rentals with software built for Kenya",
   ctaBody:
-    "Start EstateDesk to unify M-Pesa rent, water, caretakers, accounting, KRA eTIMS-ready receipts, and vacancies—so your portfolio is easier to operate, audit, and grow than with any spreadsheet or generic global PMS.",
+    "Review your payment setup, billing cycle and team roles in a guided demo.",
 };
 
 export const dubaiLandingContent: SeoLandingPageContent = {
@@ -120,11 +120,11 @@ export const dubaiLandingContent: SeoLandingPageContent = {
   title: "Property Management Software for Dubai, UAE, and Remote Landlords",
   serviceType: "Property management software Dubai",
   summary:
-    "EstateDesk gives landlords, agencies, and remote property teams a structured online workspace for tenants, leases, rent records, maintenance, inspections, vacancies, reports, and staff accountability across Dubai, the UAE, East Africa, and global rental markets.",
+    "Oversee Kenyan rentals from Dubai or the UAE. Explore lease records, rent tracking, maintenance and owner reporting, and confirm local requirements for UAE properties.",
   intro: [
     "Dubai and UAE property owners often need a dependable way to manage rental records across teams, locations, and time zones. Some landlords live abroad and coordinate with a local manager. Some agencies manage units on behalf of clients. Some owners have property in the UAE while also managing rentals in Kenya or East Africa. EstateDesk supports this kind of remote visibility by keeping the core rental operation online and searchable.",
     "The system is designed for the universal work that property teams repeat every month: storing tenant and lease records, tracking rent, following maintenance requests, monitoring vacant units, documenting inspections, assigning staff, and reviewing reports. For Dubai landlords or diaspora owners, EstateDesk helps reduce dependence on scattered chat updates because the operational record can be reviewed inside one workspace.",
-    "For properties operating in the UAE, confirm billing currency, local payment providers, tenancy registration, reporting and language requirements before migration. Remote access to Kenyan property records does not imply support for UAE-specific integrations.",
+    "For properties operating in the UAE, confirm billing currency, local payment providers, tenancy registration, reporting and language requirements before migration. Check requirements such as Ejari, AED payment collection and Arabic-language support with the EstateDesk team before planning a UAE rollout.",
   ],
   audienceTitle: "Who uses EstateDesk for Dubai and UAE rental work?",
   audiences: [

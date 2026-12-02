@@ -17,9 +17,9 @@ import { guideTopicLink, sharedWorkflowScenarios } from "@/lib/content-depth/sit
 import { absoluteUrl, publicPageMetadata } from "@/lib/seo";
 
 export const metadata: Metadata = publicPageMetadata({
-  title: "Property Management Software FAQ for Kenya, East Africa and Dubai",
+  title: "EstateDesk FAQ for Landlords and Property Managers",
   description:
-    "Detailed EstateDesk FAQ for landlords and property managers in Kenya, East Africa, Dubai, and global rental markets: tenant records, rent tracking, water billing, vacancies, caretakers, inspections, reports, pricing, and searchable property operations.",
+    "Find answers about EstateDesk plans, M-Pesa rent, tenants, water billing, repairs, vacancies and overseeing Kenyan rentals from abroad.",
   path: "/faq",
   keywords: [
     "EstateDesk FAQ",
@@ -74,45 +74,15 @@ export default function FaqPage() {
       {
         "@type": "WebPage",
         "@id": `${absoluteUrl("/faq")}#webpage`,
-        name: "EstateDesk property management software FAQ for Kenya, East Africa and Dubai",
+        name: "EstateDesk property management FAQ",
         url: absoluteUrl("/faq"),
         description:
-          "Detailed answers about EstateDesk property management software for landlords, property managers, caretakers, tenants, pricing, rent tracking, water billing, vacancies, inspections, and reports across Kenya, East Africa, Dubai, UAE, and global rental markets.",
+          "Answers about property workflows, pricing, Kenya-first integrations and remote ownership.",
         isPartOf: {
           "@type": "WebSite",
           name: "EstateDesk",
           url: absoluteUrl("/"),
         },
-      },
-      {
-        "@type": "SoftwareApplication",
-        "@id": `${absoluteUrl("/faq")}#software`,
-        name: "EstateDesk",
-        applicationCategory: "BusinessApplication",
-        operatingSystem: "Web",
-        url: absoluteUrl("/"),
-        description:
-          "Cloud property management software for landlords, property managers, caretakers, tenants, real estate teams, and remote property owners.",
-        areaServed: [
-          { "@type": "Country", name: "Kenya" },
-          { "@type": "Country", name: "Uganda" },
-          { "@type": "Country", name: "Tanzania" },
-          { "@type": "Country", name: "Rwanda" },
-          { "@type": "Country", name: "United Arab Emirates" },
-        ],
-        audience: [
-          { "@type": "Audience", audienceType: "Landlords" },
-          { "@type": "Audience", audienceType: "Property managers" },
-          { "@type": "Audience", audienceType: "Real estate agencies" },
-          { "@type": "Audience", audienceType: "Caretakers" },
-          { "@type": "Audience", audienceType: "Diaspora landlords" },
-        ],
-        offers: [
-          { "@type": "Offer", name: "Free", price: "0", priceCurrency: "KES" },
-          { "@type": "Offer", name: "Pro", price: "3000", priceCurrency: "KES" },
-          { "@type": "Offer", name: "Plus", price: "6500", priceCurrency: "KES" },
-          { "@type": "Offer", name: "Custom", price: "0", priceCurrency: "KES" },
-        ],
       },
       {
         "@type": "BreadcrumbList",

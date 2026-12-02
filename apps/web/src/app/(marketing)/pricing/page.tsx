@@ -92,16 +92,16 @@ export default function PricingPage() {
     "@graph": [
       {
         "@type": "SoftwareApplication",
-        "@id": `${absoluteUrl("/pricing")}#software`,
+        "@id": absoluteUrl("/#software"),
         name: "EstateDesk",
         applicationCategory: "BusinessApplication",
         operatingSystem: "Web",
-        url: absoluteUrl("/pricing"),
+        url: absoluteUrl("/"),
         areaServed: {
           "@type": "Country",
           name: "Kenya",
         },
-        availableLanguage: "English",
+        inLanguage: "en-KE",
         offers: plans.map((plan) => ({
           "@type": "Offer",
           name: `${plan.name} plan`,

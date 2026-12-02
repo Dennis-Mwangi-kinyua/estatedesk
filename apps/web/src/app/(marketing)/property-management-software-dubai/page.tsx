@@ -4,7 +4,7 @@ import { SeoLandingPage } from "@/components/marketing/seo-landing-page";
 import { publicPageMetadata } from "@/lib/seo";
 
 export const metadata: Metadata = publicPageMetadata({
-  title: "Property Management Software for Dubai and UAE",
+  title: "Remote Property Management for Dubai and UAE Owners",
   description:
     "Oversee Kenyan rentals from Dubai with EstateDesk, or evaluate tenant records, rent tracking and reporting for a UAE portfolio. Confirm local integrations.",
   path: dubaiLandingContent.path,

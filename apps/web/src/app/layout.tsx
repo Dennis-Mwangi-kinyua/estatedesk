@@ -13,16 +13,12 @@ import { ServiceWorkerUpdatePrompt } from "@/components/pwa/service-worker-updat
 import { SkipToMain } from "@/components/layout/skip-to-main";
 import { IncidentBanner } from "@/components/marketing/incident-banner";
 import { ThemeProvider } from "@/components/theme/theme-provider";
-import { APP_PLANS } from "@/lib/billing/plans";
-import { productFeatureNames } from "@/lib/product-features";
 import {
-  SEO_KEYWORDS,
   SITE_DESCRIPTION,
-  SITE_DIFFERENTIATORS,
   SITE_NAME,
+  SITE_TITLE,
   getSiteUrl,
 } from "@/lib/seo";
-import { serializeJsonForHtml } from "@/lib/security/safe-json";
 import "./globals.css";
 import "./system-glass.css";
 import "./modern-ui.css";
@@ -46,18 +42,15 @@ export const metadata: Metadata = {
   publisher: SITE_NAME,
   category: "Property management software",
   title: {
-    default:
-      "Property Management Software in Kenya | EstateDesk",
+    default: SITE_TITLE,
     template: `%s | ${SITE_NAME}`,
   },
   description: SITE_DESCRIPTION,
-  keywords: [...SEO_KEYWORDS],
   alternates: {
     canonical: "/",
   },
   openGraph: {
-    title:
-      "Property Management Software in Kenya | EstateDesk",
+    title: SITE_TITLE,
     description: SITE_DESCRIPTION,
     url: "/",
     siteName: SITE_NAME,
@@ -74,8 +67,7 @@ export const metadata: Metadata = {
   },
   twitter: {
     card: "summary_large_image",
-    title:
-      "Property Management Software in Kenya | EstateDesk",
+    title: SITE_TITLE,
     description: SITE_DESCRIPTION,
     images: ["/opengraph-image"],
   },
@@ -127,110 +119,6 @@ export const viewport: Viewport = {
   ],
 };
 
-const structuredData = [
-  {
-    "@context": "https://schema.org",
-    "@type": "Organization",
-    "@id": `${siteUrl}/#organization`,
-    name: SITE_NAME,
-    legalName: "Afrisilicon Technology Limited",
-    url: siteUrl,
-    logo: {
-      "@type": "ImageObject",
-      url: `${siteUrl}/icons/icon-512.png`,
-      width: 512,
-      height: 512,
-    },
-    image: `${siteUrl}/icons/icon-512.png`,
-    contactPoint: {
-      "@type": "ContactPoint",
-      contactType: "customer support",
-      url: `${siteUrl}/contact`,
-    },
-  },
-  {
-    "@context": "https://schema.org",
-    "@type": "WebSite",
-    "@id": `${siteUrl}/#website`,
-    name: SITE_NAME,
-    url: siteUrl,
-    inLanguage: "en-KE",
-    publisher: {
-      "@id": `${siteUrl}/#organization`,
-    },
-    potentialAction: {
-      "@type": "SearchAction",
-      target: `${siteUrl}/vacancies?q={search_term_string}`,
-      "query-input": "required name=search_term_string",
-    },
-  },
-  {
-    "@context": "https://schema.org",
-    "@type": "SoftwareApplication",
-    "@id": `${siteUrl}/#software`,
-    name: SITE_NAME,
-    applicationCategory: "BusinessApplication",
-    applicationSubCategory: "Property management software",
-    operatingSystem: "Web",
-    installUrl: `${siteUrl}/downloads`,
-    url: siteUrl,
-    description: SITE_DESCRIPTION,
-    inLanguage: "en-KE",
-    publisher: {
-      "@id": `${siteUrl}/#organization`,
-    },
-    provider: {
-      "@id": `${siteUrl}/#organization`,
-    },
-    featureList: [
-      ...productFeatureNames,
-      "Tenant and lease management",
-      "M-Pesa and multi-bank rent collection",
-      "Combined period bills with service-before-rent allocation",
-      "Water billing and offline caretaker metering",
-      "KRA eTIMS and eRITS-ready tax receipts",
-      "Double-entry accounting and AR/AP aging",
-      "WhatsApp Business billing chatbot",
-      "Public vacancy SEO listings",
-      "Maintenance SLAs and inspections",
-      "Role-based staff and caretaker access",
-      "Owner distributions and tribunal pack export",
-      "PWA install and free Web Push alerts",
-      ...SITE_DIFFERENTIATORS,
-    ],
-    keywords: SEO_KEYWORDS.join(", "),
-    offers: Object.entries(APP_PLANS).filter(([key]) => key !== "ENTERPRISE").map(([, plan]) => ({
-      "@type": "Offer",
-      name: `${SITE_NAME} ${plan.name}`,
-      category: "SaaS",
-      price: plan.monthlyAmount,
-      priceCurrency: "KES",
-      priceSpecification: {
-        "@type": "UnitPriceSpecification",
-        price: plan.monthlyAmount,
-        priceCurrency: "KES",
-        unitText: "MONTH",
-      },
-      url: `${siteUrl}${plan.href}`,
-      availability: "https://schema.org/InStock",
-    })),
-  },
-  {
-    "@context": "https://schema.org",
-    "@type": "ItemList",
-    "@id": `${siteUrl}/#primary-navigation`,
-    name: "EstateDesk primary public pages",
-    itemListElement: [
-      { "@type": "SiteNavigationElement", position: 1, name: "Services", url: `${siteUrl}/services` },
-      { "@type": "SiteNavigationElement", position: 2, name: "Pricing", url: `${siteUrl}/pricing` },
-      { "@type": "SiteNavigationElement", position: 3, name: "Vacancies", url: `${siteUrl}/vacancies` },
-      { "@type": "SiteNavigationElement", position: 4, name: "FAQ", url: `${siteUrl}/faq` },
-      { "@type": "SiteNavigationElement", position: 5, name: "Contact", url: `${siteUrl}/contact` },
-      { "@type": "SiteNavigationElement", position: 6, name: "Downloads", url: `${siteUrl}/downloads` },
-    ],
-  },
-];
-
 export default async function RootLayout({
   children,
 }: Readonly<{
@@ -248,11 +136,6 @@ export default async function RootLayout({
         {/* Parser-blocking first-party script applies the saved theme before paint. */}
         {/* eslint-disable-next-line @next/next/no-sync-scripts */}
         <script id="estatedesk-theme-init" src="/theme-init.js" />
-        <script
-          id="estatedesk-structured-data"
-          type="application/ld+json"
-          dangerouslySetInnerHTML={{ __html: serializeJsonForHtml(structuredData) }}
-        />
       </head>
       <body className="estate-glass-system ed-mobile-first min-h-dvh bg-background antialiased">
         <PwaLaunchScreen />

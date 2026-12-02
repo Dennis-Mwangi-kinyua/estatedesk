@@ -19,3 +19,35 @@ test("the downloads page advertises supported offline workflows and is discovera
   expect(installer.headers()["x-robots-tag"]).toBe("noindex");
   expect(installer.headers().location).toMatch(/^\/downloads$|^https:\/\/[^?#]+\.exe(?:[?#]|$)/i);
 });
+
+test("workflow landing pages are linked, indexable and present in the public sitemap", async ({ page, request }) => {
+  await page.goto("/features");
+  const workflows = [
+    ["/property-accounting-software", "Property accounting software for Kenya"],
+    ["/service-charge-billing-software", "Service charge billing software for properties"],
+    ["/property-maintenance-software", "Property maintenance and inspection software"],
+    ["/tenant-portal", "Tenant portal for rent, leases and maintenance"],
+    ["/short-stay-management-software", "Short-stay and BnB management software for Kenya"],
+  ];
+  const sitemap = await (await request.get("/sitemap.xml")).text();
+  const discovery = await (await request.get("/llms.txt")).text();
+  for (const [route] of workflows) {
+    await expect(page.locator(`main article a[href="${route}"]`).first()).toBeVisible();
+    expect(sitemap).toContain(`${route}</loc>`);
+    expect(discovery).toContain(route);
+  }
+  await page.setViewportSize({ width: 320, height: 720 });
+  for (const [route, title] of workflows) {
+    expect((await page.goto(route))?.status()).toBe(200);
+    await expect(page.getByRole("heading", { level: 1, name: title, exact: true })).toBeVisible();
+    await expect(page.locator('link[rel="canonical"]')).toHaveAttribute("href", new RegExp(`${route}$`));
+    await expect(page.locator('meta[property="og:title"]')).toHaveAttribute("content", `${title} - EstateDesk`);
+    await expect(page.locator('meta[name="robots"]')).not.toHaveAttribute("content", /noindex/);
+    const data = JSON.parse((await page.locator('main script[type="application/ld+json"]').textContent())!);
+    expect(data["@graph"]).toEqual(expect.arrayContaining([
+      expect.objectContaining({ "@type": "WebPage", name: title }),
+      expect.objectContaining({ "@type": "BreadcrumbList" }),
+    ]));
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1)).toBe(true);
+  }
+});

@@ -1,32 +1,10 @@
 import type { Metadata } from "next";
 
 export const SITE_NAME = "EstateDesk";
-export const SITE_TAGLINE =
-  "Kenya-built property management software for rent, water, M-Pesa, KRA eTIMS-ready receipts, caretakers, and vacant houses.";
+export const SITE_TITLE = "Property Management Software in Kenya | EstateDesk";
 export const SITE_DESCRIPTION =
-  "Property management software in Kenya for landlords and agents. Track rent, M-Pesa payments, tenants, water bills and accounting with EstateDesk.";
+  "EstateDesk helps Kenyan landlords and agents manage M-Pesa rent, tenant portals, service charges, property accounting, maintenance and short stays.";
 export const DEFAULT_SITE_URL = "https://estatedesk.co.ke";
-
-/** Product differentiators for SEO landings and structured data. */
-export const SITE_DIFFERENTIATORS = [
-  "Unique ID registration with platform authentication and approved existing-account linking",
-  "Retained tenant history and reinstatement into vacant units without losing earlier records",
-  "Role-specific product updates for staff, tenants, providers and platform operators",
-  "Find local service providers, compare portfolios, hire for property jobs and rate confirmed work",
-  "Single-use visitor QR passes verified by property-assigned gate staff",
-  "BnB bookings, live availability dates, extensions, and expiring guest access",
-  "Official apartment notice boards delivered to current tenant and guest accounts",
-  "Built for Kenyan rental ops: M-Pesa, KCB, multi-bank paybills, and KES-first ledgers",
-  "KRA eTIMS/eRITS-ready receipts with seller PIN, control unit, and submission payloads",
-  "Combined period bills that clear service, garbage, security, and water before rent",
-  "Offline caretaker metering with IndexedDB multi-store and background sync",
-  "Public vacancy SEO pages that convert tenants without a separate marketing site",
-  "Double-entry accounting, AR/AP aging, books health, and owner distributions",
-  "WhatsApp Business chatbot intents for balance, bill, pay, and receipt links",
-  "Role-aware access for admins, managers, accountants, caretakers, and tenants",
-  "Tribunal pack legal export and RentRewards loyalty from payment history",
-  "PWA install, free Web Push alerts, and mobile-first property operations",
-] as const;
 
 export const PUBLIC_LOCALES = [
   "en",
@@ -41,51 +19,6 @@ export const PUBLIC_LOCALES = [
   "en-AU",
   "en-ZA",
   "en-IN",
-] as const;
-
-export const SEO_KEYWORDS = [
-  "visitor QR pass Kenya",
-  "apartment community notice board",
-  "BnB management software Kenya",
-  "short stay guest portal",
-  "EstateDesk",
-  "best property management software Kenya",
-  "property management software Kenya",
-  "landlord software Kenya",
-  "rental property management system Kenya",
-  "rent management system Kenya",
-  "tenant management software Kenya",
-  "M-Pesa rent collection software",
-  "KRA eTIMS property management",
-  "eTIMS rental receipts Kenya",
-  "eRITS rental income tax software",
-  "property accounting software Kenya",
-  "caretaker management software",
-  "caretaker field operations software",
-  "offline meter reading app Kenya",
-  "Swahili property management software",
-  "WhatsApp property management software Kenya",
-  "water billing software Kenya",
-  "lease management software Kenya",
-  "vacant houses Kenya",
-  "houses for rent Kenya",
-  "property manager software Nairobi",
-  "real estate management software Kenya",
-  "property management software East Africa",
-  "landlord software East Africa",
-  "property management software Uganda",
-  "property management software Tanzania",
-  "property management software Rwanda",
-  "property management software Dubai",
-  "property management software UAE",
-  "Excel alternative for landlords Kenya",
-  "spreadsheet alternative property management",
-  "rental management software for landlords",
-  "property management software for small landlords",
-  "cloud property management software",
-  "online property management system",
-  "rental portfolio management software",
-  "double entry property accounting software",
 ] as const;
 
 export function getSiteUrl() {
@@ -136,7 +69,7 @@ export function publicPageMetadata({
     creator: SITE_NAME,
     category: "Property management software",
     description,
-    keywords: [...new Set([...SEO_KEYWORDS, ...keywords])],
+    keywords: keywords.length ? [...new Set(keywords)] : undefined,
     alternates: {
       canonical: url,
       languages: {

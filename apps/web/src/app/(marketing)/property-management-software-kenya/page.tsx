@@ -4,11 +4,10 @@ import { SeoLandingPage } from "@/components/marketing/seo-landing-page";
 import { publicPageMetadata } from "@/lib/seo";
 
 export const metadata: Metadata = publicPageMetadata({
-  title: "Property Management Software Kenya | M-Pesa & Rent Tracking",
-  description: "Manage Kenyan rentals with EstateDesk: tenants, M-Pesa payment records, rent tracking, water billing and accounting. Compare plans for landlords and agencies.",
+  title: "Rental Property Management for Kenyan Landlords",
+  description: kenyaLandingContent.summary,
   path: kenyaLandingContent.path,
   keywords: [
-    "best property management software Kenya",
     "property management software Kenya",
     "M-Pesa rent collection software",
     "KRA eTIMS property management",

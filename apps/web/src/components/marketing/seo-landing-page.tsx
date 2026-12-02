@@ -7,6 +7,7 @@ import { PublicAccessFooter } from "@/components/marketing/public-access-footer"
 import { PublicAccessHeader } from "@/components/marketing/public-access-header";
 import { type FaqItem, faqJsonLd } from "@/components/marketing/seo-faq";
 import { getLandingContentDepth } from "@/lib/content-depth/landing-depth";
+import { productSeoLandings } from "@/lib/product-seo-landings";
 import { regionalMarketLinks } from "@/lib/seo-index";
 import { absoluteUrl } from "@/lib/seo";
 import { serializeJsonForHtml } from "@/lib/security/safe-json";
@@ -16,15 +17,15 @@ export type SeoLandingPageContent = {
   eyebrow: string;
   title: string;
   summary: string;
-  intro: string[];
+  intro: readonly string[];
   audienceTitle: string;
-  audiences: { title: string; body: string }[];
+  audiences: readonly { title: string; body: string }[];
   featureTitle: string;
-  features: { title: string; body: string }[];
+  features: readonly { title: string; body: string }[];
   benefitsTitle: string;
-  benefits: string[];
+  benefits: readonly string[];
   howItWorksTitle: string;
-  howItWorks: { title: string; body: string }[];
+  howItWorks: readonly { title: string; body: string }[];
   faq: readonly FaqItem[];
   ctaTitle: string;
   ctaBody: string;
@@ -218,6 +219,13 @@ export function SeoLandingPage({ content }: { content: SeoLandingPageContent }) 
           <Link href="/pricing" className="inline-flex min-h-11 items-center font-medium text-primary underline underline-offset-4">Compare plans and pricing</Link>
         </nav>
       </section>
+
+      <nav aria-label="Related property workflows" className="mx-auto flex max-w-6xl flex-wrap gap-x-5 px-4 pb-10 sm:px-6 lg:px-8">
+        <Link href="/features" className="inline-flex min-h-11 items-center font-medium text-primary underline underline-offset-4">All EstateDesk features</Link>
+        {Object.values(productSeoLandings).filter(landing => landing.path !== content.path).map(landing => (
+          <Link key={landing.path} href={landing.path} className="inline-flex min-h-11 items-center font-medium text-primary underline underline-offset-4">{landing.serviceType}</Link>
+        ))}
+      </nav>
 
       {contentDepth ? <ContentDepthStack {...contentDepth} /> : null}
 

@@ -1,3 +1,5 @@
+import { productSeoLandings } from "./product-seo-landings";
+
 export type SeoIndexItem = {
   title: string;
   href: string;
@@ -14,6 +16,12 @@ export const regionalMarketLinks = [
 ] as const;
 
 export const marketCoverageItems = [
+  ...Object.values(productSeoLandings).map(landing => ({
+    title: landing.serviceType,
+    href: landing.path,
+    description: landing.summary,
+    keywords: [landing.serviceType.toLowerCase()],
+  })),
   { title: "Middle East owners and teams", href: "/property-management-software-middle-east", description: "Oversee Kenyan rentals from the Middle East or evaluate local property workflows, currencies and integration requirements.", keywords: ["property management software Middle East", "Kenyan property management from UAE"] },
   { title: "Property teams in Africa", href: "/property-management-software-africa", description: "Evaluate connected property operations for African teams, with country-specific requirements and a practical pilot process.", keywords: ["property management software Africa", "African property teams"] },
   { title: "Remote and diaspora landlords", href: "/remote-property-management-software", description: "Connect owners abroad with local tenancy, collection, maintenance, and reporting records.", keywords: ["remote property management", "diaspora landlord software"] },

@@ -1,6 +1,7 @@
 import { guidePublicIndexItems } from "@/lib/guides";
 import { DOWNLOADS_DESCRIPTION, DOWNLOADS_TITLE } from "@/lib/public-downloads";
-import { absoluteUrl } from "@/lib/seo";
+import { productSeoLandings } from "@/lib/product-seo-landings";
+import { absoluteUrl, SITE_DESCRIPTION, SITE_TITLE } from "@/lib/seo";
 
 export type PublicSiteIndexItem = {
   title: string;
@@ -12,7 +13,15 @@ export type PublicSiteIndexItem = {
 };
 
 export const publicSiteIndexItems: readonly PublicSiteIndexItem[] = [
-  { title: "EstateDesk features and device support", path: "/features", description: "Explore rent statements, payments, water billing, accounting, CRM, recruitment, imports, security and cross-platform availability.", priority: "0.9", changefreq: "monthly", lastmod: "2026-11-17" },
+  ...Object.values(productSeoLandings).map(landing => ({
+    title: landing.title,
+    path: landing.path,
+    description: landing.summary,
+    priority: "0.8",
+    changefreq: "monthly" as const,
+    lastmod: "2026-12-02",
+  })),
+  { title: "EstateDesk features and device support", path: "/features", description: "Explore tenant portals, rent and service charges, property accounting, maintenance, BnB operations, CRM, recruitment and supported devices.", priority: "0.9", changefreq: "monthly", lastmod: "2026-12-02" },
   {"title": "Move property records from spreadsheets into EstateDesk", "path": "/property-management-onboarding", "description": "Set up your property workspace with a guided checklist and reviewed CSV imports for properties, units and tenants.", "priority": "0.8", "changefreq": "monthly", "lastmod": "2026-11-11"},
   {"title": "Rent collection software for property teams in Kenya", "path": "/rent-collection-software", "description": "Turn overdue rent into a clear daily follow-up queue. Review balances, assign ownership, track promises to pay and check payment evidence in EstateDesk.", "priority": "0.8", "changefreq": "monthly", "lastmod": "2026-11-11"},
   { title: "Careers and job opportunities", path: "/careers", description: "Find public jobs posted by EstateDesk and property organizations, and apply directly online.", priority: "0.7", changefreq: "daily" },
@@ -29,26 +38,28 @@ export const publicSiteIndexItems: readonly PublicSiteIndexItem[] = [
     changefreq: "daily",
   },
   {
-    title: "Home",
+    title: SITE_TITLE,
     path: "/",
-    description:
-      "Property management software for landlords and agents in Kenya. Track rent, M-Pesa payments, tenants, water bills, maintenance and accounting.",
+    description: SITE_DESCRIPTION,
+    lastmod: "2026-12-02",
     priority: "1.0",
     changefreq: "daily",
   },
   {
     title: "FAQ",
     path: "/faq",
+    lastmod: "2026-12-02",
     description:
-      "FAQ: why EstateDesk beats spreadsheets and generic PMS tools, KRA eTIMS, M-Pesa rent, water billing, vacancies, caretakers, East Africa, Dubai, and pricing.",
+      "Answers about EstateDesk plans, tenant and caretaker workflows, M-Pesa rent, water billing, vacancies and regional availability.",
     priority: "0.95",
     changefreq: "weekly",
   },
   {
-    title: "Best Property Management Software Kenya",
+    title: "Rental property management for Kenyan landlords and agencies",
+    lastmod: "2026-12-02",
     path: "/property-management-software-kenya",
     description:
-      "Kenya landing: M-Pesa collections, service-before-rent bills, offline caretaker metering, double-entry accounting, KRA eTIMS/eRITS-ready receipts, vacancy SEO, and role-based ops.",
+      "Review Kenyan rental workflows for M-Pesa collection, service charges, water metering, double-entry books, tax records and vacancy listings.",
     priority: "0.98",
     changefreq: "weekly",
   },
@@ -117,10 +128,11 @@ export const publicSiteIndexItems: readonly PublicSiteIndexItem[] = [
     changefreq: "weekly",
   },
   {
-    title: "Property Management Software Dubai",
+    title: "Remote property management for Dubai and UAE owners",
     path: "/property-management-software-dubai",
+    lastmod: "2026-12-02",
     description:
-      "Public page for Dubai, UAE, diaspora, and remote property teams managing tenants, rent, maintenance, inspections, vacancies, reports, and staff access.",
+      "Oversee Kenyan rentals from Dubai or the UAE, and confirm local requirements before evaluating EstateDesk for properties in the UAE.",
     priority: "0.8",
     changefreq: "weekly",
   },

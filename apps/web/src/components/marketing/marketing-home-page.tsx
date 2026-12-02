@@ -5,7 +5,10 @@ import { ArrowRight, Building2, ClipboardList, Droplets, ShieldCheck, WalletCard
 import { PublicAccessHeader } from "@/components/marketing/public-access-header";
 import { PublicAccessFooter } from "@/components/marketing/public-access-footer";
 import { faqJsonLd } from "@/components/marketing/seo-faq";
-import { absoluteUrl } from "@/lib/seo";
+import { APP_PLANS } from "@/lib/billing/plans";
+import { productFeatures } from "@/lib/product-features";
+import { productSeoLandings } from "@/lib/product-seo-landings";
+import { absoluteUrl, SITE_DESCRIPTION, SITE_NAME } from "@/lib/seo";
 import { serializeJsonForHtml } from "@/lib/security/safe-json";
 
 const homepageFaqItems = [
@@ -43,8 +46,10 @@ export default function MarketingHomePage() {
       {
         "@type": "Organization",
         "@id": `${absoluteUrl("/")}#organization`,
-        name: "EstateDesk",
+        name: SITE_NAME,
+        legalName: "Afrisilicon Technology Limited",
         url: absoluteUrl("/"),
+        logo: absoluteUrl("/icons/icon-512.png"),
         contactPoint: {
           "@type": "ContactPoint",
           contactType: "sales",
@@ -54,29 +59,38 @@ export default function MarketingHomePage() {
       {
         "@type": "WebSite",
         "@id": `${absoluteUrl("/")}#website`,
-        name: "EstateDesk",
+        name: SITE_NAME,
         url: absoluteUrl("/"),
+        inLanguage: "en-KE",
         publisher: {
           "@id": `${absoluteUrl("/")}#organization`,
         },
-        potentialAction: {
-          "@type": "SearchAction",
-          target: `${absoluteUrl("/vacancies")}?q={search_term_string}`,
-          "query-input": "required name=search_term_string",
-        },
       },
       {
-        "@type": "ItemList",
-        "@id": `${absoluteUrl("/")}#sitelinks`,
-        name: "EstateDesk site links",
-        itemListElement: [
-          { "@type": "SiteNavigationElement", position: 1, name: "Login", url: absoluteUrl("/login") },
-          { "@type": "SiteNavigationElement", position: 2, name: "Vacancies", url: absoluteUrl("/vacancies") },
-          { "@type": "SiteNavigationElement", position: 3, name: "Product overview", url: absoluteUrl("/services") },
-          { "@type": "SiteNavigationElement", position: 4, name: "Start free", url: absoluteUrl("/register") },
-          { "@type": "SiteNavigationElement", position: 5, name: "Pricing", url: absoluteUrl("/pricing") },
-          { "@type": "SiteNavigationElement", position: 6, name: "Help", url: absoluteUrl("/contact") },
-        ],
+        "@type": "SoftwareApplication",
+        "@id": `${absoluteUrl("/")}#software`,
+        name: SITE_NAME,
+        applicationCategory: "BusinessApplication",
+        applicationSubCategory: "Property management software",
+        operatingSystem: "Web",
+        url: absoluteUrl("/"),
+        description: SITE_DESCRIPTION,
+        inLanguage: "en-KE",
+        publisher: { "@id": `${absoluteUrl("/")}#organization` },
+        featureList: productFeatures.map(feature => feature.title),
+        offers: Object.entries(APP_PLANS).filter(([key]) => key !== "ENTERPRISE").map(([, plan]) => ({
+          "@type": "Offer",
+          name: `${SITE_NAME} ${plan.name}`,
+          price: plan.monthlyAmount,
+          priceCurrency: "KES",
+          priceSpecification: {
+            "@type": "UnitPriceSpecification",
+            price: plan.monthlyAmount,
+            priceCurrency: "KES",
+            unitText: "MONTH",
+          },
+          url: absoluteUrl(plan.href),
+        })),
       },
       faqJsonLd(homepageFaqItems),
     ],
@@ -91,8 +105,8 @@ export default function MarketingHomePage() {
           <div className="mx-auto grid max-w-6xl gap-10 px-4 py-14 sm:px-6 sm:py-20 lg:grid-cols-[1.3fr_1fr] lg:items-center">
             <div>
               <p className="text-sm font-semibold text-primary">For Kenyan landlords and property managers</p>
-              <h1 className="mt-4 text-4xl font-semibold leading-tight tracking-tight sm:text-5xl lg:text-6xl">Your properties, rent and team. One workspace.</h1>
-              <p className="mt-6 max-w-2xl text-lg leading-8 text-muted-foreground">Keep tenant records, track rent and water bills, and follow up on repairs with EstateDesk. Give your office and field teams a clear view of daily property work.</p>
+              <h1 className="mt-4 text-4xl font-semibold leading-tight tracking-tight sm:text-5xl lg:text-6xl">Property management software for Kenya</h1>
+              <p className="mt-6 max-w-2xl text-lg leading-8 text-muted-foreground">Manage tenants and leases, collect rent through configured M-Pesa and bank options, and track water bills, repairs and property accounts in EstateDesk.</p>
               <div className="mt-8 flex flex-col gap-3 sm:flex-row sm:flex-wrap">
                 <Link href="/register" className={button}>Start free<ArrowRight aria-hidden="true" className="h-4 w-4" /></Link>
                 <Link href="/register?intent=demo" className={secondaryButton}>Book a free demo</Link>
@@ -132,6 +146,9 @@ export default function MarketingHomePage() {
           <h2 id="features-title" className="text-3xl font-semibold tracking-tight">Less time chasing records. More time managing properties.</h2>
           <p className="mt-4 max-w-2xl leading-7 text-muted-foreground">Start with the tools your portfolio needs. Available features and limits depend on your plan.</p>
           <div className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">{features.map(({ icon: Icon, title, body }) => <article key={title} className="rounded-2xl border border-border bg-card p-6"><Icon aria-hidden="true" className="h-6 w-6 text-primary" /><h3 className="mt-4 text-lg font-semibold">{title}</h3><p className="mt-2 text-sm leading-7 text-muted-foreground">{body}</p></article>)}</div>
+          <nav aria-label="Property management software by workflow" className="mt-6 flex flex-wrap gap-x-5">
+            {Object.values(productSeoLandings).map(landing => <Link key={landing.path} href={landing.path} className="inline-flex min-h-11 items-center text-sm font-semibold underline underline-offset-4">{landing.serviceType}</Link>)}
+          </nav>
         </section>
         <section className="border-y border-border bg-muted/30" aria-labelledby="setup-title">
           <div className="mx-auto max-w-6xl px-4 py-14 sm:px-6">
