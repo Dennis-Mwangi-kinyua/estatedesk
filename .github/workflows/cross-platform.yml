@@ -73,6 +73,42 @@ jobs:
           else
             npm run desktop:package -- --config.forceCodeSigning=true
           fi
+      - name: Install, launch, and uninstall the Windows package
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $installers = @(Get-ChildItem apps/desktop/release -File -Filter '*.exe')
+          if ($installers.Count -ne 1) { throw 'Expected one Windows Setup executable.' }
+          $target = Join-Path $env:RUNNER_TEMP 'EstateDesk Install Test'
+          $profile = Join-Path $env:RUNNER_TEMP 'EstateDesk Install Test Profile'
+          $setup = Start-Process -FilePath $installers[0].FullName -ArgumentList "/S /D=$target" -Wait -PassThru
+          if ($setup.ExitCode -ne 0) { throw "Setup exited with code $($setup.ExitCode)." }
+
+          $uninstaller = @(Get-ChildItem -LiteralPath $target -File -Filter 'Uninstall*.exe')
+          if ($uninstaller.Count -ne 1) { throw 'Expected one installed uninstaller.' }
+
+          $app = $null
+          try {
+            $app = Start-Process -FilePath (Join-Path $target 'estatedesk.exe') -ArgumentList "--user-data-dir=`"$profile`"" -PassThru
+            $deadline = (Get-Date).AddSeconds(45)
+            do {
+              Start-Sleep -Seconds 1
+              $app.Refresh()
+            } until ($app.HasExited -or $app.MainWindowHandle -ne 0 -or (Get-Date) -ge $deadline)
+            if ($app.HasExited -or $app.MainWindowHandle -eq 0) { throw 'EstateDesk did not open a window.' }
+            Write-Output 'The installed EstateDesk app opened a window.'
+          } finally {
+            if ($app -and -not $app.HasExited) {
+              $null = $app.CloseMainWindow()
+              if (-not $app.WaitForExit(10000)) { Stop-Process -Id $app.Id -Force }
+            }
+            $remove = Start-Process -FilePath $uninstaller[0].FullName -ArgumentList '/S' -Wait -PassThru
+            if ($remove.ExitCode -ne 0 -or (Test-Path (Join-Path $target 'estatedesk.exe'))) {
+              throw 'The Windows uninstaller did not remove EstateDesk.'
+            }
+            Write-Output 'EstateDesk uninstalled successfully.'
+          }
       - uses: actions/upload-artifact@v4
         with:
           name: desktop-${{ matrix.os }}
