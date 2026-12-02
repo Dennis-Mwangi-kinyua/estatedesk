@@ -2,6 +2,7 @@ import { writeFile } from "node:fs/promises";
 import { randomBytes } from "node:crypto";
 import { configureTestDatabase } from "../../tests/integration/database-safety";
 import { fixture } from "../../tests/integration/move-out-fixture";
+import { PRODUCT_UPDATES_DISMISSED_ID } from "../../apps/web/src/features/updates/catalog";
 async function main() {
   if (!configureTestDatabase()) throw new Error("TEST_DATABASE_URL required");
   const f = await fixture();
@@ -13,6 +14,7 @@ async function main() {
   const cookies: Record<string, { name: string; value: string; secure: boolean }> = {};
   for (const [label, userId, role] of [["manager", f.actor.id, "MANAGER"], ["tenant", tenantUser.id, "TENANT"], ["outsider", outsider.id, "TENANT"]] as const) {
     const membership = await f.prisma.membership.create({ data: { orgId: f.org.id, userId, role } });
+    await f.prisma.productUpdateRead.create({ data: { userId, updateId: PRODUCT_UPDATES_DISMISSED_ID } });
     const token = randomBytes(32).toString("hex");
     await f.prisma.userSession.create({ data: { userId, activeMembershipId: membership.id, tokenHash: hashOpaqueToken(token, "session"), expiresAt: new Date(Date.now() + 86400000) } });
     cookies[label] = { name: getSessionCookieName(), value: createSessionCookieValue(token), secure: process.env.NODE_ENV === "production" };
