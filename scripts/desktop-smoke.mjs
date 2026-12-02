@@ -10,9 +10,15 @@ import { _electron as electron } from "playwright";
 const root = fileURLToPath(new URL("../", import.meta.url));
 const profile = await mkdtemp(path.join(tmpdir(), "estatedesk-desktop-smoke-"));
 let workspaceOffline = false;
+let reconnectProbeOffline = false;
 const server = createServer((request, response) => {
   if (workspaceOffline) {
     request.socket.destroy();
+    return;
+  }
+  if (reconnectProbeOffline && request.url === "/offline-shell.html") {
+    response.writeHead(503);
+    response.end();
     return;
   }
   if (request.url === "/dashboard/org/issues/smoke?view=report") {
@@ -80,14 +86,29 @@ try {
   });
   await page.waitForURL(url => url.pathname === "/login" &&
     url.searchParams.get("returnTo") === "/dashboard/org/issues/smoke?view=report#notes");
-  workspaceOffline = true;
-  await application.evaluate(({ BrowserWindow }) => {
-    const contents = BrowserWindow.getAllWindows()[0].webContents;
-    void contents.loadURL(new URL("/dashboard?reconnect=1", contents.getURL()).href).catch(() => {});
+  async function simulateOutage(target) {
+    workspaceOffline = true;
+    await application.evaluate(({ BrowserWindow }, url) => {
+      const contents = BrowserWindow.getAllWindows()[0].webContents;
+      void contents.loadURL(url).catch(() => {});
+    }, target);
+    await page.getByRole("heading", { name: "EstateDesk is offline" }).waitFor();
+    workspaceOffline = false;
+  }
+  const automaticTarget = `${origin}/dashboard?reconnect=automatic`;
+  await simulateOutage(automaticTarget);
+  await page.waitForURL(automaticTarget);
+  await page.getByRole("heading", { name: "Desktop workspace" }).waitFor();
+  reconnectProbeOffline = true;
+  const manualTarget = `${origin}/dashboard?reconnect=manual`;
+  await simulateOutage(manualTarget);
+  await application.evaluate(({ Menu }) => {
+    const help = Menu.getApplicationMenu().items.find(item => item.label === "Help");
+    const reconnect = help?.submenu.items.find(item => item.label === "Reconnect to EstateDesk");
+    if (!reconnect) throw new Error("Reconnect to EstateDesk menu item is missing");
+    reconnect.click();
   });
-  await page.getByRole("heading", { name: "EstateDesk is offline" }).waitFor();
-  workspaceOffline = false;
-  await page.waitForURL(`${origin}/dashboard?reconnect=1`);
+  await page.waitForURL(manualTarget);
   await page.getByRole("heading", { name: "Desktop workspace" }).waitFor();
   console.log(`PASS offline recovery, desktop launch, isolation, permissions, navigation, uploads, popup policy, reload and workspace link (${process.platform})`);
 } finally {
