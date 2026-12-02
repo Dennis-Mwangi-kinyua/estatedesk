@@ -1,3 +1,4 @@
+import { OfflineQueueProvider } from "./_lib/offline-queue-context";
 import { ProductUpdatesBanner } from "@/features/updates/banner";
 import { getCaretakerUnitHref } from "@/app/(app)/dashboard/caretaker/_lib/paths";
 import { headers } from "next/headers";
@@ -27,16 +28,18 @@ export default async function CaretakerLayout({
 
   return (
     <WorkspaceAccessProvider access={{ userId: session.userId, platformRole: session.platformRole, activeOrgRole: session.activeOrgRole, activeOrgId: session.activeOrgId, grantedPermissions: session.grantedPermissions, orgRolePolicy: session.orgRolePolicy, membershipScope: session.membershipScope, caretakerSections: scope.sections, caretakerUnitPaths: scope.unitIds.map(getCaretakerUnitHref) }}>
-    <CaretakerDashboardShell fullName={session.fullName}>
-      <SubscriptionWarning access={access} />
-      <UnreadNotificationAlertsPanel
-        audience="caretaker"
-        orgId={session.activeOrgId!}
-        userId={session.userId}
-      />
-      <ProductUpdatesBanner userId={session.userId} audience={"CARETAKER"} />
-      {children}
-    </CaretakerDashboardShell>
+      <OfflineQueueProvider key={JSON.stringify([session.activeOrgId, session.userId])} scope={{ orgId: session.activeOrgId!, userId: session.userId }}>
+        <CaretakerDashboardShell fullName={session.fullName}>
+          <SubscriptionWarning access={access} />
+          <UnreadNotificationAlertsPanel
+            audience="caretaker"
+            orgId={session.activeOrgId!}
+            userId={session.userId}
+          />
+          <ProductUpdatesBanner userId={session.userId} audience={"CARETAKER"} />
+          {children}
+        </CaretakerDashboardShell>
+      </OfflineQueueProvider>
     </WorkspaceAccessProvider>
   );
 }

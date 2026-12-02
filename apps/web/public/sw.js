@@ -1,4 +1,4 @@
-const CACHE_VERSION = "estatedesk-pwa-v0.2.2";
+const CACHE_VERSION = "estatedesk-pwa-v0.2.3";
 const STATIC_CACHE = `${CACHE_VERSION}-static`;
 const OFFLINE_FALLBACKS = ["/offline", "/offline-shell.html"];
 const CARETAKER_OFFLINE_SYNC_TAG = "caretaker-offline-queue-sync";
@@ -73,6 +73,8 @@ self.addEventListener("fetch", (event) => {
   }
 
   if (request.mode === "navigate") {
+    // Electron ships a local recovery screen that can reopen the requested URL.
+    if (/\bElectron\//i.test(self.navigator.userAgent)) return;
     event.respondWith(
       fetch(request).catch(() => matchOfflineFallback()),
     );

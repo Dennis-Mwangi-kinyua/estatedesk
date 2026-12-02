@@ -1,3 +1,4 @@
+import { collectionQueueHref } from "@/features/collections/policy";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { prisma } from "@/lib/prisma";
@@ -6,12 +7,15 @@ import { requirePaymentManager } from "@/lib/payments/payment-action-shared";
 import { updatePaymentException } from "./actions";
 
 export default async function BankExceptionsPage({ searchParams }: {
-  searchParams: Promise<{ page?: string; message?: string; tenant?: string }>;
+  searchParams: Promise<{ page?: string; message?: string; tenant?: string; collectionView?: string; collectionQuery?: string; collectionPage?: string }>;
 }) {
   const session = await requirePaymentManager();
   if (session.membershipScope?.scopeType !== "ORG") redirect("/dashboard/org/payments");
   const orgId = session.activeOrgId!;
-  const { page, message, tenant } = await searchParams;
+  const { page, message, tenant, collectionView, collectionQuery, collectionPage } = await searchParams;
+  const back = collectionView ? collectionQueueHref({ view: collectionView, q: collectionQuery, page: collectionPage }) : null;
+  const returnFields: Record<string, string> = back ? { collectionView: String(collectionView).slice(0, 30), collectionQuery: String(collectionQuery ?? "").slice(0, 100), collectionPage: String(collectionPage ?? "").slice(0, 5) } : {};
+  const returnInputs = Object.entries(returnFields).map(([name, value]) => <input key={name} type="hidden" name={name} value={value} />);
   const pageNumber = Math.min(1000, Math.max(1, Math.trunc(Number(page) || 1)));
   const search = tenant?.trim().slice(0, 100) ?? "";
   const canAllocate = memberHasOrgPermission(session, "payments.record") && memberHasOrgPermission(session, "payments.verify");
@@ -35,14 +39,16 @@ export default async function BankExceptionsPage({ searchParams }: {
   const date = new Intl.DateTimeFormat("en-KE", { dateStyle: "medium", timeZone: "Africa/Nairobi" });
   const control = "min-h-11 rounded-lg border bg-background px-3";
   const button = "min-h-11 rounded-lg border px-3 font-semibold";
-  const pageLink = (p: number) => `?${new URLSearchParams({ page: String(p), ...(search ? { tenant: search } : {}) })}`;
+  const currentInputs = <><input type="hidden" name="page" value={pageNumber} /><input type="hidden" name="tenant" value={search} /></>;
+  const pageLink = (p: number) => `?${new URLSearchParams({ ...returnFields, page: String(p), ...(search ? { tenant: search } : {}) })}`;
   return (
     <section className="mx-auto max-w-5xl space-y-5 pb-16">
-      <Link href="/dashboard/org/payments" className="text-sm font-semibold underline">Back to payments</Link>
+      <Link href={back ?? "/dashboard/org/payments"} className="inline-flex min-h-11 items-center text-sm font-semibold underline">{back ? "Back to filtered collections" : "Back to payments"}</Link>
       <h1 className="text-3xl font-semibold">Bank payment exceptions</h1>
       <p className="text-sm text-muted-foreground">Review statement rows that could not be matched automatically.</p>
       {message && <p role="status" className="rounded-lg border p-3">{message.slice(0, 300)}</p>}
       {canAllocate && <form className="flex flex-wrap items-end gap-2">
+        {returnInputs}
         <label className="grid gap-1 text-sm">Find a tenant lease<input className={control} name="tenant" defaultValue={search} minLength={2} maxLength={100} /></label>
         <button className={button}>Search leases</button>
       </form>}
@@ -50,6 +56,7 @@ export default async function BankExceptionsPage({ searchParams }: {
         <h2 className="break-words font-semibold">{row.transactionRef} · {money.format(Number(row.amount))}</h2>
         <p className="text-sm text-muted-foreground">{date.format(row.statementDate)} · {row.payerName || "Payer not supplied"} · {row.reason === "AMBIGUOUS" ? "Multiple possible matches" : "No automatic match"}</p>
         <form action={updatePaymentException} className="flex flex-wrap items-end gap-2">
+          {returnInputs}{currentInputs}
           <input type="hidden" name="exceptionId" value={row.id} /><input type="hidden" name="operation" value="assign" />
           <label className="grid gap-1 text-sm">Assigned to
             <select className={control} name="owner" defaultValue={row.ownerUserId} required>
@@ -60,6 +67,7 @@ export default async function BankExceptionsPage({ searchParams }: {
           <button className={button}>Save owner</button>
         </form>
         <form action={updatePaymentException} className="grid gap-2 border-t pt-3 text-sm">
+          {returnInputs}{currentInputs}
           <input type="hidden" name="exceptionId" value={row.id} />
           <label className="grid gap-1">Existing bank payment
             <select className={control} name="paymentId" defaultValue="">

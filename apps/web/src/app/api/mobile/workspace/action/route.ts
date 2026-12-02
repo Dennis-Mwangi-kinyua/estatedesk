@@ -117,7 +117,7 @@ export async function POST(request: Request) {
       }
       if (kind === "organization" && input.actionId.startsWith("bank-exception.")) {
         const result = await executeNativeBankException(session, input.actionId, input.recordId, form);
-        return mobileJson(result, result.ok ? 200 : 400);
+        return mobileJson(result, "ok" in result && result.ok ? 200 : 400);
       }
       if (kind === "organization" && input.actionId.startsWith("payment.")) {
         const result = await executeNativePaymentAction(input.actionId, input.recordId, form);

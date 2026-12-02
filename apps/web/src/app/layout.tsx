@@ -172,6 +172,7 @@ const structuredData = [
     applicationCategory: "BusinessApplication",
     applicationSubCategory: "Property management software",
     operatingSystem: "Web",
+    installUrl: `${siteUrl}/downloads`,
     url: siteUrl,
     description: SITE_DESCRIPTION,
     inLanguage: "en-KE",
@@ -225,6 +226,7 @@ const structuredData = [
       { "@type": "SiteNavigationElement", position: 3, name: "Vacancies", url: `${siteUrl}/vacancies` },
       { "@type": "SiteNavigationElement", position: 4, name: "FAQ", url: `${siteUrl}/faq` },
       { "@type": "SiteNavigationElement", position: 5, name: "Contact", url: `${siteUrl}/contact` },
+      { "@type": "SiteNavigationElement", position: 6, name: "Downloads", url: `${siteUrl}/downloads` },
     ],
   },
 ];

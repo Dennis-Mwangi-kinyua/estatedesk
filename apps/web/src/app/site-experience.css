@@ -276,9 +276,11 @@ body.estate-glass-system .organisation-detail-page :is(.workspace-panel, .org-su
   gap: .25rem;
   border-radius: .875rem;
   color: var(--muted-foreground);
-  font-size: .6875rem;
+  font-size: clamp(.625rem, 2.8vw, .75rem);
   font-weight: 600;
   line-height: 1.2;
+  text-align: center;
+  overflow-wrap: anywhere;
 }
 .tenant-mobile-dock__icon {
   display: grid;

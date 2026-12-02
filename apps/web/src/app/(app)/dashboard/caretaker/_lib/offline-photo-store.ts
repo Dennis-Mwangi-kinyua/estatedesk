@@ -35,11 +35,12 @@ export async function offlinePhotoToPayload(key: string) {
   const record = await loadOfflinePhoto(key);
   if (!record) return null;
 
-  const buffer = await record.blob.arrayBuffer();
-  const base64 = btoa(
-    String.fromCharCode(...new Uint8Array(buffer)),
-  );
-
+  const base64 = await new Promise<string>((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(String(reader.result).split(",", 2)[1] ?? "");
+    reader.onerror = () => reject(reader.error);
+    reader.readAsDataURL(record.blob);
+  });
   return {
     base64,
     fileName: record.fileName,

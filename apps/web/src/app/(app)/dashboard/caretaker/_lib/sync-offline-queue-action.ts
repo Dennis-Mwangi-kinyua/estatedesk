@@ -1,5 +1,9 @@
 "use server";
 
+import { createHash } from "node:crypto";
+import type { Prisma } from "@prisma/client";
+import { requireActiveSubscription } from "@/lib/billing/subscription-access";
+import { offlineQueueItemSchema } from "./offline-payload";
 import { revalidatePath } from "next/cache";
 import { safeServerActionError } from "@/lib/errors/server-error-log";
 import { prisma } from "@/lib/prisma";
@@ -24,6 +28,7 @@ export async function syncOfflineQueueAction(
 ): Promise<SyncResult> {
   const session = await requireCaretakerAccess();
   const orgId = session.activeOrgId!;
+  await requireActiveSubscription(orgId);
   const syncedIds: string[] = [];
   const errors: Array<{ id: string; message: string }> = [];
 
@@ -33,35 +38,37 @@ export async function syncOfflineQueueAction(
     membershipScope: session.membershipScope,
   });
 
-  for (const item of items) {
+  for (const submitted of items) {
     try {
-      if (item.kind === "meter_reading") {
-        await syncMeterReadingItem({
-          item,
-          allowedUnitIds,
-          orgId,
-          submittedByUserId: session.userId,
-        });
-      } else if (item.kind === "inspection") {
-        await syncInspectionItem({
-          item,
-          orgId,
-          userId: session.userId,
-          allowedUnitIds,
-        });
-      } else {
-        await syncIssueItem({
-          item,
-          orgId,
-          userId: session.userId,
-          allowedUnitIds,
-        });
+      const item = offlineQueueItemSchema.parse(submitted);
+      if (item.owner.orgId !== orgId || item.owner.userId !== session.userId) {
+        throw new Error("This draft belongs to another workspace.");
       }
 
+      const identity = { orgId, userId: session.userId, clientId: item.id };
+      const kind = `caretaker-${item.kind}`;
+      const payloadHash = createHash("sha256").update(JSON.stringify(item)).digest("hex");
+      const receipt = await prisma.offlineSubmission.findUnique({ where: { orgId_userId_clientId: identity } });
+      if (receipt) {
+        if (receipt.kind !== kind || receipt.payloadHash !== payloadHash) {
+          throw new Error("This draft ID was already used for different content.");
+        }
+      } else {
+        await prisma.$transaction(async tx => {
+          await tx.offlineSubmission.create({ data: { ...identity, kind, payloadHash, result: { ok: true } } });
+          if (item.kind === "meter_reading") {
+            await syncMeterReadingItem({ tx, item, allowedUnitIds, orgId, submittedByUserId: session.userId });
+          } else if (item.kind === "inspection") {
+            await syncInspectionItem({ tx, item, allowedUnitIds, orgId, userId: session.userId });
+          } else {
+            await syncIssueItem({ tx, item, allowedUnitIds, orgId, userId: session.userId });
+          }
+        }, { timeout: 30_000 });
+      }
       syncedIds.push(item.id);
     } catch (error) {
       errors.push({
-        id: item.id,
+        id: submitted?.id ?? "",
         message: safeServerActionError(
           "syncOfflineQueueAction",
           error,
@@ -83,11 +90,13 @@ export async function syncOfflineQueueAction(
 }
 
 async function syncMeterReadingItem({
+  tx,
   item,
   allowedUnitIds,
   orgId,
   submittedByUserId,
 }: {
+  tx: Prisma.TransactionClient;
   item: OfflineMeterReadingItem;
   allowedUnitIds: string[];
   orgId: string;
@@ -97,7 +106,20 @@ async function syncMeterReadingItem({
     throw new Error("Unit is outside your assignment scope.");
   }
 
-  const existing = await prisma.meterReading.findUnique({
+  const unit = item.leaseId && await tx.unit.findFirst({
+    where: {
+      id: item.unitId,
+      deletedAt: null,
+      isActive: true,
+      status: "OCCUPIED",
+      property: { orgId, deletedAt: null },
+      leases: { some: { id: item.leaseId, status: "ACTIVE" } },
+    },
+    select: { id: true },
+  });
+  if (!unit) throw new Error("The unit or active lease changed before this reading synced.");
+
+  const existing = await tx.meterReading.findUnique({
     where: {
       unitId_period: {
         unitId: item.unitId,
@@ -116,6 +138,7 @@ async function syncMeterReadingItem({
 
   if (item.photoPayload) {
     photoAssetId = await saveImagePayloadAsset({
+      db: tx,
       payload: item.photoPayload,
       uploadDir: "meters",
       filePrefix: `${item.unitId}-${item.period}`,
@@ -129,7 +152,7 @@ async function syncMeterReadingItem({
     });
   }
 
-  await prisma.meterReading.create({
+  await tx.meterReading.create({
     data: {
       unitId: item.unitId,
       period: item.period,
@@ -144,35 +167,39 @@ async function syncMeterReadingItem({
 }
 
 async function syncIssueItem({
+  tx,
   item,
   orgId,
   userId,
   allowedUnitIds,
 }: {
+  tx: Prisma.TransactionClient;
   item: OfflineIssueItem;
   orgId: string;
   userId: string;
   allowedUnitIds: string[];
 }) {
-  let propertyId = item.propertyId;
+  let propertyId: string | undefined;
   const unitId = item.unitId;
 
   if (unitId && !allowedUnitIds.includes(unitId)) {
     throw new Error("Unit is outside your assignment scope.");
   }
 
-  if (unitId && !propertyId) {
-    const unit = await prisma.unit.findFirst({
-      where: { id: unitId, deletedAt: null },
+  if (unitId) {
+    const unit = await tx.unit.findFirst({
+      where: { id: unitId, deletedAt: null, property: { orgId, deletedAt: null } },
       select: { propertyId: true },
     });
-    propertyId = unit?.propertyId;
+    if (!unit) throw new Error("The assigned unit is no longer available.");
+    propertyId = unit.propertyId;
   }
 
   let photoAssetId: string | undefined;
 
   if (item.photoPayload) {
     photoAssetId = await saveImagePayloadAsset({
+      db: tx,
       payload: item.photoPayload,
       uploadDir: "issues",
       filePrefix: unitId ?? "general",
@@ -183,7 +210,7 @@ async function syncIssueItem({
     });
   }
 
-  await prisma.issueTicket.create({
+  await tx.issueTicket.create({
     data: {
       orgId,
       reportedByUserId: userId,
@@ -200,29 +227,32 @@ async function syncIssueItem({
 
 /** Offline inspection logs sync as medium-priority issues until a dedicated store exists. */
 async function syncInspectionItem({
+  tx,
   item,
   orgId,
   userId,
   allowedUnitIds,
 }: {
+  tx: Prisma.TransactionClient;
   item: OfflineInspectionItem;
   orgId: string;
   userId: string;
   allowedUnitIds: string[];
 }) {
-  let propertyId = item.propertyId;
+  let propertyId: string | undefined;
   const unitId = item.unitId;
 
   if (unitId && !allowedUnitIds.includes(unitId)) {
     throw new Error("Unit is outside your assignment scope.");
   }
 
-  if (unitId && !propertyId) {
-    const unit = await prisma.unit.findFirst({
-      where: { id: unitId, deletedAt: null },
+  if (unitId) {
+    const unit = await tx.unit.findFirst({
+      where: { id: unitId, deletedAt: null, property: { orgId, deletedAt: null } },
       select: { propertyId: true },
     });
-    propertyId = unit?.propertyId;
+    if (!unit) throw new Error("The assigned unit is no longer available.");
+    propertyId = unit.propertyId;
   }
 
   const roomSummary =
@@ -233,6 +263,7 @@ async function syncInspectionItem({
   let photoAssetId: string | undefined;
   if (item.photoPayload) {
     photoAssetId = await saveImagePayloadAsset({
+      db: tx,
       payload: item.photoPayload,
       uploadDir: "inspections",
       filePrefix: unitId ?? "inspection",
@@ -243,7 +274,7 @@ async function syncInspectionItem({
     });
   }
 
-  await prisma.issueTicket.create({
+  await tx.issueTicket.create({
     data: {
       orgId,
       reportedByUserId: userId,

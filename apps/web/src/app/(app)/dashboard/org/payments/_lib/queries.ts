@@ -2,7 +2,7 @@ import { getOrgLedger } from "@/lib/ledger";
 import { prisma } from "@/lib/prisma";
 import { scopedPaymentWhere, scopedUnitWhere, type RecordScope } from "@/lib/permissions/record-scope";
 
-export async function loadPaymentsPageData(orgId: string, q = "", scope?: RecordScope) {
+export async function loadPaymentsPageData(orgId: string, q = "", scope?: RecordScope, paymentId?: string) {
   const unitScope = scopedUnitWhere(orgId, scope);
   const paymentScope = scopedPaymentWhere(orgId, scope);
   const [ledger, organization, cashLeases] = await Promise.all([
@@ -25,14 +25,16 @@ export async function loadPaymentsPageData(orgId: string, q = "", scope?: Record
     disputedCount,
     reconciledThisMonth,
     reconciliationQueue,
+    focusedPayment,
   ] = await Promise.all([
     prisma.payment.findMany({
       where: { AND: [paymentScope, {
         orgId,
         verificationStatus: "PENDING",
-        method: { not: "MPESA_STK" },
+        ...(paymentId ? { OR: [{ method: { not: "MPESA_STK" } }, { gatewayStatus: "SUCCESS" }] } : { method: { not: "MPESA_STK" } }),
+        ...(paymentId ? { id: paymentId } : {}),
         reversedAt: null,
-        ...(q
+        ...(!paymentId && q
           ? {
               OR: [
                 { externalReference: { contains: q, mode: "insensitive" } },
@@ -92,6 +94,7 @@ export async function loadPaymentsPageData(orgId: string, q = "", scope?: Record
     prisma.payment.findMany({
       where: { AND: [paymentScope, {
         orgId,
+        ...(paymentId ? { id: paymentId } : {}),
         OR: [
           {
             verificationStatus: { in: ["VERIFIED", "NOT_REQUIRED"] },
@@ -125,6 +128,10 @@ export async function loadPaymentsPageData(orgId: string, q = "", scope?: Record
         payerUser: { select: { fullName: true } },
       },
     }),
+    paymentId ? prisma.payment.findFirst({
+      where: { AND: [paymentScope, { orgId, id: paymentId }] },
+      select: { id: true, reference: true, externalReference: true, verificationStatus: true, reconciliationStatus: true, unappliedAmount: true, reversedAt: true },
+    }) : null,
   ]);
 
   return {
@@ -138,6 +145,7 @@ export async function loadPaymentsPageData(orgId: string, q = "", scope?: Record
     disputedCount,
     reconciledThisMonth,
     reconciliationQueue,
+    focusedPayment,
     periodParams,
   };
 }

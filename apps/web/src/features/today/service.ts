@@ -12,6 +12,7 @@ import { tenantCrmWhere } from "@/features/crm/policy";
 import { getTenantInvoiceData } from "@/app/(app)/dashboard/tenant/invoice/_lib/queries";
 import { nativeTenantSection } from "@/lib/mobile/tenant-section";
 import { nativeUnitScope } from "@/lib/mobile/native-workspace-policy";
+import { getCaretakerIssueHref } from "@/app/(app)/dashboard/caretaker/_lib/paths";
 import { billUrgency, todayUrgency } from "./policy";
 
 const LIMIT = 25;
@@ -37,7 +38,7 @@ export async function getTodaySummary(session: AppSession, now = new Date()): Pr
   if (crmPath) {
     const where: Prisma.CrmActivityWhereInput = { assigneeId: session.userId, completedAt: null, dueAt: { not: null }, kind: { in: ["TASK", "DEMO"] }, ...(crmPath.startsWith("/platform") ? { scopeOrgId: null, OR: [{ leadId: { not: null } }, { customerOrg: { deletedAt: null } }] } : { scopeOrgId: orgId, tenant: tenantCrmWhere(orgId!, session.membershipScope) }) };
     const tasks = await prisma.crmActivity.findMany({ where, take: LIMIT + 1, orderBy: [{ dueAt: { sort: "asc", nulls: "last" } }, { createdAt: "asc" }, { id: "asc" }], select: { id: true, body: true, dueAt: true, priority: true, kind: true } });
-    add("tasks", "Assigned follow-ups and demos", tasks.map(task => ({ id: `crm:${task.id}`, title: task.body, detail: `${task.kind === "DEMO" ? "Demo" : "Follow-up"} · ${task.priority.toLowerCase()} priority · assigned to you`, action: "Review task", href: `${crmPath}/tasks?mine=yes`, urgency: todayUrgency(task.dueAt, now), dueAt: task.dueAt?.toISOString() ?? null, native: destination(`${crmPath}/tasks`) })));
+    add("tasks", "Assigned follow-ups and demos", tasks.map(task => ({ id: `crm:${task.id}`, title: task.body, detail: `${task.kind === "DEMO" ? "Demo" : "Follow-up"} · ${task.priority.toLowerCase()} priority · assigned to you`, action: task.kind === "DEMO" ? "Review demo" : "Review follow-up", href: `${crmPath}/tasks?mine=yes`, urgency: todayUrgency(task.dueAt, now), dueAt: task.dueAt?.toISOString() ?? null, native: destination(`${crmPath}/tasks`) })));
   }
   if (orgId && (role !== "TENANT" || await nativeTenantSection(session, "/dashboard/tenant/notifications")) && !rolePolicyBlocksPath(session.orgRolePolicy, "/api/mobile/notifications")) {
     const tenant = role === "TENANT" ? await prisma.tenant.findFirst({ where: { orgId, userId: session.userId, deletedAt: null }, select: { id: true } }) : null;
@@ -62,7 +63,7 @@ export async function getTodaySummary(session: AppSession, now = new Date()): Pr
     const path = role === "TENANT" ? "/dashboard/tenant/issues" : "/dashboard/caretaker/issues";
     if ((role !== "TENANT" || await nativeTenantSection(session, path)) && canAccessWorkspacePath(session, path) && !rolePolicyBlocksPath(session.orgRolePolicy, role === "TENANT" ? "/api/mobile/tenant/issues" : "/api/mobile/caretaker/issues")) {
       const rows = await prisma.issueTicket.findMany({ where: { orgId, status: { in: ["OPEN", "IN_PROGRESS"] }, ...(role === "TENANT" ? { reportedByUserId: session.userId } : { assignedToUserId: session.userId, unit: nativeUnitScope(orgId, session.membershipScope) }) }, orderBy: [{ createdAt: "asc" }, { id: "asc" }], take: LIMIT + 1, select: { id: true, title: true, status: true, priority: true } });
-      add("work", role === "TENANT" ? "Your open maintenance requests" : "Your assigned maintenance", rows.map(row => ({ id: `issue:${row.id}`, title: row.title, detail: `${row.status.replaceAll("_", " ")} · ${row.priority.toLowerCase()} priority`, action: "Review maintenance", href: path, urgency: "normal", dueAt: null, native: { screen: role === "TENANT" ? "issues" : "work-orders" } })));
+      add("work", role === "TENANT" ? "Your open maintenance requests" : "Your assigned maintenance", rows.map(row => ({ id: `issue:${row.id}`, title: row.title, detail: `${row.status.replaceAll("_", " ")} · ${row.priority.toLowerCase()} priority`, action: "Review maintenance", href: role === "CARETAKER" ? getCaretakerIssueHref(row.id) : path, urgency: "normal", dueAt: null, native: { screen: role === "TENANT" ? "issues" : "work-orders" } })));
     }
   }
   if (orgId && session.membershipScope?.scopeType === "ORG" && canAccessWorkspacePath(session, "/dashboard/org/operating-queue")) {

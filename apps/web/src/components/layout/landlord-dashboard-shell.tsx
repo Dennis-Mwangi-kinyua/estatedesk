@@ -183,15 +183,17 @@ export function LandlordDashboardShell({
               type="button"
               onClick={() => setMobileOpen(true)}
               aria-label="Open navigation"
+              aria-expanded={mobileOpen}
+              aria-controls={mobileOpen ? "landlord-workspace-navigation" : undefined}
               className="ios-button ed-soft-button flex h-11 w-11 shrink-0 items-center justify-center border shadow-sm lg:hidden"
             >
               <Menu className="h-5 w-5" />
             </button>
             <div className="min-w-0">
-              <h1 className="truncate text-base font-semibold tracking-tight text-slate-950 sm:text-lg">
-                Landlord Dashboard
-              </h1>
-              <p className="truncate text-xs text-slate-500 sm:text-sm">
+              <p className="truncate text-base font-semibold tracking-tight text-slate-950 sm:text-lg">
+                Landlord workspace
+              </p>
+              <p className="hidden truncate text-xs text-slate-500 sm:block sm:text-sm">
                 Monitor mapped properties, tenants, rent, and balances.
               </p>
             </div>
@@ -213,7 +215,7 @@ export function LandlordDashboardShell({
             className="absolute inset-0 bg-slate-950/35 backdrop-blur-sm"
             onClick={() => setMobileOpen(false)}
           />
-          <div ref={drawerRef} role="dialog" aria-modal="true" aria-label="Landlord navigation" tabIndex={-1} className="ed-shell-panel absolute inset-x-3 top-4 mx-auto max-h-[calc(100vh-2rem)] max-w-[430px] overflow-y-auto rounded-[28px] border p-4 shadow-[0_24px_80px_rgba(15,23,42,0.28)]">
+          <div id="landlord-workspace-navigation" ref={drawerRef} role="dialog" aria-modal="true" aria-label="Landlord navigation" tabIndex={-1} className="ed-shell-panel absolute inset-x-3 top-4 mx-auto max-h-[calc(100dvh-2rem)] max-w-[430px] overflow-y-auto rounded-[28px] border p-4 shadow-[0_24px_80px_rgba(15,23,42,0.28)]">
             <div className="flex items-center justify-between gap-3">
               <div>
                 <p className="text-[11px] font-medium uppercase tracking-[0.18em] text-slate-400">

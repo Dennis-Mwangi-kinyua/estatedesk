@@ -1,64 +1,19 @@
+import { offlineScopeKey, type OfflineQueueScope, type OfflineQueueItem } from "./offline-payload";
+export type { OfflineQueueItem, OfflineMeterReadingItem, OfflineIssueItem, OfflineInspectionItem } from "./offline-payload";
+
 export const CARETAKER_OFFLINE_QUEUE_KEY = "estatedesk-caretaker-offline-queue";
 /** Background Sync tag registered with the service worker */
 export const CARETAKER_OFFLINE_SYNC_TAG = "caretaker-offline-queue-sync";
 
-export type OfflineQueueItemKind = "meter_reading" | "issue" | "inspection";
+function queueKey(scope: OfflineQueueScope) {
+  return `${CARETAKER_OFFLINE_QUEUE_KEY}:${offlineScopeKey(scope)}`;
+}
 
-export type OfflinePhotoPayload = {
-  base64: string;
-  fileName: string;
-  mimeType: string;
-  size: number;
-};
-
-export type OfflineMeterReadingItem = {
-  id: string;
-  kind: "meter_reading";
-  createdAt: string;
-  unitId: string;
-  period: string;
-  prevReading: number;
-  currentReading: number;
-  notes?: string;
-  photoKey?: string;
-  photoPayload?: OfflinePhotoPayload;
-};
-
-export type OfflineIssueItem = {
-  id: string;
-  kind: "issue";
-  createdAt: string;
-  title: string;
-  description: string;
-  priority: "LOW" | "MEDIUM" | "HIGH" | "URGENT";
-  unitId?: string;
-  propertyId?: string;
-  photoKey?: string;
-  photoPayload?: OfflinePhotoPayload;
-};
-
-export type OfflineInspectionItem = {
-  id: string;
-  kind: "inspection";
-  createdAt: string;
-  unitId?: string;
-  propertyId?: string;
-  notes: string;
-  roomStatuses?: Array<{ room: string; status: string }>;
-  photoKey?: string;
-  photoPayload?: OfflinePhotoPayload;
-};
-
-export type OfflineQueueItem =
-  | OfflineMeterReadingItem
-  | OfflineIssueItem
-  | OfflineInspectionItem;
-
-function readQueue(): OfflineQueueItem[] {
+function readQueue(scope: OfflineQueueScope): OfflineQueueItem[] {
   if (typeof window === "undefined") return [];
 
   try {
-    const raw = window.localStorage.getItem(CARETAKER_OFFLINE_QUEUE_KEY);
+    const raw = window.localStorage.getItem(queueKey(scope));
     if (!raw) return [];
     const parsed = JSON.parse(raw);
     return Array.isArray(parsed) ? parsed : [];
@@ -67,9 +22,9 @@ function readQueue(): OfflineQueueItem[] {
   }
 }
 
-function writeQueue(items: OfflineQueueItem[]) {
+function writeQueue(scope: OfflineQueueScope, items: OfflineQueueItem[]) {
   window.localStorage.setItem(
-    CARETAKER_OFFLINE_QUEUE_KEY,
+    queueKey(scope),
     JSON.stringify(items),
   );
   window.dispatchEvent(new CustomEvent("caretaker-offline-queue-change"));
@@ -97,27 +52,23 @@ export function requestBackgroundSync() {
     });
 }
 
-export function getOfflineQueueItems() {
-  return readQueue();
-}
-
-export function getOfflineQueueCount() {
-  return readQueue().length;
+export function getOfflineQueueItems(scope: OfflineQueueScope) {
+  return readQueue(scope);
 }
 
 export function enqueueOfflineItem(item: OfflineQueueItem) {
-  const items = readQueue();
-  writeQueue([item, ...items]);
+  const items = readQueue(item.owner);
+  writeQueue(item.owner, [item, ...items]);
 }
 
-export function removeOfflineQueueItem(id: string) {
-  writeQueue(readQueue().filter((item) => item.id !== id));
+export function removeOfflineQueueItem(scope: OfflineQueueScope, id: string) {
+  writeQueue(scope, readQueue(scope).filter((item) => item.id !== id));
 }
 
-export function clearOfflineQueue() {
-  writeQueue([]);
+export function clearOfflineQueue(scope: OfflineQueueScope) {
+  writeQueue(scope, []);
 }
 
 export function createOfflineId() {
-  return `offline-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
+  return crypto.randomUUID();
 }

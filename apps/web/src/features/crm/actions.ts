@@ -4,7 +4,7 @@ import { requireOrgCrmAccess } from "@/features/crm/access";
 
 import { revalidatePath } from "next/cache";
 import { prisma } from "@/lib/prisma";
-import { requirePlatformRole } from "@/lib/permissions/guards";
+import { requireAuthenticated, requirePlatformRole } from "@/lib/permissions/guards";
 import { safeServerActionError } from "@/lib/errors/server-error-log";
 import { leadSchema, dealSchema, activitySchema, tenantCrmWhere } from "./policy";
 
@@ -12,6 +12,7 @@ export type CrmState = { ok: boolean; message: string };
 const platformAccess = () => requirePlatformRole(["SUPER_ADMIN", "PLATFORM_ADMIN"], { redirectTo: "/dashboard" });
 const value = (f: FormData, k: string) => String(f.get(k) ?? "").trim();
 function refresh() {
+  revalidatePath("/dashboard/today");
   revalidatePath("/platform/crm", "layout");
   revalidatePath("/dashboard/org/crm", "layout");
   revalidatePath("/platform/marketing");
@@ -105,6 +106,42 @@ export async function completeCrmActivity(_state: CrmState, form: FormData): Pro
     if (!completed) return { ok: false, message: "This follow-up is already completed or unavailable." };
     refresh(); return { ok: true, message: "Follow-up completed." };
   } catch (e) { return { ok: false, message: safeServerActionError("crm.complete", e, "Could not complete follow-up.") }; }
+}
+
+export async function updateTodayCrmTask(_state: CrmState, form: FormData): Promise<CrmState> {
+  const current = await requireAuthenticated();
+  const session = current.activeOrgId ? await requireOrgCrmAccess() : await platformAccess();
+  const orgId = session.activeOrgId;
+  const id = value(form, "activityId");
+  const intent = value(form, "intent");
+  const expectedDue = new Date(value(form, "expectedDue"));
+  const dueAt = new Date(value(form, "dueAt"));
+  if (!id || !Number.isFinite(expectedDue.getTime()) || !["complete", "reschedule"].includes(intent) ||
+      (intent === "reschedule" && !(dueAt.getTime() > Date.now()))) {
+    return { ok: false, message: "Choose a future due date or refresh the task and try again." };
+  }
+  try {
+    const changed = await prisma.$transaction(async tx => {
+      const where: import("@prisma/client").Prisma.CrmActivityWhereInput = {
+        id, assigneeId: session.userId, completedAt: null, dueAt: expectedDue,
+        kind: "TASK", scopeOrgId: orgId,
+        ...(orgId ? { tenant: tenantCrmWhere(orgId, session.membershipScope) } :
+          { OR: [{ leadId: { not: null } }, { customerOrg: { deletedAt: null } }] }),
+      };
+      const task = await tx.crmActivity.findFirst({ where, select: { leadId: true, tenantId: true, customerOrgId: true } });
+      if (!task) return false;
+      const complete = intent === "complete";
+      const result = await tx.crmActivity.updateMany({ where, data: complete ? { completedAt: new Date() } : { dueAt } });
+      if (!result.count) return false;
+      await tx.crmActivity.create({ data: { ...task, scopeOrgId: orgId, authorId: session.userId, kind: "CHANGE", body: complete ? "Follow-up completed." : `Follow-up rescheduled to ${dueAt.toISOString()}.` } });
+      return true;
+    });
+    if (!changed) return { ok: false, message: "This follow-up changed or is no longer assigned to you. Refresh the page." };
+    refresh();
+    return { ok: true, message: intent === "complete" ? "Follow-up completed." : "Follow-up rescheduled." };
+  } catch (error) {
+    return { ok: false, message: safeServerActionError("crm.today", error, "Could not update this follow-up.") };
+  }
 }
 
 export async function sendCrmMessage(_state: CrmState, form: FormData): Promise<CrmState> {

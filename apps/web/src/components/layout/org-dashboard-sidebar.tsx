@@ -88,6 +88,7 @@ export function OrgDashboardSidebar({
 
         <div
           ref={drawerRef}
+          id="org-workspace-navigation"
           role="dialog"
           aria-modal={mobileOpen ? true : undefined}
           aria-label="Workspace navigation"
@@ -117,7 +118,7 @@ export function OrgDashboardSidebar({
 
             <nav aria-label="Organisation navigation" className="ios-scroll min-h-0 flex-1 overflow-y-auto px-3 py-4 overscroll-contain">
               <div className="space-y-2 pb-2">
-                <NavigationSections items={visibleLinks} sections={WORKSPACE_NAVIGATION.org}
+                <NavigationSections key={String(mobileOpen)} filterable items={visibleLinks} sections={WORKSPACE_NAVIGATION.org}
                   renderItem={item => <SidebarNavItem item={item} pathname={pathname} active={item.href === activeHref} mobile onNavigate={closeMobile} />} />
               </div>
             </nav>

@@ -1,4 +1,5 @@
 import { guidePublicIndexItems } from "@/lib/guides";
+import { DOWNLOADS_DESCRIPTION, DOWNLOADS_TITLE } from "@/lib/public-downloads";
 import { absoluteUrl } from "@/lib/seo";
 
 export type PublicSiteIndexItem = {
@@ -31,7 +32,7 @@ export const publicSiteIndexItems: readonly PublicSiteIndexItem[] = [
     title: "Home",
     path: "/",
     description:
-      "EstateDesk — best property management software for Kenya: M-Pesa rent, water billing, KRA eTIMS-ready receipts, accounting, caretakers, vacancies, and staff access.",
+      "Property management software for landlords and agents in Kenya. Track rent, M-Pesa payments, tenants, water bills, maintenance and accounting.",
     priority: "1.0",
     changefreq: "daily",
   },
@@ -180,11 +181,12 @@ export const publicSiteIndexItems: readonly PublicSiteIndexItem[] = [
     changefreq: "monthly",
   },
   {
-    title: "Downloads",
+    title: DOWNLOADS_TITLE,
     path: "/downloads",
-    description: "EstateDesk app downloads for Windows, iOS, and Android.",
-    priority: "0.5",
-    changefreq: "monthly",
+    description: DOWNLOADS_DESCRIPTION,
+    priority: "0.8",
+    changefreq: "weekly",
+    lastmod: "2026-12-02",
   },
   {
     title: "Status",

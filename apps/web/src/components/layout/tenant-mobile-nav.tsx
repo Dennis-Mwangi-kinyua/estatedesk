@@ -20,12 +20,12 @@ export function TenantMobileNav({ hasActiveLease, onMenuClick, menuOpen = false 
       {links.map(({ href, label }) => {
         const active = isTenantActivePath(pathname, href);
         return <DeferredLink key={href} href={href} aria-current={active ? "page" : undefined} className="tenant-mobile-dock__item">
-          <span className="tenant-mobile-dock__icon"><WorkspaceIcon label={href} className="h-6 w-6" /></span>
+          <span className="tenant-mobile-dock__icon"><WorkspaceIcon label={href} className="size-5 sm:size-6" /></span>
           <span>{label === "Maintenance & repairs" ? "Repairs" : label === "Overview" ? "Home" : label}</span>
         </DeferredLink>;
       })}
-      <button type="button" onClick={onMenuClick} aria-label="Open tenant navigation" aria-expanded={menuOpen} className="tenant-mobile-dock__item">
-        <span className="tenant-mobile-dock__icon"><WorkspaceIcon label="more" className="h-6 w-6" /></span>
+      <button type="button" onClick={onMenuClick} aria-label="Open tenant navigation" aria-controls="tenant-workspace-navigation" aria-expanded={menuOpen} className="tenant-mobile-dock__item">
+        <span className="tenant-mobile-dock__icon"><WorkspaceIcon label="more" className="size-5 sm:size-6" /></span>
         <span>More</span>
       </button>
     </nav>

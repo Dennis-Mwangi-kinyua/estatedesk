@@ -18,6 +18,7 @@ test("collections and validated imports work on narrow mobile screens",async({pa
  await expect(page.getByRole("heading",{name:"Collections today",exact:true})).toBeVisible();
  const account=page.getByRole("article").filter({has:page.getByRole("heading",{name:"Jane Tenant",exact:true})});
  const review=page.getByRole("article").filter({has:page.getByRole("heading",{name:"Payment review tenant",exact:true})});
+ await expect(review.getByRole("link", { name: "Verification pending" })).toHaveAttribute("href", /paymentId=payment-fixture.*#collection-payment$/);
  await expect(review.getByText("Preview & approve rent reminder",{exact:true})).toHaveCount(0);
  await account.getByText("Assign follow-up",{exact:true}).click();
  await account.getByLabel("Follow-up owner").selectOption("staff-fixture");

@@ -41,13 +41,13 @@ export function OrgMobileNav({
         const shortLabel = label === "Overview" ? "Home" : label === "Accounting requests" ? "Requests" : label;
         return (
           <DeferredLink key={href} href={href} aria-current={active ? "page" : undefined} className="tenant-mobile-dock__item">
-            <span className="tenant-mobile-dock__icon"><WorkspaceIcon label={href} className="h-6 w-6" /></span>
+            <span className="tenant-mobile-dock__icon"><WorkspaceIcon label={href} className="size-5 sm:size-6" /></span>
             <span>{shortLabel}</span>
           </DeferredLink>
         );
       })}
-      <button type="button" onClick={onMenuClick} aria-label="Open organisation navigation" aria-expanded={menuOpen} className="tenant-mobile-dock__item">
-        <span className="tenant-mobile-dock__icon"><WorkspaceIcon label="more" className="h-6 w-6" /></span>
+      <button type="button" onClick={onMenuClick} aria-label="Open organisation navigation" aria-controls="org-workspace-navigation" aria-expanded={menuOpen} className="tenant-mobile-dock__item">
+        <span className="tenant-mobile-dock__icon"><WorkspaceIcon label="more" className="size-5 sm:size-6" /></span>
         <span>More</span>
       </button>
     </nav>

@@ -1,3 +1,5 @@
+import { CollectionPaymentReview } from "./_components/collection-payment-review";
+import { collectionQueueHref } from "@/features/collections/policy";
 import { RecordOrgPayment } from "@/features/charges/components/record-org-payment";
 import { memberHasOrgPermission } from "@/lib/permissions/role-matrix";
 import { requireOrgRole } from "@/lib/permissions/guards";
@@ -15,12 +17,18 @@ export default async function PaymentsPage({ searchParams }: PaymentsPageProps) 
   }
 
   const params = await searchParams;
-  const q = params?.q?.trim() ?? "";
-  const data = await loadPaymentsPageData(session.activeOrgId, q, session.membershipScope);
+  const q = typeof params?.q === "string" ? params.q.trim().slice(0, 100) : "";
+  const paymentId = typeof params?.paymentId === "string" ? params.paymentId.trim().slice(0, 120) : undefined;
+  const data = await loadPaymentsPageData(session.activeOrgId, q, session.membershipScope, paymentId);
+  const back = collectionQueueHref({ q: params?.collectionQuery, view: params?.collectionView, page: params?.collectionPage });
 
   return (
-    <PaymentsWorkspace grantedPermissions={session.grantedPermissions} data={data} orgRole={session.activeOrgRole}
-      recordPayment={memberHasOrgPermission(session, "payments.verify") ? <RecordOrgPayment orgId={session.activeOrgId} /> : null}
-    />
+    <>
+      {paymentId && <CollectionPaymentReview payment={data.focusedPayment} back={back} currency={data.currencyCode}
+        canVerify={data.pendingPayments.length > 0} canReconcile={data.reconciliationQueue.length > 0} />}
+      <PaymentsWorkspace grantedPermissions={session.grantedPermissions} data={data} orgRole={session.activeOrgRole}
+        recordPayment={memberHasOrgPermission(session, "payments.verify") ? <RecordOrgPayment orgId={session.activeOrgId} /> : null}
+      />
+    </>
   );
 }

@@ -6,6 +6,7 @@ import { configureTestDatabase } from "../integration/database-safety";
 import { todaySummarySchema } from "../../packages/contracts/src/mobile";
 
 test("Today shares scoped personal work with native clients, filters overdue tasks, and confirms message reads", async ({ page, context, request, baseURL }) => {
+  test.setTimeout(120_000);
   const databaseUrl = configureTestDatabase();
   test.skip(!databaseUrl, "Requires an explicitly configured disposable local test database");
   const db = new PrismaClient({ adapter: new PrismaPg({ connectionString: databaseUrl! }) });
@@ -64,6 +65,18 @@ test("Today shares scoped personal work with native clients, filters overdue tas
     await page.getByRole("link", { name: "Overdue", exact: true }).click();
     await expect(page.getByText("Call this customer today", { exact: true })).toBeVisible();
     await expect(page.getByText("Message for your attention", { exact: true })).toHaveCount(0);
+    const dueAt = new Date(Date.now() + 86400000 * 3);
+    const nairobiInput = new Date(dueAt.getTime() + 3 * 3600000).toISOString().slice(0, 16);
+    await page.getByText("Update follow-up", { exact: true }).click();
+    await page.getByLabel("New due date (Nairobi)").fill(nairobiInput);
+    await page.getByRole("button", { name: "Reschedule", exact: true }).click();
+    await expect.poll(async () => (await db.crmActivity.findUniqueOrThrow({ where: { id: task.id } })).dueAt?.toISOString()).toBe(new Date(`${nairobiInput}+03:00`).toISOString());
+    await expect(page.getByText("Call this customer today", { exact: true })).toHaveCount(0);
+    await page.getByRole("link", { name: "My tasks", exact: true }).click();
+    await page.getByText("Update follow-up", { exact: true }).click();
+    await page.getByRole("button", { name: "Mark complete", exact: true }).click();
+    await expect.poll(async () => (await db.crmActivity.findUniqueOrThrow({ where: { id: task.id } })).completedAt).not.toBeNull();
+    await expect(page.getByText("Call this customer today", { exact: true })).toHaveCount(0);
     await page.getByRole("link", { name: "Messages", exact: true }).click();
     await expect(page.getByText("Message for your attention", { exact: true })).toBeVisible();
     await page.getByRole("button", { name: "Mark as read", exact: true }).click();

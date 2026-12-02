@@ -10,6 +10,7 @@ import { CaretakerMobileSidebar } from "@/components/layout/caretaker-mobile-nav
 import { HeaderThemeToggle } from "@/components/theme/workspace-theme-toggle";
 import { CaretakerLocaleToggle } from "@/app/(app)/dashboard/caretaker/_components/caretaker-locale-toggle";
 import { CaretakerSearchBar } from "@/app/(app)/dashboard/caretaker/_components/caretaker-search-bar";
+import { useOptionalOfflineQueueScope } from "@/app/(app)/dashboard/caretaker/_lib/offline-queue-context";
 import { OfflineQueuePanel } from "@/app/(app)/dashboard/caretaker/_components/offline-queue-panel";
 
 type CaretakerDashboardHeaderProps = {
@@ -19,6 +20,7 @@ type CaretakerDashboardHeaderProps = {
 export function CaretakerDashboardHeader({
   fullName,
 }: CaretakerDashboardHeaderProps) {
+  const offlineScope = useOptionalOfflineQueueScope();
   const [open, setOpen] = useState(false);
   const menuButtonRef = useRef<HTMLButtonElement>(null);
   const closeMenu = useCallback(() => setOpen(false), []);
@@ -61,7 +63,7 @@ export function CaretakerDashboardHeader({
             <CaretakerSearchBar className="hidden min-w-0 flex-1 sm:block" />
             <DeferredLink href="/dashboard/gate" className="inline-flex min-h-11 items-center rounded-xl border px-3 text-sm">Gate access</DeferredLink>
             <CaretakerLocaleToggle />
-            <OfflineQueuePanel compact />
+            {offlineScope && <OfflineQueuePanel compact />}
             <TodayLink compact />
             <HeaderThemeToggle />
             <WorkspaceIdentity name={fullName} role="Caretaker" />

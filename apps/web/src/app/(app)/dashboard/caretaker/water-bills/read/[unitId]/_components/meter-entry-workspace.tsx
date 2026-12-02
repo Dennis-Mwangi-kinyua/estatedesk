@@ -54,7 +54,7 @@ export function MeterEntryWorkspace({ data }: MeterEntryWorkspaceProps) {
               <section className={panelShellClassName}>
                 <SectionIntro eyebrow="Capture" title="Enter meter readings" />
                 <div className="p-5 sm:p-6">
-                  <MeterReadingForm unitId={unit.id} period={data.period} />
+                  <MeterReadingForm unitId={unit.id} period={data.period} leaseId={unit.leases[0]?.id} />
                 </div>
               </section>
             )}

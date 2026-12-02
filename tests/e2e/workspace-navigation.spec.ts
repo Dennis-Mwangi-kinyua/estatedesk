@@ -42,6 +42,12 @@ test("role navigation is grouped, scoped and has one current destination on desk
   await expect(page.getByRole("link", { name: "Tenants", exact: true })).toHaveCount(0);
   await expect(page.getByRole("region", { name: "Finance", exact: true }).filter({ visible: true })).toBeVisible();
   if (mobile) {
+    const dialog = page.getByRole("dialog", { name: "Workspace navigation" });
+    await dialog.getByRole("searchbox", { name: "Find a page" }).fill("nothing-matches");
+    await expect(dialog.getByRole("status")).toHaveText("No pages match this search.");
+    await dialog.getByRole("searchbox", { name: "Find a page" }).fill("Accounting requests");
+    await expect(dialog.getByRole("link", { name: "Accounting requests" })).toBeVisible();
+    await expect(dialog.getByRole("link", { name: "Payments", exact: true })).toHaveCount(0);
     await page.keyboard.press("Escape");
     await expect(page.getByRole("dialog", { name: "Workspace navigation" })).toBeHidden();
     await expect(page.getByRole("button", { name: "Open navigation", exact: true })).toBeFocused();

@@ -2,7 +2,7 @@ import { uploadCloudflareImage } from "./cloudflare-images";
 import { mkdir, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { randomUUID } from "node:crypto";
-import { AssetType } from "@prisma/client";
+import { AssetType, type Prisma } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { validateImageBytes } from "@/lib/uploads/secure-image";
 
@@ -27,6 +27,7 @@ export async function saveImagePayloadAsset({
   submittedByUserId,
   purpose,
   metadata = {},
+  db = prisma,
 }: {
   payload: ImageUploadPayload;
   uploadDir: string;
@@ -36,6 +37,7 @@ export async function saveImagePayloadAsset({
   submittedByUserId: string;
   purpose: string;
   metadata?: Record<string, string | undefined>;
+  db?: Pick<Prisma.TransactionClient, "asset">;
 }) {
   if (purpose === "payment_proof") throw new Error("Payment evidence requires private storage.");
   const image = validateImageBytes(Buffer.from(payload.base64, "base64"), {
@@ -51,7 +53,7 @@ export async function saveImagePayloadAsset({
     await writeFile(path.join(absoluteDir, fileName), image.buffer);
   }
 
-  const asset = await prisma.asset.create({
+  const asset = await db.asset.create({
     data: {
       orgId,
       unitId,

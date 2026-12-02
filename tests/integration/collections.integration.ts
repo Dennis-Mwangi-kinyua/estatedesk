@@ -55,6 +55,8 @@ test("collections queue, follow-ups and approved reminders preserve payment and 
   assert.equal((await collectionsData(session,{})).collectedToday,0);
   data=await collectionsData(session,{});
   const pending=await prisma.payment.create({data:{orgId:org.id,rentChargeId:charge.id,amount:100,targetType:"RENT",method:"CASH",verificationStatus:"PENDING",gatewayStatus:"SUCCESS"}});
+  const paymentReview = (await collectionsData(session,{view:"payment-review"})).rows[0];
+  assert.deepEqual(paymentReview.reviewItems,[{id:pending.id,reason:"Verification pending"}]);
   await assert.rejects(service.approveCollectionReminder(session,{...reminder,version:data.rows[0].version}),/Review/);
   await prisma.payment.delete({where:{id:pending.id}});
   const attempt=await prisma.payment.create({data:{orgId:org.id,payerTenantId:tenant.id,amount:900,targetType:"RENT",method:"MPESA_STK",verificationStatus:"PENDING",gatewayStatus:"INITIATED"}});

@@ -47,6 +47,7 @@ export function OrgDashboardShell({
         showStaffTools={role !== "SECURITY"}
         title={organizationName}
         subtitle={`${userRole} workspace`}
+        menuOpen={mobileOpen}
         onMenuClick={() => setMobileOpen(true)}
         userName={userName}
         userRole={userRole}

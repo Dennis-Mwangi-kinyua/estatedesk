@@ -35,7 +35,7 @@ export function PaymentsReconciliationSection({
   reconciliationQueue: PaymentsPageData["reconciliationQueue"];
 }) {
   return (
-    <section className={`${panelShellClassName} space-y-4 p-5 sm:p-6`}>
+    <section id="payment-reconciliation" className={`${panelShellClassName} scroll-mt-24 space-y-4 p-5 sm:p-6`}>
       <div className="flex flex-col gap-3 lg:flex-row lg:items-end lg:justify-between">
         <div>
           <p className="text-xs font-semibold uppercase tracking-[0.14em] text-muted-foreground">

@@ -14,5 +14,20 @@ export default async function Page({searchParams}:{searchParams:Promise<Collecti
   const canReview = session.membershipScope?.scopeType === "ORG" &&
     canAccessWorkspacePath(session, "/dashboard/org/payments") && memberHasOrgPermission(session, "payments.manage");
   const exceptions = canReview ? await prisma.bankPaymentException.count({ where: { orgId: session.activeOrgId!, resolvedAt: null } }) : 0;
-  return <>{canReview && <Link className="inline-flex min-h-11 items-center font-semibold underline" href="/dashboard/org/payments/exceptions">Bank payment exceptions ({exceptions})</Link>}<CollectionsView data={await collectionsData(session,query)} canRemind={canAccessWorkspacePath(session,"/dashboard/org/notifications")} canSetup={canAccessWorkspacePath(session,"/dashboard/org/setup")} canTenantRecords={canAccessWorkspacePath(session,"/dashboard/org/tenants")}/></>;
+  const data = await collectionsData(session, query);
+  const exceptionQuery = new URLSearchParams({
+    collectionView: data.view, collectionQuery: data.q, collectionPage: String(data.page),
+  });
+  return <>
+    {canReview && <Link className="inline-flex min-h-11 items-center font-semibold underline" href={`/dashboard/org/payments/exceptions?${exceptionQuery}`}>
+      Bank payment exceptions ({exceptions})
+    </Link>}
+    <CollectionsView
+      data={data}
+      canReviewPayments={canAccessWorkspacePath(session, "/dashboard/org/payments")}
+      canRemind={canAccessWorkspacePath(session, "/dashboard/org/notifications")}
+      canSetup={canAccessWorkspacePath(session, "/dashboard/org/setup")}
+      canTenantRecords={canAccessWorkspacePath(session, "/dashboard/org/tenants")}
+    />
+  </>;
 }

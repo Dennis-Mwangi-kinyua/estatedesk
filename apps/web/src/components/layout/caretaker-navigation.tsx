@@ -7,18 +7,20 @@ import { NavigationSections } from "@/components/navigation/navigation-sections"
 import { SidebarSticker } from "@/components/shared/sidebar-sticker";
 import { canDiscoverWorkspaceHref } from "@/lib/permissions/workspace-access";
 import { WORKSPACE_NAVIGATION, activeNavigationHref } from "@/lib/navigation/workspace-navigation";
-import { CARETAKER_NAV_ITEMS } from "@/app/(app)/dashboard/caretaker/_lib/i18n";
+import { CARETAKER_NAV_ITEMS, caretakerLabel } from "@/app/(app)/dashboard/caretaker/_lib/i18n";
+import { useCaretakerLocale } from "@/app/(app)/dashboard/caretaker/_lib/use-caretaker-locale";
 import { CaretakerNavLabel } from "@/app/(app)/dashboard/caretaker/_components/caretaker-nav-label";
 
 export function CaretakerNavigation({ mobile = false, onNavigate }: { mobile?: boolean; onNavigate?: () => void }) {
   const pathname = usePathname();
   const access = useWorkspaceAccess();
+  const locale = useCaretakerLocale();
   const items = useMemo(() => CARETAKER_NAV_ITEMS.filter(item => !access || canDiscoverWorkspaceHref(access, item.href)), [access]);
   const activeHref = activeNavigationHref(pathname, items);
 
   return <nav aria-label="Caretaker navigation">
     <TodayLink />
-    <NavigationSections items={items} sections={WORKSPACE_NAVIGATION.caretaker} renderItem={item => {
+    <NavigationSections filterable={mobile} items={items.map(item => ({ ...item, label: caretakerLabel(locale, item.labelKey) }))} sections={WORKSPACE_NAVIGATION.caretaker} renderItem={item => {
       const active = item.href === activeHref;
       return <HoverPrefetchLink href={item.href} prefetch={mobile ? false : undefined} onClick={onNavigate}
         aria-current={active ? "page" : undefined}

@@ -73,8 +73,18 @@ test("move-out handover, private refund proof, report permissions and retained r
   try {
     console.log("Opening move-out workspace");
     await page.goto("/dashboard/org/move-outs");
+    const updates = page.getByRole("button", { name: "Close what’s new", exact: true });
+    await page.removeLocatorHandler(updates);
+    if (await updates.waitFor({ state: "visible", timeout: 5_000 }).then(() => true, () => false)) {
+      await updates.click();
+      await expect(updates).toHaveCount(0);
+      await page.waitForLoadState("networkidle");
+    }
     await page.getByRole("link", { name: "Open notice" }).click();
     await expect(page).toHaveURL(/\/dashboard\/org\/move-outs\/[^/]+$/, { timeout: 30_000 });
+    const checklist = page.getByRole("region", { name: "Closeout checklist" });
+    await expect(checklist.getByRole("link", { name: "View settlement and handover" })).toBeVisible();
+    await expect(checklist.getByText("Waiting for handover", { exact: true })).toHaveCount(2);
     const form = page.getByRole("heading", { name: "Review settlement and complete handover" }).locator("..");
     await expect(form.getByLabel("Deposit actually held")).toHaveValue("12000.00", { timeout: 30_000 });
     console.log("Filling handover form");
@@ -96,6 +106,7 @@ test("move-out handover, private refund proof, report permissions and retained r
     console.log("Closing handover");
     await form.getByRole("button", { name: "Confirm handover and close", exact: true }).click();
     await expect(page.getByRole("heading", { name: "Handover completed", exact: true })).toBeVisible();
+    await expect(checklist.getByRole("link", { name: "View deposit refund" })).toBeVisible();
     await expect(page.getByLabel("Paid refund reference")).toBeVisible();
     await page.waitForLoadState("networkidle");
     expect((await db.unit.findUniqueOrThrow({ where: { id: fixture.unitId } })).status).toBe("UNDER_MAINTENANCE");

@@ -42,6 +42,7 @@ export function TenantDashboardShell({
         organizationName={propertyName || organizationName}
         userName={userName}
         unreadNotificationCount={unreadNotificationCount}
+        menuOpen={mobileOpen}
         onMenuClick={() => setMobileOpen(true)}
       />
 

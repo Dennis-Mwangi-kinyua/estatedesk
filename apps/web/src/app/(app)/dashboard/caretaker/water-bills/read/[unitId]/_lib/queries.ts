@@ -34,6 +34,7 @@ export async function getCaretakerMeterEntryData({
                 where: { status: "ACTIVE" },
                 take: 1,
                 select: {
+                  id: true,
                   tenant: { select: { fullName: true } },
                 },
               },

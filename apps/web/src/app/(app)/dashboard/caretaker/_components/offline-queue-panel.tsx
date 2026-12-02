@@ -1,9 +1,10 @@
 "use client";
 
-import { useCallback, useEffect, useState, useTransition } from "react";
+import { useCallback, useEffect, useRef, useState, useTransition } from "react";
 import { CloudOff, RefreshCw } from "lucide-react";
 import { CaretakerI18nFormat } from "./caretaker-i18n-format";
 import { CaretakerI18nLabel } from "./caretaker-i18n-label";
+import { useOfflineQueueScope } from "../_lib/offline-queue-context";
 import { clearOfflinePhotoForItem } from "../_lib/offline-form";
 import { offlinePhotoToPayload } from "../_lib/offline-photo-store";
 import { syncOfflineQueueAction } from "../_lib/sync-offline-queue-action";
@@ -22,108 +23,96 @@ async function prepareItemsForSync(items: OfflineQueueItem[]) {
       }
 
       const photoPayload = await offlinePhotoToPayload(item.photoKey);
-      return {
-        ...item,
-        photoPayload: photoPayload ?? undefined,
-      };
+      if (!photoPayload) throw new Error("The saved photo is unavailable.");
+      return { ...item, photoPayload };
     }),
   );
 }
 
 export function OfflineQueuePanel({ compact = false }: { compact?: boolean }) {
-  const [items, setItems] = useState<OfflineQueueItem[]>(() =>
-    typeof window === "undefined" ? [] : getOfflineQueueItems(),
-  );
+  const scope = useOfflineQueueScope();
+  const [items, setItems] = useState<OfflineQueueItem[]>([]);
   const [message, setMessage] = useState<string | null>(null);
+  const [online, setOnline] = useState(false);
   const [isPending, startTransition] = useTransition();
+  const syncing = useRef(false);
 
   const refresh = useCallback(() => {
-    setItems(getOfflineQueueItems());
-  }, []);
+    setItems(getOfflineQueueItems(scope));
+  }, [scope]);
 
   const runSync = useCallback(
     (queueItems: OfflineQueueItem[]) => {
-      if (!navigator.onLine || queueItems.length === 0) return;
+      if (!navigator.onLine || queueItems.length === 0 || syncing.current) return;
 
+      syncing.current = true;
       startTransition(async () => {
-        const preparedItems = await prepareItemsForSync(queueItems);
-        const result = await syncOfflineQueueAction(preparedItems);
+        let synced = 0;
+        try {
+          // Send one item at a time so several photos cannot exceed the action body limit.
+          for (const item of queueItems) {
+            const prepared = await prepareItemsForSync([item]).catch(() => []);
+            if (!prepared.length) continue;
+            const result = await syncOfflineQueueAction(prepared);
+            if (!result.syncedIds.includes(item.id)) continue;
 
-        for (const id of result.syncedIds) {
-          const item = queueItems.find((entry) => entry.id === id);
-          await clearOfflinePhotoForItem(item?.photoKey);
-          removeOfflineQueueItem(id);
-        }
+            removeOfflineQueueItem(scope, item.id);
+            await clearOfflinePhotoForItem(item.photoKey).catch(() => {});
+            synced++;
+          }
 
-        refresh();
-
-        if (result.errors.length > 0) {
-          setMessage(
-            `Synced ${result.syncedIds.length}. ${result.errors.length} item(s) still need attention.`,
-          );
-        } else {
-          setMessage(`Synced ${result.syncedIds.length} queued item(s).`);
+          setMessage(`Synced ${synced}. ${queueItems.length - synced} item(s) still need attention.`);
+        } catch {
+          setMessage("Could not reach EstateDesk. Saved items will be retried when you reconnect.");
+        } finally {
+          syncing.current = false;
+          refresh();
         }
       });
     },
-    [refresh],
+    [refresh, scope],
   );
 
   useEffect(() => {
-    function handleChange() {
-      setItems(getOfflineQueueItems());
-    }
-
-    function handleOnline() {
-      const queued = getOfflineQueueItems();
+    function handleConnectionChange() {
+      const queued = getOfflineQueueItems(scope);
       setItems(queued);
-      if (queued.length > 0) {
-        runSync(queued);
-      }
+      setOnline(navigator.onLine);
+      runSync(queued);
     }
 
     function handleServiceWorkerMessage(event: MessageEvent) {
-      if (event.data?.type === "SYNC_CARETAKER_OFFLINE_QUEUE") {
-        const queued = getOfflineQueueItems();
-        runSync(queued);
-      }
+      if (event.data?.type === "SYNC_CARETAKER_OFFLINE_QUEUE") handleConnectionChange();
     }
 
-    window.addEventListener("caretaker-offline-queue-change", handleChange);
-    window.addEventListener("online", handleOnline);
-    if ("serviceWorker" in navigator) {
-      navigator.serviceWorker.addEventListener(
-        "message",
-        handleServiceWorkerMessage,
-      );
-    }
+    window.addEventListener("caretaker-offline-queue-change", refresh);
+    window.addEventListener("online", handleConnectionChange);
+    window.addEventListener("offline", handleConnectionChange);
+    navigator.serviceWorker?.addEventListener("message", handleServiceWorkerMessage);
+    handleConnectionChange();
     return () => {
-      window.removeEventListener("caretaker-offline-queue-change", handleChange);
-      window.removeEventListener("online", handleOnline);
-      if ("serviceWorker" in navigator) {
-        navigator.serviceWorker.removeEventListener(
-          "message",
-          handleServiceWorkerMessage,
-        );
-      }
+      window.removeEventListener("caretaker-offline-queue-change", refresh);
+      window.removeEventListener("online", handleConnectionChange);
+      window.removeEventListener("offline", handleConnectionChange);
+      navigator.serviceWorker?.removeEventListener("message", handleServiceWorkerMessage);
     };
-  }, [runSync]);
+  }, [refresh, runSync, scope]);
 
   function handleSync() {
     runSync(items);
   }
 
   if (compact) {
-    if (items.length === 0) return null;
+    if (items.length === 0) return message ? <span role="status" className="sr-only">{message}</span> : null;
 
     return (
       <button data-workspace-action="true"
         type="button"
         onClick={handleSync}
-        disabled={!navigator.onLine || isPending}
+        disabled={!online || isPending}
         className="ios-button ed-soft-button relative inline-flex h-11 items-center gap-2 rounded-2xl border px-3 text-xs font-semibold shadow-sm"
         aria-label="Sync offline queue"
-        title="Sync offline queue"
+        title={message ?? "Sync offline queue"}
       >
         <CloudOff className="h-4 w-4" aria-hidden="true" />
         <span aria-hidden="true">{items.length}</span>
@@ -162,7 +151,7 @@ export function OfflineQueuePanel({ compact = false }: { compact?: boolean }) {
         <button data-workspace-action="true"
           type="button"
           onClick={handleSync}
-          disabled={!navigator.onLine || isPending}
+          disabled={!online || isPending}
           aria-label="Sync offline queue now"
           className="inline-flex items-center gap-2 rounded-xl bg-primary px-3 py-2 text-xs font-semibold text-primary-foreground transition hover:bg-primary/90 disabled:opacity-60"
         >
@@ -195,7 +184,7 @@ export function OfflineQueuePanel({ compact = false }: { compact?: boolean }) {
       <button data-workspace-action="true"
         type="button"
         onClick={() => {
-          clearOfflineQueue();
+          clearOfflineQueue(scope);
           refresh();
           setMessage(null);
         }}

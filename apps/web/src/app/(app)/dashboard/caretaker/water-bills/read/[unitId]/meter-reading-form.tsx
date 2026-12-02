@@ -7,6 +7,7 @@ import {
   isOffline,
   queueOfflineMeterReading,
 } from "@/app/(app)/dashboard/caretaker/_lib/offline-form";
+import { useOfflineQueueScope } from "@/app/(app)/dashboard/caretaker/_lib/offline-queue-context";
 import { caretakerLabel } from "@/app/(app)/dashboard/caretaker/_lib/i18n";
 import { useCaretakerLocale } from "@/app/(app)/dashboard/caretaker/_lib/use-caretaker-locale";
 
@@ -15,29 +16,37 @@ const initialState: SubmitMeterReadingState = {};
 export function MeterReadingForm({
   unitId,
   period,
+  leaseId,
 }: {
   unitId: string;
   period: string;
+  leaseId?: string;
 }) {
   const [state, formAction, pending] = useActionState(
     submitMeterReading,
     initialState,
   );
+  const offlineScope = useOfflineQueueScope();
   const locale = useCaretakerLocale();
   const [queuedMessage, setQueuedMessage] = useState<string | null>(null);
 
   const fieldClassName =
     "w-full rounded-2xl border border-border bg-background px-4 py-3 text-sm text-foreground outline-none transition focus:border-primary/40 focus:ring-2 focus:ring-ring/30";
 
-  async function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
-    if (!isOffline()) {
+  function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
+    if (!isOffline()) return;
+    event.preventDefault();
+    void saveOffline(event.currentTarget);
+  }
+
+  async function saveOffline(form: HTMLFormElement) {
+    if (!form.reportValidity()) return;
+    setQueuedMessage(null);
+    if (!leaseId) {
+      setQueuedMessage("This unit needs an active lease before you can save a meter reading offline.");
       return;
     }
-
-    event.preventDefault();
-    setQueuedMessage(null);
-
-    const formData = new FormData(event.currentTarget);
+    const formData = new FormData(form);
     const prevReading = Number(formData.get("prevReading"));
     const currentReading = Number(formData.get("currentReading"));
     const notes = String(formData.get("notes") ?? "").trim();
@@ -52,16 +61,21 @@ export function MeterReadingForm({
       return;
     }
 
-    await queueOfflineMeterReading({
-      unitId,
-      period,
-      prevReading,
-      currentReading,
-      notes: notes || undefined,
-      photo: photo instanceof File ? photo : null,
-    });
-
-    event.currentTarget.reset();
+    try {
+      await queueOfflineMeterReading(offlineScope, {
+        unitId,
+        leaseId,
+        period,
+        prevReading,
+        currentReading,
+        notes: notes || undefined,
+        photo: photo instanceof File ? photo : null,
+      });
+    } catch {
+      setQueuedMessage("EstateDesk could not save this work offline. Check the form and available device storage, then try again.");
+      return;
+    }
+    form.reset();
     setQueuedMessage(
       photo instanceof File && photo.size > 0
         ? caretakerLabel(locale, "offlineSavedWithPhoto")
@@ -161,13 +175,24 @@ export function MeterReadingForm({
         </div>
       ) : null}
 
-      <div className="md:col-span-2">
+      <div className="flex flex-wrap gap-3 md:col-span-2">
         <button data-workspace-action="true"
           type="submit"
           disabled={pending}
           className="inline-flex items-center justify-center rounded-2xl bg-primary px-5 py-3 text-sm font-semibold text-primary-foreground transition hover:bg-primary/90 disabled:opacity-60"
         >
           {pending ? "Submitting..." : "Submit for approval"}
+        </button>
+        <button
+          data-workspace-action="true"
+          type="button"
+          className="inline-flex h-11 items-center rounded-2xl border border-border px-4 text-sm font-medium text-foreground"
+          onClick={event => {
+            const form = event.currentTarget.form;
+            if (form) void saveOffline(form);
+          }}
+        >
+          Save offline
         </button>
       </div>
     </form>

@@ -8,6 +8,7 @@ import {
   queueOfflineIssue,
 } from "@/app/(app)/dashboard/caretaker/_lib/offline-form";
 import { CaretakerI18nLabel } from "@/app/(app)/dashboard/caretaker/_components/caretaker-i18n-label";
+import { useOfflineQueueScope } from "@/app/(app)/dashboard/caretaker/_lib/offline-queue-context";
 import { caretakerLabel } from "@/app/(app)/dashboard/caretaker/_lib/i18n";
 import { useCaretakerLocale } from "@/app/(app)/dashboard/caretaker/_lib/use-caretaker-locale";
 import {
@@ -43,6 +44,7 @@ export function NewIssueForm({
   defaultPriority?: string;
   unitPrefill?: UnitPrefill | null;
 }) {
+  const offlineScope = useOfflineQueueScope();
   const locale = useCaretakerLocale();
   const [queuedMessage, setQueuedMessage] = useState<string | null>(null);
 
@@ -56,15 +58,16 @@ export function NewIssueForm({
         .join(" · ")
     : null;
 
-  async function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
-    if (!isOffline()) {
-      return;
-    }
-
+  function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
+    if (!isOffline()) return;
     event.preventDefault();
-    setQueuedMessage(null);
+    void saveOffline(event.currentTarget);
+  }
 
-    const formData = new FormData(event.currentTarget);
+  async function saveOffline(form: HTMLFormElement) {
+    if (!form.reportValidity()) return;
+    setQueuedMessage(null);
+    const formData = new FormData(form);
     const title = String(formData.get("title") ?? "").trim();
     const description = String(formData.get("description") ?? "").trim();
     const priority = String(formData.get("priority") ?? "MEDIUM") as
@@ -79,16 +82,20 @@ export function NewIssueForm({
       return;
     }
 
-    await queueOfflineIssue({
-      title,
-      description,
-      priority,
-      unitId: unitPrefill?.id,
-      propertyId: unitPrefill?.propertyId,
-      photo: photo instanceof File ? photo : null,
-    });
-
-    event.currentTarget.reset();
+    try {
+      await queueOfflineIssue(offlineScope, {
+        title,
+        description,
+        priority,
+        unitId: unitPrefill?.id,
+        propertyId: unitPrefill?.propertyId,
+        photo: photo instanceof File ? photo : null,
+      });
+    } catch {
+      setQueuedMessage("EstateDesk could not save this work offline. Check the form and available device storage, then try again.");
+      return;
+    }
+    form.reset();
     setQueuedMessage(
       photo instanceof File && photo.size > 0
         ? caretakerLabel(locale, "offlineSavedWithPhoto")
@@ -212,6 +219,17 @@ export function NewIssueForm({
             className="inline-flex h-11 items-center justify-center rounded-2xl bg-primary px-4 text-sm font-semibold text-primary-foreground transition hover:bg-primary/90"
           >
             <CaretakerI18nLabel labelKey="submitIssue" />
+          </button>
+          <button
+            data-workspace-action="true"
+            type="button"
+            className="inline-flex h-11 items-center rounded-2xl border border-border px-4 text-sm font-medium text-foreground"
+            onClick={event => {
+              const form = event.currentTarget.form;
+              if (form) void saveOffline(form);
+            }}
+          >
+            Save offline
           </button>
 
           <Link data-workspace-action="true"

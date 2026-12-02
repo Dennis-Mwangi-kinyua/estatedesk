@@ -10,6 +10,7 @@ type TenantDashboardHeaderProps = {
   userName: string;
   unreadNotificationCount?: number;
   onMenuClick?: () => void;
+  menuOpen?: boolean;
 };
 
 export function TenantDashboardHeader({
@@ -17,24 +18,27 @@ export function TenantDashboardHeader({
   userName,
   unreadNotificationCount = 0,
   onMenuClick,
+  menuOpen = false,
 }: TenantDashboardHeaderProps) {
   return (
     <header className="tenant-shell-header ed-shell-panel sticky top-0 z-[110] border-b bg-card/95 shadow-sm backdrop-blur-xl lg:ml-72">
-      <div className="flex min-h-[76px] items-center justify-between gap-3 px-3 pt-safe sm:px-6 lg:min-h-16 lg:px-8 lg:pt-0">
+      <div className="flex min-h-[76px] items-center justify-between gap-2 px-3 pt-safe sm:px-6 lg:min-h-16 lg:px-8 lg:pt-0">
         <div className="flex min-w-0 flex-1 items-center gap-3">
           <button data-workspace-action="true"
             type="button"
             onClick={onMenuClick}
             aria-label="Open navigation"
+            aria-controls="tenant-workspace-navigation"
+            aria-expanded={menuOpen}
             className="ios-button ed-soft-button touch-target flex shrink-0 items-center justify-center border shadow-sm lg:hidden"
           >
             <Menu className="h-5 w-5" />
           </button>
 
           <div className="min-w-0 flex-1 py-2 text-center">
-            <h1 className="hidden ed-full-name whitespace-normal break-words [overflow-wrap:anywhere] text-base lg:block font-semibold tracking-tight text-slate-950 dark:text-white sm:text-lg">
+            <p className="hidden ed-full-name whitespace-normal break-words [overflow-wrap:anywhere] text-base lg:block font-semibold tracking-tight text-slate-950 dark:text-white sm:text-lg">
               {organizationName}
-            </h1>
+            </p>
             <p className="hidden text-xs lg:block text-slate-500 dark:text-slate-400 sm:text-sm">
               Tenant workspace
             </p>
@@ -42,9 +46,9 @@ export function TenantDashboardHeader({
           </div>
         </div>
 
-        <div className="ml-2 flex shrink-0 items-center gap-2">
+        <div className="flex shrink-0 items-center gap-1 sm:gap-2">
           <TodayLink compact />
-            <HeaderThemeToggle />
+          <HeaderThemeToggle />
 
           <Link data-workspace-action="true"
             href="/dashboard/tenant/notifications"
@@ -67,7 +71,7 @@ export function TenantDashboardHeader({
         </div>
       </div>
       <div className="border-t border-slate-200/70 bg-slate-50/90 px-4 py-2.5 dark:border-slate-800 dark:bg-slate-950/90 lg:hidden">
-        <h1 className="ed-full-name text-center whitespace-normal break-words text-sm font-semibold leading-snug text-slate-800 dark:text-slate-100 [overflow-wrap:anywhere]">{organizationName}</h1>
+        <p className="ed-full-name text-center whitespace-normal break-words text-sm font-semibold leading-snug text-slate-800 dark:text-slate-100 [overflow-wrap:anywhere]">{organizationName}</p>
       </div>
     </header>
   );

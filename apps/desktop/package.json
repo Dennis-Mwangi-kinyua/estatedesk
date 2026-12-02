@@ -21,6 +21,7 @@
     },
     "files": [
       "main.cjs",
+      "offline.html",
       "notifications.cjs",
       "policy.cjs",
       "permissions.cjs",

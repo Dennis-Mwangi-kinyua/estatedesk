@@ -1,7 +1,7 @@
 const { app, BrowserWindow, dialog, Menu, Notification, Tray, session: electronSession, shell } = require("electron");
 const path = require("node:path");
 const { installPermissions } = require("./permissions.cjs");
-const { appOrigin, trustedNavigation, externalUrl, desktopLink } = require("./policy.cjs");
+const { appOrigin, trustedNavigation, externalUrl, desktopLink, workspaceUrl } = require("./policy.cjs");
 
 app.enableSandbox();
 const origin = appOrigin(app.isPackaged ? undefined : process.env.ESTATEDESK_DESKTOP_URL, app.isPackaged);
@@ -10,6 +10,7 @@ let tray;
 let ready = false;
 let checkForUpdates = () => {};
 let loadWorkspace = () => {};
+let retryWorkspace = () => {};
 let resetAlertsSession = () => {};
 let pendingUrl = process.argv.map(arg => desktopLink(arg, origin)).find(Boolean);
 
@@ -67,12 +68,44 @@ function createWindow() {
     finally { externalPrompt = false; }
   };
   const revokePermissions = installPermissions(session, contents, window, origin, dialog);
+  const offlinePage = path.join(__dirname, "offline.html");
+  let retryTimer;
+  let retryTarget;
+  let probing = false;
   let linkedWorkspace = pendingUrl;
+  function stopRetry() {
+    clearInterval(retryTimer);
+    retryTimer = undefined;
+    retryTarget = undefined;
+  }
+  retryWorkspace = () => {
+    if (retryTarget && !contents.isDestroyed()) loadWorkspace(retryTarget);
+  };
+  async function reconnect() {
+    if (probing || !retryTarget || contents.isDestroyed()) return;
+    probing = true;
+    const target = retryTarget;
+    try {
+      const response = await session.fetch(`${origin}/offline-shell.html`, {
+        cache: "no-store", redirect: "error", credentials: "omit",
+        signal: AbortSignal.timeout(5000),
+      });
+      await response.body?.cancel();
+      if (response.ok && retryTarget === target) retryWorkspace();
+    } catch {
+      // Keep the offline screen until the configured EstateDesk origin responds.
+    } finally {
+      probing = false;
+    }
+  }
+  contents.once("destroyed", stopRetry);
   loadWorkspace = target => {
+    stopRetry();
     linkedWorkspace = target;
     void contents.loadURL(target).catch(() => {});
   };
   contents.on("did-navigate", (_event, url) => {
+    if (!trustedNavigation(url, origin)) return;
     const current = new URL(url);
     if (current.pathname === "/login") {
       revokePermissions();
@@ -80,7 +113,7 @@ function createWindow() {
       if (linkedWorkspace) {
         const target = new URL(linkedWorkspace);
         const returnTo = target.pathname + target.search + target.hash;
-        if (current.searchParams.get("returnTo") !== returnTo) {
+        if (workspaceUrl(returnTo, origin) && current.searchParams.get("returnTo") !== returnTo) {
           current.searchParams.set("returnTo", returnTo);
           void contents.loadURL(current.href).catch(() => {});
         }
@@ -99,16 +132,12 @@ function createWindow() {
     });
   }
   contents.on("will-attach-webview", event => event.preventDefault());
-  contents.on("did-fail-load", async (_event, code, _description, _url, mainFrame) => {
-    if (!mainFrame || code === -3 || window.isDestroyed()) return;
-    const result = await dialog.showMessageBox(window, {
-      type: "warning", title: "EstateDesk is unavailable",
-      message: "Check your internet connection, then try again.", buttons: ["Retry", "Close", "System status"], cancelId: 1,
-    });
-    if (window.isDestroyed()) return;
-    if (result.response === 0) void contents.loadURL(`${origin}/login?source=desktop`).catch(() => {});
-    else if (result.response === 2) void openSystemStatus();
-    else window.close();
+  contents.on("did-fail-load", (_event, code, _description, url, mainFrame) => {
+    if (!mainFrame || code === -3 || contents.isDestroyed() || !trustedNavigation(url, origin)) return;
+    retryTarget = linkedWorkspace ?? url;
+    if (retryTimer) return;
+    void contents.loadFile(offlinePage).catch(() => {});
+    retryTimer = setInterval(() => { void reconnect(); }, 5000);
   });
   pendingUrl = undefined;
   void contents.loadURL(linkedWorkspace ?? `${origin}/login?source=desktop`).catch(() => {});
@@ -162,6 +191,7 @@ else {
       { label: "View", submenu: [{ role: "reload" }, { role: "resetZoom" }, { role: "zoomIn" }, { role: "zoomOut" }, { role: "togglefullscreen" }] },
       { role: "windowMenu" },
       { label: "Help", submenu: [
+        { label: "Reconnect to EstateDesk", click: () => retryWorkspace() },
         { label: "System status", click: () => { void openSystemStatus(); } },
         ...(process.platform === "linux"
           ? [{ label: "Download updates", click: () => showWorkspace(new URL("/downloads", origin).href) }]

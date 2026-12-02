@@ -6,7 +6,11 @@ export function CrmForm({ action, children, submit = "Save", className = "" }: {
   const [state, run, pending] = useActionState(async (previous: CrmState, form: FormData) => {
     for (const key of ["demoAt", "dueAt"]) {
       const date = form.get(key);
-      if (typeof date === "string" && date) form.set(key, new Date(`${date}+03:00`).toISOString());
+      if (typeof date === "string" && date) {
+        const parsed = new Date(`${date}+03:00`);
+        if (!Number.isFinite(parsed.getTime())) return { ok: false, message: "Enter a valid date and time." };
+        form.set(key, parsed.toISOString());
+      }
     }
     return action(previous, form);
   }, { ok: false, message: "" });

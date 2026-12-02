@@ -5,28 +5,25 @@ import { ArrowRight, Download, Laptop, Monitor, Smartphone, Terminal } from "luc
 import { PublicAccessFooter } from "@/components/marketing/public-access-footer";
 import { PublicAccessHeader } from "@/components/marketing/public-access-header";
 import { DownloadInstallButton } from "@/components/pwa/download-install-button";
-import { publicPageMetadata } from "@/lib/seo";
+import { serializeJsonForHtml } from "@/lib/security/safe-json";
+import { DOWNLOADS_DESCRIPTION, DOWNLOADS_TITLE, publicDownloadUrl, windowsInstallerUrl } from "@/lib/public-downloads";
+import { absoluteUrl, publicPageMetadata } from "@/lib/seo";
 
 export const metadata: Metadata = publicPageMetadata({
-  title: "Download EstateDesk",
-  description: "Install the EstateDesk web app or get EstateDesk for Windows, macOS, Ubuntu, Linux, iPhone, and Android.",
+  title: DOWNLOADS_TITLE,
+  description: DOWNLOADS_DESCRIPTION,
   path: "/downloads",
+  keywords: ["EstateDesk Windows download", "property management desktop app", "offline caretaker meter readings"],
 });
 
-function publicDownloadUrl(value: string | undefined, matchesPlatform: (url: URL) => boolean) {
-  try {
-    const url = new URL(value ?? "");
-    return url.protocol === "https:" && !url.username && !url.password && matchesPlatform(url) ? url.href : null;
-  } catch {
-    return null;
-  }
-}
+export const dynamic = "force-dynamic";
 
 export default function DownloadsPage() {
+  const windowsDownload = windowsInstallerUrl() ? "/downloads/windows" : null;
   const platforms = [
     {
-      id: "windows", name: "Windows", icon: Monitor, description: "Windows setup executable",
-      downloads: [{ label: "Download .exe", url: publicDownloadUrl(process.env.WINDOWS_DESKTOP_INSTALLER_URL, url => /\.exe$/i.test(url.pathname)) }],
+      id: "windows", name: "Windows", icon: Monitor, description: "EstateDesk desktop setup for Windows",
+      downloads: [{ label: "Download Windows installer (.exe)", url: windowsDownload }],
     },
     {
       id: "macos", name: "macOS", icon: Laptop, description: "Mac disk image",
@@ -49,13 +46,37 @@ export default function DownloadsPage() {
     },
   ];
 
+  const downloadPageUrl = absoluteUrl("/downloads");
+  const downloadPageSchema = {
+    "@context": "https://schema.org",
+    "@type": "WebPage",
+    "@id": `${downloadPageUrl}#webpage`,
+    url: downloadPageUrl,
+    name: DOWNLOADS_TITLE,
+    description: DOWNLOADS_DESCRIPTION,
+    isPartOf: { "@id": absoluteUrl("/#website") },
+    about: { "@id": absoluteUrl("/#software") },
+    mainEntity: {
+      "@type": "ItemList",
+      itemListElement: platforms.flatMap(({ name, downloads }) =>
+        downloads.flatMap(({ label, url }) => url ? [{ name: `${name}: ${label}`, url: url.startsWith("/") ? absoluteUrl(url) : url }] : []),
+      ).map((download, index) => ({ "@type": "ListItem", position: index + 1, ...download })),
+    },
+  };
+
   return (
     <div className="ed-theme-page ed-mobile-surface min-h-dvh bg-background text-foreground">
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: serializeJsonForHtml(downloadPageSchema) }} />
       <PublicAccessHeader active="downloads" />
       <main className="mx-auto max-w-6xl px-4 py-10 sm:px-6 sm:py-16 lg:px-8">
         <header className="max-w-2xl">
           <h1 className="text-4xl font-semibold tracking-tight sm:text-5xl">Download EstateDesk</h1>
           <p className="mt-3 text-base leading-relaxed text-muted-foreground sm:text-lg">Install the web app or choose a download for your device. Use the same EstateDesk account on every platform.</p>
+          {windowsDownload && (
+            <a href={windowsDownload} className="mt-5 inline-flex min-h-11 items-center gap-2 rounded-lg bg-primary px-4 text-sm font-semibold text-primary-foreground">
+              <Download aria-hidden="true" className="size-4 shrink-0" /> Download for Windows (.exe)
+            </a>
+          )}
         </header>
 
         <section aria-labelledby="web-app" className="mt-8 grid gap-7 rounded-2xl border border-primary/20 bg-primary/5 p-5 sm:p-8 lg:grid-cols-2 lg:gap-12">
@@ -103,6 +124,16 @@ export default function DownloadsPage() {
               );
             })}
           </div>
+        </section>
+
+        <section aria-labelledby="offline-work" className="mt-10 max-w-3xl">
+          <h2 id="offline-work" className="text-2xl font-semibold tracking-tight">Working offline in EstateDesk</h2>
+          <p className="mt-3 text-sm leading-relaxed text-muted-foreground">
+            Sign in and open the caretaker meter reading or maintenance report form while connected.
+            If the connection drops, use Save offline to keep the reading or report with photo evidence on your device.
+            EstateDesk syncs the queue when the signed-in caretaker workspace reconnects or reopens online.
+            Live balances, payment posting and other server records require an internet connection.
+          </p>
         </section>
       </main>
       <PublicAccessFooter />

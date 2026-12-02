@@ -9,7 +9,12 @@ import { _electron as electron } from "playwright";
 // Use disposable content and a private profile: this never signs in to production.
 const root = fileURLToPath(new URL("../", import.meta.url));
 const profile = await mkdtemp(path.join(tmpdir(), "estatedesk-desktop-smoke-"));
+let workspaceOffline = false;
 const server = createServer((request, response) => {
+  if (workspaceOffline) {
+    request.socket.destroy();
+    return;
+  }
   if (request.url === "/dashboard/org/issues/smoke?view=report") {
     response.writeHead(302, { Location: "/login" });
     response.end();
@@ -75,7 +80,16 @@ try {
   });
   await page.waitForURL(url => url.pathname === "/login" &&
     url.searchParams.get("returnTo") === "/dashboard/org/issues/smoke?view=report#notes");
-  console.log(`PASS desktop launch, isolation, permissions, navigation, uploads, popup policy, reload and workspace link (${process.platform})`);
+  workspaceOffline = true;
+  await application.evaluate(({ BrowserWindow }) => {
+    const contents = BrowserWindow.getAllWindows()[0].webContents;
+    void contents.loadURL(new URL("/dashboard?reconnect=1", contents.getURL()).href).catch(() => {});
+  });
+  await page.getByRole("heading", { name: "EstateDesk is offline" }).waitFor();
+  workspaceOffline = false;
+  await page.waitForURL(`${origin}/dashboard?reconnect=1`);
+  await page.getByRole("heading", { name: "Desktop workspace" }).waitFor();
+  console.log(`PASS offline recovery, desktop launch, isolation, permissions, navigation, uploads, popup policy, reload and workspace link (${process.platform})`);
 } finally {
   try { await application?.close(); }
   finally {

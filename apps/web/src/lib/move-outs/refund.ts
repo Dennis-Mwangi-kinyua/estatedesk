@@ -4,6 +4,24 @@ import { notifyInAppAndPush } from "@/lib/notifications/notify";
 
 export class RefundPaymentError extends Error {}
 
+export async function hasRefundAuthorization(
+  tx: Prisma.TransactionClient,
+  orgId: string,
+  noticeId: string,
+  amount: number,
+  closeout: Prisma.JsonObject,
+) {
+  const policy = await tx.orgManagementPolicy.findUnique({ where: { orgId }, select: { orgId: true } });
+  if (!policy) return true;
+  const approval = await tx.orgManagementApproval.findFirst({
+    where: { orgId, kind: "REFUND", targetId: noticeId, status: "APPROVED", amount },
+    orderBy: { reviewedAt: "desc" },
+    select: { snapshot: true },
+  });
+  const snapshot = approval?.snapshot;
+  return !!snapshot && typeof snapshot === "object" && !Array.isArray(snapshot) && snapshot.version === JSON.stringify(closeout);
+}
+
 export async function refundPaymentContext(tx: Prisma.TransactionClient, input: { noticeId: string; orgId: string; reference: string; method: string; expectedAmount?: string; unitScope?: Prisma.UnitWhereInput }) {
   const reference = input.reference.trim().toUpperCase();
   if (!reference || reference.length > 200 || !["CASH", "BANK", "MPESA"].includes(input.method)) throw new RefundPaymentError("Valid refund reference and payment method are required.");
@@ -13,10 +31,8 @@ export async function refundPaymentContext(tx: Prisma.TransactionClient, input: 
   const amount = Number(closeout.refundDue);
   if (!Number.isFinite(amount) || amount <= 0) throw new RefundPaymentError("Invalid refund amount.");
   if (input.expectedAmount !== undefined && amount.toFixed(2) !== input.expectedAmount) throw new RefundPaymentError("The refund amount changed. Refresh and review it again.");
-  const policy = await tx.orgManagementPolicy.findUnique({ where: { orgId: input.orgId } });
-  if (policy) {
-    const approval = await tx.orgManagementApproval.findFirst({ where: { orgId: input.orgId, kind: "REFUND", targetId: notice.id, status: "APPROVED", amount }, orderBy: { reviewedAt: "desc" } });
-    if (!approval || (approval.snapshot as { version?: string }).version !== JSON.stringify(closeout)) throw new RefundPaymentError("Authorize this deposit refund in the approval centre before recording its payment.");
+  if (!await hasRefundAuthorization(tx, input.orgId, notice.id, amount, closeout)) {
+    throw new RefundPaymentError("Authorize this deposit refund in the approval centre before recording its payment.");
   }
   const duplicate = await tx.auditLog.findFirst({ where: { orgId: input.orgId, action: "MOVE_OUT_REFUND_RECORDED", metadata: { path: ["reference"], equals: reference } } });
   if (duplicate) throw new RefundPaymentError("This refund reference has already been used.");

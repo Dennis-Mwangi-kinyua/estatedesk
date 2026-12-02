@@ -9,7 +9,7 @@ import { staffOptions } from "@/features/org-management/queries";
 import { nairobiDayStart, nairobiMonthStart } from "@/lib/billing/period-dates";
 import { COLLECTION_TASK, collectionViews, reminderText } from "./policy";
 export type CollectionQuery = { q?: string; view?: string; page?: string; tenantId?: string };
-type QueueRow = { id: string; fullName: string; balance: Prisma.Decimal; oldestDue: Date; taskId: string | null; assigneeId: string | null; dueAt: Date | null; broken: bigint; reviews: bigint };
+type QueueRow = { id: string; fullName: string; balance: Prisma.Decimal; oldestDue: Date; taskId: string | null; assigneeId: string | null; dueAt: Date | null; broken: bigint; reviews: bigint; reviewItems: Array<{ id: string; reason: string }> };
 export function reminderVersion(value: { id: string; fullName: string; email: string | null; userId: string | null; balance: string; currency: string; date: string }) { return createHash("sha256").update(JSON.stringify({id:value.id,name:value.fullName,email:value.email,userId:value.userId,balance:value.balance,currency:value.currency,date:value.date})).digest("hex"); }
 export function arrearsCte(orgId: string, now: Date) {
   return Prisma.sql`WITH arrears AS (
@@ -35,14 +35,20 @@ export function arrearsCte(orgId: string, now: Date) {
     LEFT JOIN paid ON paid."leaseId"=l.id WHERE cp."orgId"=${orgId} AND cp.status='OPEN' AND cp."dueAt"<${now}
     AND COALESCE(paid.amount,0)-cp."baselinePaid"<cp.amount GROUP BY l."tenantId"
   ), reviews AS (
-    SELECT COALESCE(p."payerTenantId",pl."tenantId") AS "payerTenantId",COUNT(*) count FROM "Payment" p
+    SELECT COALESCE(p."payerTenantId",pl."tenantId") AS "payerTenantId",COUNT(*) count,
+      (ARRAY_AGG(jsonb_build_object('id', p.id, 'reason', CASE
+        WHEN p."reconciliationStatus"='DISPUTED' THEN 'Disputed payment'
+        WHEN p."verificationStatus"='PENDING' THEN 'Verification pending'
+        WHEN p."unappliedAmount">0 THEN 'Payment has unapplied credit'
+        ELSE 'Reconciliation pending' END) ORDER BY p."createdAt" DESC,p.id))[1:3] items
+    FROM "Payment" p
     LEFT JOIN "RentCharge" rc ON rc.id=p."rentChargeId" AND rc."orgId"=p."orgId"
     LEFT JOIN "Lease" pl ON pl.id=rc."leaseId" AND pl."orgId"=p."orgId"
     WHERE p."orgId"=${orgId} AND p."reversedAt" IS NULL AND p."targetType"='RENT'
     AND ((p."verificationStatus"='PENDING' AND p."gatewayStatus"<>'FAILED' AND (p.method<>'MPESA_STK' OR p."gatewayStatus"='SUCCESS')) OR p."reconciliationStatus"='DISPUTED' OR (p."gatewayStatus"='SUCCESS' AND (p."unappliedAmount">0 OR p."reconciliationStatus"='UNRECONCILED')))
     GROUP BY COALESCE(p."payerTenantId",pl."tenantId")
   ), queue AS (
-    SELECT a.*,t.id AS "taskId",COALESCE(t."assigneeId",pt."assigneeId") AS "assigneeId",COALESCE(t."dueAt",pt."dueAt") AS "dueAt",COALESCE(b.count,0) broken,COALESCE(r.count,0) reviews
+    SELECT a.*,t.id AS "taskId",COALESCE(t."assigneeId",pt."assigneeId") AS "assigneeId",COALESCE(t."dueAt",pt."dueAt") AS "dueAt",COALESCE(b.count,0) broken,COALESCE(r.count,0) reviews, COALESCE(to_jsonb(r.items),'[]'::jsonb) AS "reviewItems"
     FROM arrears a LEFT JOIN tasks t ON t."tenantId"=a.id LEFT JOIN promise_tasks pt ON pt."tenantId"=a.id LEFT JOIN broken b ON b."tenantId"=a.id LEFT JOIN reviews r ON r."payerTenantId"=a.id
   )`;
 }
@@ -74,7 +80,7 @@ export async function collectionsData(session: AppSession, query: CollectionQuer
   const date=new Intl.DateTimeFormat("en-GB",{timeZone:"Africa/Nairobi",dateStyle:"medium"}).format(now);
   return { page,view,q,date,currency:org.currencyCode,staff:staff.map(s=>({id:s.userId,name:s.user.fullName})),
     total:Number(totals[0]?.filtered??0), accounts:Number(totals[0]?.accounts??0),overdue:Number(totals[0]?.balance??0),broken:Number(totals[0]?.broken??0),dueToday:Number(totals[0]?.today??0),collectedToday:Number(receipts[0]?.today??0),collectedMonth:Number(receipts[0]?.month??0),unknownPayments,keptPromises,
-    rows:rows.map(r=>{const t=tenants.find(t=>t.id===r.id)!;const balance=r.balance.toFixed(2);return {id:r.id,tenantHref:`/dashboard/org/tenants/${encodePublicId(r.id,"tenant")}`,name:r.fullName,balance:Number(balance),oldestDue:r.oldestDue.toISOString(),phone:t.phone,email:t.email,userId:t.userId,owner:staff.find(s=>s.userId===r.assigneeId)?.user.fullName??(r.assigneeId?"Assigned staff":null),nextContactAt:r.dueAt?.toISOString()??null,reviews:Number(r.reviews),broken:Number(r.broken),
+    rows:rows.map(r=>{const t=tenants.find(t=>t.id===r.id)!;const balance=r.balance.toFixed(2);return {id:r.id,tenantHref:`/dashboard/org/tenants/${encodePublicId(r.id,"tenant")}`,name:r.fullName,balance:Number(balance),oldestDue:r.oldestDue.toISOString(),phone:t.phone,email:t.email,userId:t.userId,owner:staff.find(s=>s.userId===r.assigneeId)?.user.fullName??(r.assigneeId?"Assigned staff":null),nextContactAt:r.dueAt?.toISOString()??null,reviews:Number(r.reviews),reviewItems:r.reviewItems,broken:Number(r.broken),
       leases:leases.filter(l=>l.tenantId===r.id).map(l=>({id:l.id,label:`${l.unit.property.name} · ${l.unit.houseNo}`})),
       tasks:tasks.filter(a=>a.tenantId===r.id).map(a=>({id:a.id,owner:a.assignee?.fullName??"Unassigned",dueAt:a.dueAt?.toISOString()??null,body:a.body})),
       promises:promises.filter(p=>p.lease.tenantId===r.id).map(p=>({id:p.id,amount:Number(p.amount),dueAt:p.dueAt.toISOString(),...promiseProgress(Number(p.amount),Number(p.baselinePaid),p.lease.rentCharges.reduce((n,c)=>n+Number(c.amountPaid),0),p.dueAt,now)})),

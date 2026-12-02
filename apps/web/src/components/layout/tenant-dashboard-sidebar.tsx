@@ -177,6 +177,7 @@ export function TenantDashboardSidebar({
 
         <div
           ref={drawerRef}
+          id="tenant-workspace-navigation"
           role="dialog"
           aria-modal={mobileOpen ? true : undefined}
           aria-label="Workspace navigation"
@@ -206,7 +207,7 @@ export function TenantDashboardSidebar({
 
             <nav aria-label="Tenant navigation" className="ios-scroll min-h-0 flex-1 overflow-y-auto px-3 py-4 overscroll-contain">
               <div className="space-y-2 pb-2">
-                <NavigationSections items={visibleLinks} sections={WORKSPACE_NAVIGATION.tenant}
+                <NavigationSections key={String(mobileOpen)} filterable items={visibleLinks} sections={WORKSPACE_NAVIGATION.tenant}
                   renderItem={item => <TenantSidebarNavItem item={item} pathname={pathname} mobile onNavigate={closeMobile} />} />
               </div>
             </nav>

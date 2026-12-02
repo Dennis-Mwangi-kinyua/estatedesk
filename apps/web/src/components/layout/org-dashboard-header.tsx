@@ -12,6 +12,7 @@ type OrgDashboardHeaderProps = {
   userRole?: string;
   unreadCount?: number;
   onMenuClick?: () => void;
+  menuOpen?: boolean;
   showStaffTools?: boolean;
 };
 
@@ -21,17 +22,20 @@ export function OrgDashboardHeader({
   userName = "Admin User",
   userRole = "Organization Admin",
   onMenuClick,
+  menuOpen = false,
   unreadCount = 0,
   showStaffTools = true,
 }: OrgDashboardHeaderProps) {
   return (
     <header className="ed-shell-panel sticky top-0 z-[110] border-b bg-card/95 shadow-sm backdrop-blur-xl lg:ml-72">
-      <div className="relative flex min-h-[68px] items-center justify-between gap-3 px-3 pt-safe sm:px-6 lg:min-h-16 lg:px-8 lg:pt-0">
+      <div className="relative flex min-h-[68px] items-center justify-between gap-2 px-3 pt-safe sm:px-6 lg:min-h-16 lg:px-8 lg:pt-0">
         <div className="flex min-w-0 flex-1 items-center gap-3">
           <button data-workspace-action="true"
             type="button"
             onClick={onMenuClick}
             aria-label="Open navigation"
+            aria-controls="org-workspace-navigation"
+            aria-expanded={menuOpen}
             className="ios-button ed-soft-button touch-target flex shrink-0 items-center justify-center border shadow-sm lg:hidden"
           >
             <Menu className="h-5 w-5" />
@@ -45,18 +49,18 @@ export function OrgDashboardHeader({
         </div>
 
         <div className="pointer-events-none absolute left-16 right-16 top-1/2 hidden -translate-y-1/2 lg:block">
-          <h1 className="ed-full-name mx-auto max-w-[min(48vw,42rem)] truncate text-center text-base font-semibold tracking-tight text-slate-950 dark:text-white lg:text-lg">
+          <p className="ed-full-name mx-auto max-w-[min(48vw,42rem)] truncate text-center text-base font-semibold tracking-tight text-slate-950 dark:text-white lg:text-lg">
             {title}
-          </h1>
+          </p>
           <p className="truncate text-center text-xs text-slate-500 dark:text-slate-400 lg:text-sm">
             {subtitle}
           </p>
         </div>
 
-        <div className="ml-2 flex shrink-0 items-center gap-2">
+        <div className="flex shrink-0 items-center gap-1 sm:gap-2">
           {showStaffTools && <Link data-workspace-action="true" href="/dashboard/org/search" aria-label="Search organisation" className="ios-button ed-soft-button touch-target flex items-center justify-center border"><Search className="h-4 w-4" /></Link>}
           <TodayLink compact />
-            <HeaderThemeToggle />
+          <HeaderThemeToggle />
 
           {showStaffTools && <Link data-workspace-action="true"
             href="/dashboard/org/notifications"

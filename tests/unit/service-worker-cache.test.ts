@@ -3,7 +3,7 @@ import { readFileSync } from "node:fs";
 import { runInNewContext } from "node:vm";
 import { test } from "node:test";
 
-function worker(headers: Record<string, string> = {}) {
+function worker(headers: Record<string, string> = {}, userAgent = "Chrome/135.0") {
  const handlers = new Map<string, (event: any) => void>();
  const buckets = new Map<string, Map<string, Response>>();
  function bucket(name: string) {
@@ -14,7 +14,7 @@ function worker(headers: Record<string, string> = {}) {
  let fetches = 0;
 
  runInNewContext(readFileSync("apps/web/public/sw.js", "utf8"), {
-  self: { clients: { claim: async () => {} }, location: { origin: "https://example.test" }, addEventListener: (name: string, handler: (event: any) => void) => handlers.set(name, handler) },
+  self: { navigator: { userAgent }, clients: { claim: async () => {} }, location: { origin: "https://example.test" }, addEventListener: (name: string, handler: (event: any) => void) => handlers.set(name, handler) },
   caches: {
    open: async (name: string) => bucket(name), keys: async () => [...buckets.keys()], delete: async (name: string) => buckets.delete(name),
    match: async (request: Request) => { for (const entries of buckets.values()) { const hit = entries.get(request.url); if (hit) return hit.clone(); } },
@@ -73,6 +73,12 @@ test("authenticated HTML always reaches the network", async () => {
  await sw.request("/dashboard/tenant", "navigate");
  await sw.request("/dashboard/tenant", "navigate");
  assert.equal(sw.fetches(), 2);
+});
+
+test("Electron navigation uses the bundled desktop recovery screen", async () => {
+ const sw = worker({}, "Chrome/135.0 Electron/45.0");
+ assert.equal(await sw.request("/dashboard/caretaker", "navigate"), undefined);
+ assert.equal(sw.fetches(), 0);
 });
 
 test("worker updates retain recent hashed bundles used by existing tabs", async () => {
