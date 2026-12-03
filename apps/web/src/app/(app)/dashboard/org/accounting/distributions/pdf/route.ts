@@ -1,3 +1,4 @@
+import { ownerStatementRange } from "@/lib/accounting/owner-statement-policy";
 import { buildOwnerStatementPdfForLandlord } from "@/lib/accounting/owner-statement-delivery";
 import { prisma } from "@/lib/prisma";
 import { requireOrgRole } from "@/lib/permissions/guards";
@@ -16,12 +17,13 @@ export async function GET(request: Request) {
   }
 
   const now = new Date();
+  const range = ownerStatementRange({ from, to }, new Date(Date.UTC(now.getUTCFullYear(), 0, 1)), now);
   const { pdfBytes, statement } = await buildOwnerStatementPdfForLandlord(
     prisma,
     orgId,
     landlordId,
-    from ? new Date(from) : new Date(Date.UTC(now.getUTCFullYear(), 0, 1)),
-    to ? new Date(to) : now,
+    range.from,
+    range.to,
   );
 
   const slug = statement.landlord.displayName.toLowerCase().replaceAll(/[^a-z0-9]+/g, "-");

@@ -3,9 +3,19 @@ import { describe, it } from "node:test";
 import {
   aggregateOwnerStatementRows,
   ownerStatementTotals,
+  ownerStatementRange,
 } from "../../apps/web/src/lib/accounting/owner-statement-policy";
 
 describe("owner statement policy", () => {
+  it("includes all entries on the closing date and handles malformed filters", () => {
+    const start = new Date("2026-01-01T00:00:00.000Z");
+    const now = new Date("2026-12-03T12:00:00.000Z");
+    const range = ownerStatementRange({ from: "2026-11-01", to: "2026-11-30" }, start, now);
+    assert.equal(range.from.toISOString(), "2026-11-01T00:00:00.000Z");
+    assert.equal(range.to.toISOString(), "2026-11-30T23:59:59.999Z");
+    assert.deepEqual(ownerStatementRange({ from: "2026-02-30", to: "invalid" }, start, now), { from: start, to: now });
+  });
+
   it("aggregates income, expenses, and distributions by property", () => {
     const rows = aggregateOwnerStatementRows([
       {

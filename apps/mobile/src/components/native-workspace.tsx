@@ -17,7 +17,7 @@ import { WorkspaceRecordPage } from "./workspace-record-page";
 export type WorkspaceTarget = { recordId?: string; kind: MobileWorkspaceKind; path: string; title: string; emoji: string; description: string };
 
 /** Native record browser. Never renders HTML, remote scripts, or a WebView. */
-function NativeRecordWorkspace({ target, open, onBack, onError, reviewPayments, help = false, onMutationBusy = () => {}, onContextChange }: { target: WorkspaceTarget; open: (target: WorkspaceTarget) => void; onBack: () => void; onError: (error: unknown) => void; reviewPayments?: () => void; help?: boolean; onMutationBusy?: (busy: boolean) => void; onContextChange?: () => Promise<void> }) {
+function NativeRecordWorkspace({ target, active = true, open, onBack, onError, reviewPayments, help = false, onMutationBusy = () => {}, onContextChange }: { target: WorkspaceTarget; active?: boolean; open: (target: WorkspaceTarget) => void; onBack: () => void; onError: (error: unknown) => void; reviewPayments?: () => void; help?: boolean; onMutationBusy?: (busy: boolean) => void; onContextChange?: () => Promise<void> }) {
   const [action, setAction] = useState<{ actionId: string; recordId?: string } | null>(null);
   const [data, setData] = useState<NativeWorkspacePage | null>(null);
   const [query, setQuery] = useState("");
@@ -38,6 +38,8 @@ function NativeRecordWorkspace({ target, open, onBack, onError, reviewPayments, 
   const userDirectory = target.kind === "platform" && target.path === "/platform/users";
   const platformReports = target.kind === "platform" && target.path === "/platform/reports";
   const jobQueue = target.kind === "platform" && ["/platform/jobs", "/platform/jobs/notifications"].includes(target.path);
+  const accountingPeriods = target.kind === "organization" && target.path === "/dashboard/org/accounting/periods";
+  const suspendPeriods = accountingPeriods && !active;
   const organizationId = userDirectory ? organization?.id : undefined;
   const previousQuery = useRef("");
   const grid = useCardGrid();
@@ -75,6 +77,7 @@ function NativeRecordWorkspace({ target, open, onBack, onError, reviewPayments, 
     } finally { if (request === detailRequest.current) setDetailBusy(false); }
   };
   useEffect(() => {
+    if (suspendPeriods) return;
     let active = true;
     const queryKey = JSON.stringify([target.kind, target.path, target.recordId, search, page, help, organizationId]);
     const changedQuery = previousQuery.current !== queryKey;
@@ -92,11 +95,11 @@ function NativeRecordWorkspace({ target, open, onBack, onError, reviewPayments, 
       else setError(cause instanceof Error ? cause.message : "Unable to load records.");
     }).finally(() => { if (active) setBusy(false); });
     return () => { active = false; detailRequest.current++; };
-  }, [target.kind, target.path, target.recordId, search, page, revision, onError, help, organizationId]);
+  }, [target.kind, target.path, target.recordId, search, page, revision, onError, help, organizationId, suspendPeriods]);
   const applySearch = () => { if (!busy) { Keyboard.dismiss(); setPage(1); setSearch(query.trim()); setRevision(value => value + 1); } };
   const actionForm = action ? <NativeActionForm request={{ kind: target.kind, path: target.path, ...action }} onError={onError} onBusyChange={onMutationBusy} close={(completed, contextChanged) => { setAction(null); if (contextChanged && onContextChange) void onContextChange().catch(onError); else if (completed) setRevision(value => value + 1); }} /> : null;
   return <View style={{ gap: 22 }} onLayout={grid.onLayout}>
-    {detail ? <WorkspaceRecordPage record={detail} workspace={userDirectory && organization ? `${organization.name} users` : target.title} emoji={target.emoji} close={() => target.recordId && !rentStatement ? onBack() : closeDetail()} open={link => { closeDetail(); open({ ...link, kind: target.kind }); }} act={(actionId, recordId) => setAction({ actionId, recordId })}>
+    {active && detail ? <WorkspaceRecordPage record={detail} workspace={userDirectory && organization ? `${organization.name} users` : target.title} emoji={target.emoji} close={() => target.recordId && !rentStatement ? onBack() : closeDetail()} open={link => { closeDetail(); open({ ...link, kind: target.kind }); }} act={(actionId, recordId) => setAction({ actionId, recordId })}>
       {detailBusy ? <View style={styles.card}><ActivityIndicator accessibilityLabel="Loading user identity details" /><Text style={styles.subtitle}>Loading identity details…</Text></View> : null}
       {detailError ? <View style={styles.card}><Text accessibilityRole="alert" style={styles.subtitle}>{detailError}</Text>{userDirectory ? <Button label="Retry user details" onPress={() => { if (expanded) void openUser(expanded); }} /> : null}</View> : null}
       {target.kind === "organization" && target.path === "/dashboard/org/inspections" && detail.status === "COMPLETED"
@@ -130,7 +133,7 @@ function NativeRecordWorkspace({ target, open, onBack, onError, reviewPayments, 
         {data.records.length ? platformReports ? <NativeReportCards records={data.records} busy={busy} open={setExpanded} /> : userDirectory ? <View style={gridStyles.grid}>{data.records.map(record => <FeatureCard key={record.id} title={record.title} description={[record.subtitle, ...record.fields.slice(0, 2).map(field => `${field.label}: ${field.value}`), record.status?.replaceAll("_", " ")].filter(Boolean).join(" · ")} badge={record.organizationGroup ? "🏢" : "👤"} style={grid.cell} disabled={busy} onPress={() => {
           if (record.organizationGroup) { setOrganization({ id: record.organizationGroup, name: record.title }); setPage(1); setQuery(""); setSearch(""); }
           else void openUser(record.id);
-        }} />)}</View> : <NativeRecordList key={`${target.path}:${data.page}:${search}`} records={data.records} title={target.title} emoji={target.emoji} cards={jobQueue || (target.path.includes("/crm") || target.path === "/platform/demos" || target.path === "/dashboard/org/collections")} open={setExpanded} /> : null}
+        }} />)}</View> : <NativeRecordList key={`${target.path}:${data.page}:${search}`} records={data.records} title={target.title} emoji={target.emoji} cards={jobQueue || (target.path.includes("/crm") || target.path === "/platform/demos" || target.path === "/dashboard/org/collections")} open={accountingPeriods ? recordId => open({ ...target, recordId }) : setExpanded} /> : null}
         {!data.records.length ? <View style={styles.card}><IconTile name={search ? "search" : "inbox"} /><Text style={styles.cardTitle}>{search ? "No matching records" : data.notice ? "No records available in this view" : "No records yet"}</Text><Text style={styles.subtitle}>{search ? "Try another name or clear your search." : "Refresh to check for updates."}</Text></View> : null}
       </DashboardSection>
       {!platformReports ? <View style={dashboardStyles.row}>

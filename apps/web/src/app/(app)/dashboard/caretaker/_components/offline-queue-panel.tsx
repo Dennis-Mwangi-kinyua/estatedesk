@@ -15,24 +15,20 @@ import {
   type OfflineQueueItem,
 } from "../_lib/offline-queue";
 
-async function prepareItemsForSync(items: OfflineQueueItem[]) {
-  return Promise.all(
-    items.map(async (item) => {
-      if (!item.photoKey) {
-        return item;
-      }
+type SyncSummary = { synced: number; total: number; failed: boolean } | "interrupted";
+type SyncFailure = { label: "offlinePhotoUnavailable" | "offlineDraftSyncFailed" } | { message: string };
 
-      const photoPayload = await offlinePhotoToPayload(item.photoKey);
-      if (!photoPayload) throw new Error("The saved photo is unavailable.");
-      return { ...item, photoPayload };
-    }),
-  );
+async function prepareItemForSync(item: OfflineQueueItem) {
+  if (!item.photoKey) return item;
+  const photoPayload = await offlinePhotoToPayload(item.photoKey);
+  return photoPayload ? { ...item, photoPayload } : null;
 }
 
 export function OfflineQueuePanel({ compact = false }: { compact?: boolean }) {
   const scope = useOfflineQueueScope();
   const [items, setItems] = useState<OfflineQueueItem[]>([]);
-  const [message, setMessage] = useState<string | null>(null);
+  const [summary, setSummary] = useState<SyncSummary | null>(null);
+  const [failures, setFailures] = useState<Record<string, SyncFailure>>({});
   const [online, setOnline] = useState(false);
   const [isPending, startTransition] = useTransition();
   const syncing = useRef(false);
@@ -47,24 +43,37 @@ export function OfflineQueuePanel({ compact = false }: { compact?: boolean }) {
 
       syncing.current = true;
       startTransition(async () => {
-        let synced = 0;
+        const syncedIds: string[] = [];
+        const failed: Record<string, SyncFailure> = {};
         try {
           // Send one item at a time so several photos cannot exceed the action body limit.
           for (const item of queueItems) {
-            const prepared = await prepareItemsForSync([item]).catch(() => []);
-            if (!prepared.length) continue;
-            const result = await syncOfflineQueueAction(prepared);
-            if (!result.syncedIds.includes(item.id)) continue;
+            const prepared = await prepareItemForSync(item).catch(() => null);
+            if (!prepared) {
+              failed[item.id] = { label: "offlinePhotoUnavailable" };
+              continue;
+            }
+            const result = await syncOfflineQueueAction([prepared]);
+            if (!result.syncedIds.includes(item.id)) {
+              const message = result.errors.find(error => error.id === item.id)?.message;
+              failed[item.id] = message ? { message } : { label: "offlineDraftSyncFailed" };
+              continue;
+            }
 
             removeOfflineQueueItem(scope, item.id);
             await clearOfflinePhotoForItem(item.photoKey).catch(() => {});
-            synced++;
+            syncedIds.push(item.id);
           }
 
-          setMessage(`Synced ${synced}. ${queueItems.length - synced} item(s) still need attention.`);
+          setSummary({ synced: syncedIds.length, total: queueItems.length, failed: Object.keys(failed).length > 0 });
         } catch {
-          setMessage("Could not reach EstateDesk. Saved items will be retried when you reconnect.");
+          setSummary("interrupted");
         } finally {
+          setFailures(current => {
+            const next = { ...current, ...failed };
+            for (const id of syncedIds) delete next[id];
+            return next;
+          });
           syncing.current = false;
           refresh();
         }
@@ -102,6 +111,12 @@ export function OfflineQueuePanel({ compact = false }: { compact?: boolean }) {
     runSync(items);
   }
 
+  const message = summary === "interrupted" ? <CaretakerI18nLabel labelKey="offlineSyncInterrupted" />
+    : summary ? <>
+      <CaretakerI18nFormat labelKey="offlineSyncSummary" values={{ synced: summary.synced, total: summary.total }} />
+      {summary.failed ? <> <CaretakerI18nLabel labelKey="offlineSyncNeedsAttention" /></> : null}
+    </> : null;
+
   if (compact) {
     if (items.length === 0) return message ? <span role="status" className="sr-only">{message}</span> : null;
 
@@ -112,7 +127,7 @@ export function OfflineQueuePanel({ compact = false }: { compact?: boolean }) {
         disabled={!online || isPending}
         className="ios-button ed-soft-button relative inline-flex h-11 items-center gap-2 rounded-2xl border px-3 text-xs font-semibold shadow-sm"
         aria-label="Sync offline queue"
-        title={message ?? "Sync offline queue"}
+        title="Sync offline queue"
       >
         <CloudOff className="h-4 w-4" aria-hidden="true" />
         <span aria-hidden="true">{items.length}</span>
@@ -126,7 +141,7 @@ export function OfflineQueuePanel({ compact = false }: { compact?: boolean }) {
         className="rounded-2xl border border-dashed border-border bg-muted/10 p-4 text-sm text-muted-foreground"
         role="status"
       >
-        <CaretakerI18nLabel labelKey="offlineQueueEmpty" />
+        {message ?? <CaretakerI18nLabel labelKey="offlineQueueEmpty" />}
       </div>
     );
   }
@@ -164,15 +179,23 @@ export function OfflineQueuePanel({ compact = false }: { compact?: boolean }) {
       </div>
 
       <ul className="mt-3 space-y-2 text-xs text-muted-foreground" aria-label="Queued offline items">
-        {items.slice(0, 5).map((item) => (
-          <li key={item.id} className="rounded-xl border border-border bg-background px-3 py-2">
+        {[...items].sort((a, b) => Number(Boolean(failures[b.id])) - Number(Boolean(failures[a.id])))
+          .filter((item, index) => index < 5 || failures[item.id]).map((item) => {
+          const failure = failures[item.id];
+          return <li key={item.id} className="rounded-xl border border-border bg-background px-3 py-2">
             {item.kind === "meter_reading"
               ? `Meter reading · ${item.period}${item.photoKey ? " · photo" : ""}`
               : item.kind === "inspection"
                 ? `Inspection · ${(item.notes || "log").slice(0, 40)}${item.photoKey ? " · photo" : ""}`
                 : `Issue · ${item.title}${item.photoKey ? " · photo" : ""}`}
-          </li>
-        ))}
+            {failure ? <div className="mt-1 flex flex-wrap items-center gap-x-3">
+              <span className="text-foreground">{"message" in failure ? failure.message : <CaretakerI18nLabel labelKey={failure.label} />}</span>
+              <button type="button" disabled={!online || isPending}
+                className="min-h-11 font-semibold underline underline-offset-2 disabled:opacity-60"
+                onClick={() => runSync([item])}><CaretakerI18nLabel labelKey="retryOfflineDraft" /></button>
+            </div> : null}
+          </li>;
+        })}
       </ul>
 
       {message ? (
@@ -183,10 +206,12 @@ export function OfflineQueuePanel({ compact = false }: { compact?: boolean }) {
 
       <button data-workspace-action="true"
         type="button"
+        disabled={isPending}
         onClick={() => {
           clearOfflineQueue(scope);
+          setFailures({});
           refresh();
-          setMessage(null);
+          setSummary(null);
         }}
         className="mt-3 text-xs font-semibold text-muted-foreground underline-offset-2 hover:underline"
       >

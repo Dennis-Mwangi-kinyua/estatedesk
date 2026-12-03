@@ -23,6 +23,31 @@ test("native bank recording finds scoped leases and reconciles the imported amou
       orgId: f.org.id, transactionRef: "NATIVE-BANK-001", amount: 1000, statementDate: new Date(),
       payerName: f.tenant.fullName, sourceLine: 2, reason: "Unmatched", ownerUserId: f.actor.id,
     } });
+    const paymentData = {
+      orgId: f.org.id, method: "BANK" as const, amount: row.amount,
+      targetType: "OTHER" as const, gatewayStatus: "SUCCESS" as const, verificationStatus: "VERIFIED" as const,
+    };
+    const referenceMatch = await f.prisma.payment.create({ data: {
+      ...paymentData, reference: row.transactionRef, paidAt: new Date("2024-01-01T12:00:00Z"),
+    } });
+    const payerAndDateMatch = await f.prisma.payment.create({ data: {
+      ...paymentData, reference: "OTHER-REF", paidAt: row.statementDate, payerName: row.payerName,
+    } });
+    const linkedPayment = await f.prisma.payment.create({ data: {
+      ...paymentData, reference: "ALREADY-LINKED", paidAt: row.statementDate,
+    } });
+    await f.prisma.bankPaymentException.create({ data: {
+      orgId: f.org.id, transactionRef: "ALREADY-LINKED", amount: row.amount, statementDate: row.statementDate,
+      payerName: row.payerName, sourceLine: 3, reason: "Unmatched", ownerUserId: f.actor.id,
+      paymentId: linkedPayment.id, resolvedAt: new Date(),
+    } });
+    const match = await nativeBankExceptionDefinition(session, BANK_EXCEPTIONS_PATH, "bank-exception.match", row.id);
+    const options = match?.groups[0].fields[0].options;
+    assert.deepEqual(options?.map(option => option.value), [referenceMatch.id, payerAndDateMatch.id]);
+    assert.match(options![0].label, /Reference matches/);
+    assert.match(options![1].label, /Payer name matches, Same payment date/);
+    await f.prisma.payment.delete({ where: { id: referenceMatch.id } });
+
     const allocate = "bank-exception.allocate";
     const definition = (actor: AppSession, search?: string) =>
       nativeBankExceptionDefinition(actor, BANK_EXCEPTIONS_PATH, allocate, row.id, search);

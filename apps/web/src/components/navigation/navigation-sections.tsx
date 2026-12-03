@@ -1,5 +1,3 @@
-"use client";
-
 import { Fragment, useState, type ReactNode } from "react";
 import { groupNavigation, type NavigationItem, type NavigationSection } from "@/lib/navigation/workspace-navigation";
 

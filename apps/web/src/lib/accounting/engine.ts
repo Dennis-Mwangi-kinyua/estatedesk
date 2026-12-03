@@ -229,7 +229,7 @@ export async function postJournalEntry(input: {
 }
 
 export async function postDraftJournalEntry(
-  db: AccountingDb,
+  db: Prisma.TransactionClient,
   journalId: string,
   orgId: string,
   userId?: string | null,
@@ -243,14 +243,11 @@ export async function postDraftJournalEntry(
     throw new Error("Draft journal entry was not found.");
   }
 
-  const period = await db.accountingPeriod.findFirst({
-    where: {
-      orgId,
-      startsAt: { lte: draft.entryDate },
-      endsAt: { gte: draft.entryDate },
-    },
-    orderBy: { startsAt: "desc" },
-  });
+  const [period] = await db.$queryRaw<Array<{ id: string; status: string }>>`
+    SELECT id, status FROM "AccountingPeriod"
+    WHERE "orgId" = ${orgId} AND "startsAt" <= ${draft.entryDate} AND "endsAt" >= ${draft.entryDate}
+    ORDER BY "startsAt" DESC LIMIT 1 FOR UPDATE
+  `;
 
   if (!period) {
     throw new Error("No accounting period covers this entry date.");
@@ -263,7 +260,7 @@ export async function postDraftJournalEntry(
   }
 
   return db.accountingJournalEntry.update({
-    where: { id: draft.id },
+    where: { id: draft.id, orgId, status: "DRAFT" },
     data: {
       status: "POSTED",
       periodId: period.id,
@@ -314,7 +311,7 @@ export async function reverseJournalEntry(input: {
 }
 
 export async function reverseManualJournalEntry(input: {
-  db: AccountingDb;
+  db: Prisma.TransactionClient;
   orgId: string;
   journalId: string;
   reason: string;
@@ -334,6 +331,12 @@ export async function reverseManualJournalEntry(input: {
     throw new Error("Only posted manual journals can be reversed.");
   }
 
+  const claimed = await input.db.accountingJournalEntry.updateMany({
+    where: { id: original.id, orgId: input.orgId, status: "POSTED" },
+    data: { status: "REVERSED" },
+  });
+  if (!claimed.count) throw new Error("This journal has already been reversed.");
+
   const reversal = await postJournalEntry({
     db: input.db,
     orgId: input.orgId,
@@ -341,7 +344,7 @@ export async function reverseManualJournalEntry(input: {
     description: `Reversal: ${original.description}`,
     memo: input.reason,
     sourceType: "ADJUSTMENT",
-    sourceId: `${original.id}:reversal:${Date.now()}`,
+    sourceId: `${original.id}:reversal`,
     userId: input.userId,
     lines: original.lines.map((line) => ({
       accountId: line.accountId,
@@ -356,14 +359,9 @@ export async function reverseManualJournalEntry(input: {
     })),
   });
 
-  await input.db.accountingJournalEntry.update({
-    where: { id: original.id },
-    data: { status: "REVERSED" },
-  });
-  await input.db.accountingJournalEntry.update({
+  return input.db.accountingJournalEntry.update({
     where: { id: reversal.id },
     data: { reversalOfId: original.id },
+    include: { lines: true },
   });
-
-  return reversal;
 }

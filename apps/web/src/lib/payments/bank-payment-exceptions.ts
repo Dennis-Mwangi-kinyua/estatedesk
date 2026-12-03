@@ -2,6 +2,7 @@ import "server-only";
 import type { AppSession } from "@/lib/auth/session";
 import { prisma } from "@/lib/prisma";
 import { memberHasOrgPermission } from "@/lib/permissions/role-matrix";
+import { eligibleBankPayment } from "@/lib/payments/bank-payment-suggestions";
 import { normalizeTransactionReference } from "@/lib/payments/transaction-reference";
 import { getCurrentPeriod } from "@/lib/ledger-utils";
 import { verifyPayment } from "@/lib/payments/verify-payment";
@@ -35,8 +36,7 @@ export async function resolveBankPaymentException(session: AppSession, form: For
       if (form.get("confirm") !== "on") throw new Error("Confirm that you reviewed the bank row and proposed match.");
       let paymentId: string;
       if (operation === "match") {
-        const payment = await tx.payment.findFirst({ where: { id: String(form.get("paymentId") ?? ""), orgId, method: "BANK",
-          amount: row.amount, verificationStatus: { in: ["VERIFIED", "NOT_REQUIRED"] }, gatewayStatus: "SUCCESS", reversedAt: null }, select: { id: true } });
+        const payment = await tx.payment.findFirst({ where: { ...eligibleBankPayment(orgId, row.amount), id: String(form.get("paymentId") ?? "") }, select: { id: true } });
         if (!payment) throw new Error("Choose a successful bank payment with the exact statement amount.");
         paymentId = payment.id;
       } else if (operation === "allocate") {

@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import { CrmForm, DateField } from "@/features/crm/form";
 import { updateTodayCrmTask } from "@/features/crm/actions";
 import Link from "next/link";
@@ -6,7 +7,7 @@ import { getTodaySummary } from "@/features/today/service";
 import { NotificationReadButton } from "@/components/notifications/notification-read-button";
 
 export const dynamic = "force-dynamic";
-export const metadata = { title: "Today" };
+export const metadata: Metadata = { title: "Today" };
 export default async function TodayPage({ searchParams }: { searchParams: Promise<{ view?: string }> }) {
   const session = await requireAuthenticated();
   if (session.activeOrgId) await requireOrgMembership();

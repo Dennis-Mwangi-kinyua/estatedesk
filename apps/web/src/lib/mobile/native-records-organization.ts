@@ -29,6 +29,8 @@ import { memberHasOrgPermission } from "@/lib/permissions/role-matrix";
 
 import { nativePaymentActions } from "./native-payment-actions";
 import { card } from "./native-records-display";
+import { countOpenPeriodBills, getPeriodCloseReadiness } from "@/lib/accounting/periods";
+import { canManageAccounting, nativeJournalRecordActions } from "./native-accounting-actions";
 export async function nativeOrganizationRecords(session: AppSession, kind: MobileWorkspaceKind, path: string, q: string, page: number, recordId?: string): Promise<{ records: NativeWorkspaceRecord[]; notice?: string; searchable?: boolean; hasMore?: boolean } | undefined> {
   const orgId = session.activeOrgId!;
   const unit = nativeUnitScope(orgId, session.membershipScope);
@@ -123,16 +125,73 @@ if (kind === "organization") {
       case "accounting/journals": {
         if (!wide) return restricted;
         const rows = await prisma.accountingJournalEntry.findMany({
-          where: { orgId, ...(q ? { OR: [{ entryNumber: contains }, { description: contains }] } : {}) },
+          where: { orgId, ...target, ...(q ? { OR: [{ entryNumber: contains }, { description: contains }] } : {}) },
           ...limit,
           orderBy: [{ entryDate: "desc" }, { id: "desc" }],
           select: { id: true, entryNumber: true, entryDate: true, description: true, memo: true, status: true, sourceType: true, lines: { select: { debit: true, credit: true } } },
         });
-        return { records: rows.map(row => card(row.id, `${row.entryNumber} · ${row.description}`, row.status, {
+        return { records: rows.map(row => ({ ...card(row.id, `${row.entryNumber} · ${row.description}`, row.status, {
           Date: row.entryDate, Source: row.sourceType,
           Debits: row.lines.reduce((sum, line) => sum + Number(line.debit), 0),
           Credits: row.lines.reduce((sum, line) => sum + Number(line.credit), 0), Lines: row.lines.length, Memo: row.memo,
+        }), actions: nativeJournalRecordActions(session, row) })) };
+      }
+      case "accounting/vendor-bills": {
+        if (!wide) return restricted;
+        const rows = await prisma.accountingVendorBill.findMany({
+          where: { orgId, ...target, ...(q ? { OR: [{ billNumber: contains }, { vendor: { name: contains } }] } : {}) },
+          ...limit,
+          orderBy: [{ dueDate: "desc" }, { id: "desc" }],
+          select: { id: true, billNumber: true, billDate: true, dueDate: true, status: true, total: true, amountPaid: true, currencyCode: true, vendor: { select: { name: true } } },
+        });
+        return { records: rows.map(row => ({
+          ...card(row.id, `${row.vendor.name} · ${row.billNumber}`, row.status, {
+            "Bill date": row.billDate, "Due date": row.dueDate, Total: `${row.currencyCode} ${row.total.toFixed(2)}`,
+            Paid: `${row.currencyCode} ${row.amountPaid.toFixed(2)}`, Outstanding: `${row.currencyCode} ${row.total.minus(row.amountPaid).toFixed(2)}`,
+          }),
+          actions: canManageAccounting(session) && ["APPROVED", "PARTIAL"].includes(row.status)
+            ? [{ id: "accounting.bill.pay", title: "Record bill payment" }] : [],
         })) };
+      }
+      case "accounting/periods": {
+        if (!wide) return restricted;
+        const rows = await prisma.accountingPeriod.findMany({
+          where: { orgId, ...target, ...(q ? { name: contains } : {}) },
+          ...limit,
+          orderBy: [{ startsAt: "desc" }, { id: "desc" }],
+          select: { id: true, name: true, startsAt: true, endsAt: true, status: true, closedAt: true, closeNotes: true },
+        });
+        const [readiness, openBills] = await Promise.all([
+          getPeriodCloseReadiness(prisma, orgId, recordId ? rows : rows.filter(row => row.status !== "CLOSED")),
+          recordId && rows[0] ? countOpenPeriodBills(prisma, orgId, rows[0]) : null,
+        ]);
+        return { records: rows.map(row => {
+          const checklist = readiness.get(row.id);
+          const summary = !checklist || row.status === "CLOSED" ? "" : checklist.canClose
+            ? "Ready to close" : `Blocked · ${checklist.blockers.join(" · ")}`;
+          return {
+            ...card(row.id, row.name, row.status, {
+              Start: row.startsAt, End: row.endsAt, Closed: row.closedAt, Notes: row.closeNotes,
+              ...(recordId && checklist ? {
+                "Draft journals": checklist.draftJournals, "Unposted payments": checklist.unpostedPayments,
+                "Open vendor bills": openBills, "Close blockers": checklist.blockers.join(" · ") || "None",
+              } : {}),
+            }, summary),
+            links: recordId && checklist && row.status !== "CLOSED" ? [
+              ...checklist.draftRecords.map(entry => ({
+                recordId: entry.id, path: "/dashboard/org/accounting/journals", emoji: "📒",
+                title: `Draft journal ${entry.entryNumber}`, description: "Review and post the draft journal.",
+              })),
+              ...checklist.paymentRecords.map((payment, index) => ({
+                recordId: payment.id, path: "/dashboard/org/payments", emoji: "💳",
+                title: payment.reference ? `Payment ${payment.reference}` : `Unposted payment ${index + 1}`,
+                description: "Review the verified payment awaiting ledger posting.",
+              })),
+            ] : [],
+            actions: recordId && canManageAccounting(session) && checklist?.canClose
+              ? [{ id: "accounting.period.close", title: "Close period", destructive: true }] : [],
+          };
+        }) };
       }
       case "finance-requests": case "accounting/requests": {
         if (!wide) return restricted;

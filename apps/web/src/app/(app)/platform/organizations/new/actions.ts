@@ -185,9 +185,9 @@ export async function createOrganizationAction(
       if (existingUser.username === data.adminUsername) {
         return {
           success: false,
-          error: "A user with this master username already exists.",
+          error: "This login email is already in use as a username.",
           fieldErrors: {
-            adminUsername: ["Choose a different master username."],
+            adminEmail: ["Use a different email address."],
           },
         };
       }
@@ -375,6 +375,13 @@ export async function checkOrganizationAvailability(values: Record<string, strin
   ]);
   const errors: Record<string, string[]> = {};
   for (const org of orgs) { if (org.slug === slug) errors.organizationSlug = ["This workspace address is already in use."]; if (org.name === values.organizationName) errors.organizationName = ["This workspace name is already in use."]; }
-  for (const user of users) { if (user.username === values.adminUsername) errors.adminUsername = ["Username already in use."]; if (user.email === values.adminEmail?.toLowerCase()) errors.adminEmail = ["Email already in use."]; if (values.adminPhone && user.phone === normalizePhone(values.adminPhone)) errors.adminPhone = ["Phone already in use."]; }
+  for (const user of users) {
+    if (user.username === values.adminUsername || user.email === values.adminEmail) {
+      errors.adminEmail = ["Use a different email address."];
+    }
+    if (values.adminPhone && user.phone === normalizePhone(values.adminPhone)) {
+      errors.adminPhone = ["Phone already in use."];
+    }
+  }
   return errors;
 }

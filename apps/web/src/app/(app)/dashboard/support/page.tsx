@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { requireUserSession } from "@/lib/auth/session";
 import { customerSupport } from "@/features/customer-support";
@@ -5,7 +6,7 @@ import { isSupportAgent } from "@/features/customer-support/policy";
 import { privatePageMetadata } from "@/lib/seo";
 import { SupportForm } from "./forms";
 export const dynamic = "force-dynamic";
-export const metadata = { ...privatePageMetadata, title: "Customer support" };
+export const metadata: Metadata = { ...privatePageMetadata, title: "Customer support" };
 export default async function CustomerSupport({ searchParams }: { searchParams: Promise<{ page?: string }> }) {
   const session = await requireUserSession();
   const page = Math.min(10000, Math.max(1, Math.floor(Number((await searchParams).page) || 1)));

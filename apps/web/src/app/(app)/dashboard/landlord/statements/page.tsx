@@ -1,3 +1,4 @@
+import { ownerStatementRange, previousCalendarMonthRange } from "@/lib/accounting/owner-statement-policy";
 import Link from "@/components/navigation/workspace-link";
 import { redirect } from "next/navigation";
 import { requireUserSession } from "@/lib/auth/session";
@@ -11,7 +12,6 @@ function formatMoney(amount: number, currencyCode: string) {
   return new Intl.NumberFormat("en-KE", {
     style: "currency",
     currency: currencyCode,
-    maximumFractionDigits: 0,
   }).format(amount);
 }
 
@@ -20,6 +20,7 @@ function formatDate(value: Date) {
     day: "2-digit",
     month: "short",
     year: "numeric",
+    timeZone: "UTC",
   }).format(value);
 }
 
@@ -36,10 +37,14 @@ export default async function LandlordStatementsPage({
   const orgId = session.activeOrgId;
   const params = (await searchParams) ?? {};
   const now = new Date();
-  const from = params.from
-    ? new Date(params.from)
-    : new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1));
-  const to = params.to ? new Date(params.to) : now;
+  const { from, to } = ownerStatementRange(
+    params, new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1)), now,
+  );
+  const previousMonth = previousCalendarMonthRange(now);
+  const previousMonthQuery = new URLSearchParams({
+    from: previousMonth.startsAt.toISOString().slice(0, 10),
+    to: previousMonth.endsAt.toISOString().slice(0, 10),
+  });
 
   const [org, profile] = await Promise.all([
     prisma.organization.findUnique({
@@ -156,6 +161,11 @@ export default async function LandlordStatementsPage({
           Apply period
         </button>
       </form>
+
+      <Link href={`/dashboard/landlord/statements?${previousMonthQuery}`}
+        className="inline-flex min-h-11 items-center text-sm font-semibold underline underline-offset-4">
+        View last month’s statement
+      </Link>
 
       {loadError ? (
         <div className="rounded-2xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-950">

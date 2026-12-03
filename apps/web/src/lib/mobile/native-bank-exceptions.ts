@@ -4,6 +4,7 @@ import type { NativeActionDefinition } from "@estatedesk/contracts/mobile";
 import type { AppSession } from "@/lib/auth/session";
 import { memberHasOrgPermission } from "@/lib/permissions/role-matrix";
 import { prisma } from "@/lib/prisma";
+import { suggestBankPayments } from "@/lib/payments/bank-payment-suggestions";
 import { card } from "./native-records-display";
 
 export const BANK_EXCEPTIONS_PATH = "/dashboard/org/payments/exceptions";
@@ -50,7 +51,7 @@ export async function nativeBankExceptionDefinition(session: AppSession, path: s
   if (path !== BANK_EXCEPTIONS_PATH || !recordId || !canReviewBankExceptions(session) ||
       !operation) return null;
   const orgId = session.activeOrgId!;
-  const row = await prisma.bankPaymentException.findFirst({ where: { id: recordId, orgId, resolvedAt: null }, select: { amount: true, transactionRef: true, statementDate: true, org: { select: { currencyCode: true } } } });
+  const row = await prisma.bankPaymentException.findFirst({ where: { id: recordId, orgId, resolvedAt: null }, select: { amount: true, transactionRef: true, statementDate: true, payerName: true, org: { select: { currencyCode: true } } } });
   if (!row) return null;
   if (operation === "allocate") {
     if (!canRecordBankException(session) || row.statementDate > new Date()) return null;
@@ -79,11 +80,7 @@ export async function nativeBankExceptionDefinition(session: AppSession, path: s
     where: { orgId, scopeType: "ORG", role: { in: ["ADMIN", "MANAGER", "ACCOUNTANT", "OFFICE"] },
       deactivatedAt: null, employmentEndedAt: null, user: { status: "ACTIVE", deletedAt: null } },
     distinct: ["userId"], select: { userId: true, user: { select: { fullName: true } } },
-  })).map(member => ({ value: member.userId, label: member.user.fullName })) : (await prisma.payment.findMany({
-    where: { orgId, method: "BANK", amount: row.amount, verificationStatus: { in: ["VERIFIED", "NOT_REQUIRED"] }, gatewayStatus: "SUCCESS", reversedAt: null },
-    take: 25, orderBy: [{ paidAt: "desc" }, { id: "asc" }],
-    select: { id: true, reference: true, externalReference: true, payerTenant: { select: { fullName: true } } },
-  })).map(payment => ({ value: payment.id, label: `${payment.externalReference ?? payment.reference ?? payment.id} · ${payment.payerTenant?.fullName ?? "Unidentified payer"}` }));
+  })).map(member => ({ value: member.userId, label: member.user.fullName })) : await suggestBankPayments(orgId, row, 25);
   const title = assign ? "Assign owner" : "Match existing bank payment";
   return { id: actionId, title, description: `${row.transactionRef} · ${row.amount}${!options.length ? "\nNo eligible options. Review this row on the web." : ""}`,
     submitLabel: title, confirmation: `${title}?`, groups: [{ id: "review", title, fields: [

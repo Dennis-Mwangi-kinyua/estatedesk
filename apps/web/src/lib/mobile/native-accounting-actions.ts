@@ -2,14 +2,25 @@ import "server-only";
 import type { AppSession } from "@/lib/auth/session";
 import type { NativeActionDefinition, NativeActionLink } from "@estatedesk/contracts/mobile";
 import { prisma } from "@/lib/prisma";
-import { createMultiLineJournalAction } from "@/app/(app)/dashboard/org/accounting/journal-actions";
+import { createMultiLineJournalAction, postDraftJournalAction, reverseJournalAction } from "@/app/(app)/dashboard/org/accounting/journal-actions";
 import { createAccountingAccountAction, updateAccountingAccountAction } from "@/app/(app)/dashboard/org/accounting/coa-actions";
-import { createVendorAction, recordExpenseAction, recordVendorBillAction } from "@/app/(app)/dashboard/org/accounting/actions";
+import { createVendorAction, payVendorBillAction, recordExpenseAction, recordVendorBillAction } from "@/app/(app)/dashboard/org/accounting/actions";
+import { getPeriodCloseChecklist } from "@/lib/accounting/periods";
+import { nairobiDate } from "@/lib/move-outs/validation";
 import { nativeOrgWideAccess } from "./native-workspace-policy";
 
 const allowedRoles = ["ADMIN", "MANAGER", "ACCOUNTANT"] as const;
-function canManageAccounting(session: AppSession) {
+export function canManageAccounting(session: AppSession) {
   return !!session.activeOrgId && nativeOrgWideAccess(session.membershipScope) && allowedRoles.includes(session.activeOrgRole as typeof allowedRoles[number]);
+}
+
+export function nativeJournalRecordActions(session: AppSession, journal: { status: string; sourceType: string }): NativeActionLink[] {
+  if (!canManageAccounting(session)) return [];
+  if (journal.status === "DRAFT") return [{ id: "accounting.journal.post", title: "Post draft journal" }];
+  if (journal.status === "POSTED" && ["MANUAL", "ADJUSTMENT"].includes(journal.sourceType)) {
+    return [{ id: "accounting.journal.reverse", title: "Reverse journal", destructive: true }];
+  }
+  return [];
 }
 
 export function nativeAccountingPageActions(session: AppSession, kind: "organization" | "platform", path: string): NativeActionLink[] {
@@ -26,6 +37,63 @@ export function nativeAccountingPageActions(session: AppSession, kind: "organiza
 
 export async function nativeAccountingActionDefinition(session: AppSession, kind: "organization" | "platform", path: string, actionId: string, recordId?: string): Promise<NativeActionDefinition | null> {
   if (kind !== "organization" || !canManageAccounting(session)) return null;
+  const orgId = session.activeOrgId!;
+  if (path === "/dashboard/org/accounting/vendor-bills" && actionId === "accounting.bill.pay" && recordId) {
+    const bill = await prisma.accountingVendorBill.findFirst({
+      where: { id: recordId, orgId, status: { in: ["APPROVED", "PARTIAL"] } },
+      select: { billNumber: true, total: true, amountPaid: true, currencyCode: true, updatedAt: true, vendor: { select: { name: true } } },
+    });
+    if (!bill) return null;
+    const balance = bill.total.minus(bill.amountPaid);
+    if (balance.lte(0)) return null;
+    return {
+      id: actionId, title: "Record vendor payment",
+      description: `${bill.vendor.name} · ${bill.billNumber} · Outstanding ${bill.currencyCode} ${balance.toFixed(2)}`,
+      vendorPayment: { currencyCode: bill.currencyCode, outstanding: balance.toFixed(2) },
+      submitLabel: "Record payment", confirmation: "Record this vendor payment and post it to the ledger?",
+      groups: [{ id: "payment", title: "Payment details", fields: [
+        { name: "reviewedVersion", label: "Bill version", type: "hidden", defaultValue: bill.updatedAt.toISOString() },
+        { name: "amount", label: "Amount paid", type: "decimal", required: true, maxLength: 15, defaultValue: balance.toFixed(2) },
+        { name: "paymentDate", label: "Payment date", type: "date", required: true, defaultValue: nairobiDate() },
+        { name: "paymentMethod", label: "Paid from", type: "select", required: true, defaultValue: "BANK", options: [
+          { value: "BANK", label: "Bank" }, { value: "MPESA", label: "M-Pesa" }, { value: "CASH", label: "Cash" },
+        ] },
+      ] }],
+    };
+  }
+  if (path === "/dashboard/org/accounting/journals" && ["accounting.journal.post", "accounting.journal.reverse"].includes(actionId) && recordId) {
+    const journal = await prisma.accountingJournalEntry.findFirst({
+      where: { id: recordId, orgId }, select: { entryNumber: true, description: true, status: true, sourceType: true },
+    });
+    if (!journal || !nativeJournalRecordActions(session, journal).some(action => action.id === actionId)) return null;
+    const reverse = actionId === "accounting.journal.reverse";
+    return {
+      id: actionId, title: reverse ? "Reverse journal" : "Post draft journal", destructive: reverse,
+      description: `${journal.entryNumber} · ${journal.description}`,
+      submitLabel: reverse ? "Reverse journal" : "Post journal",
+      confirmation: reverse ? "Post the reversing entries and mark the original journal as reversed?" : "Post this draft to the ledger?",
+      groups: reverse ? [{ id: "reversal", title: "Reversal details", fields: [
+        { name: "reason", label: "Reversal reason", type: "multiline", required: true, maxLength: 500 },
+      ] }] : [],
+    };
+  }
+  if (path === "/dashboard/org/accounting/periods" && actionId === "accounting.period.close" && recordId) {
+    const period = await prisma.accountingPeriod.findFirst({
+      where: { id: recordId, orgId }, select: { name: true, updatedAt: true },
+    });
+    if (!period) return null;
+    const checklist = await getPeriodCloseChecklist(prisma, orgId, recordId);
+    if (!checklist.canClose) return null;
+    return {
+      id: actionId, title: `Close ${period.name}`, destructive: true,
+      description: `No draft journals or unposted verified payments. Open vendor bills: ${checklist.openBills}.`,
+      submitLabel: "Close period", confirmation: "Close this accounting period and prevent further posting to it?",
+      groups: [{ id: "close", title: "Close details", fields: [
+        { name: "reviewedVersion", label: "Period version", type: "hidden", defaultValue: period.updatedAt.toISOString() },
+        { name: "closeNotes", label: "Closing notes (optional)", type: "multiline", maxLength: 1000 },
+      ] }],
+    };
+  }
   if (path === "/dashboard/org/accounting" && actionId === "accounting.vendor.create") return {
     id: actionId, title: "Add accounting vendor", description: "Save a vendor for this organization's payables and expense records.", submitLabel: "Add vendor", confirmation: "Add this vendor to the organization accounting records?",
     groups: [{ id: "vendor", title: "Vendor details", fields: [
@@ -109,6 +177,17 @@ export async function nativeAccountingActionDefinition(session: AppSession, kind
 
 export async function executeNativeAccountingAction(kind: "organization" | "platform", path: string, actionId: string, recordId: string | undefined, form: FormData) {
   if (kind !== "organization") return null;
+  if (path === "/dashboard/org/accounting/vendor-bills" && actionId === "accounting.bill.pay" && recordId) {
+    if (!form.get("reviewedVersion")) return { error: "Reopen the bill and review its current balance." };
+    form.set("billId", recordId);
+    await payVendorBillAction(form);
+    return { ok: true as const, message: "Vendor payment recorded." };
+  }
+  if (path === "/dashboard/org/accounting/journals" && recordId && ["accounting.journal.post", "accounting.journal.reverse"].includes(actionId)) {
+    form.set("journalId", recordId);
+    if (actionId === "accounting.journal.post") await postDraftJournalAction(form);
+    else await reverseJournalAction(form);
+  }
   if (path === "/dashboard/org/accounting" && actionId === "accounting.vendor.create") {
     await createVendorAction(form);
     return { ok: true as const, message: "Vendor added." };

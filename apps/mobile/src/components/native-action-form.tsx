@@ -205,8 +205,22 @@ export function NativeActionForm({ request, close, onError, onBusyChange }: { re
     if (groupId) setRows(current => ({ ...current, [groupId]: current[groupId].map(row => row.key === key ? { ...row, values: change(row.values, definition!.groups.find(group => group.id === groupId)!.fields) } : row) }));
     else setValues(current => change(current, definition!.groups.flatMap(group => group.fields)));
   }
+  const vendorPayment = definition?.vendorPayment;
+  const paymentAmount = values.amount?.trim() ?? "";
+  const paymentCents = /^\d{1,12}(?:\.\d{1,2})?$/.test(paymentAmount)
+    ? Math.round(Number(paymentAmount) * 100)
+    : 0;
+  const balanceCents = vendorPayment ? Math.round(Number(vendorPayment.outstanding) * 100) : 0;
+  const paymentError = !vendorPayment ? null : paymentCents <= 0
+    ? "Enter a positive payment amount with up to two decimal places."
+    : paymentCents > balanceCents ? "Payment amount exceeds the outstanding balance." : null;
+  const paymentBalance = vendorPayment && !paymentError
+    ? `${vendorPayment.currencyCode} ${((balanceCents - paymentCents) / 100).toFixed(2)}`
+    : null;
+
   function groupError(index: number): string | null {
     const group = definition!.groups[index];
+    if (group.fields.some(field => field.name === "amount") && paymentError) return paymentError;
     const sets = group.repeat ? (rows[group.id] ?? []).map(row => row.values) : [values];
     for (const set of sets) for (const field of group.fields) if (visible(field, set) && field.required && !set[field.name]?.trim()) return `Enter ${field.label.toLowerCase()}.`;
     for (const set of sets) for (const field of group.fields) if (field.required && ["multiselect","properties"].includes(field.type) && visible(field,set) && !JSON.parse(set[field.name] || "[]").length) return `Choose ${field.label.toLowerCase()}.`;
@@ -291,7 +305,13 @@ export function NativeActionForm({ request, close, onError, onBusyChange }: { re
         {group ? <View style={{ gap: 16 }}><Text accessibilityRole="header" style={styles.cardTitle}>{group.title}</Text>{group.description ? <Text style={styles.subtitle}>{group.description}</Text> : null}
           {group.repeat ? <>{(rows[group.id] ?? []).map((row, index) => <View key={row.key} style={styles.card}><Text style={styles.cardTitle}>{group.title} · {index + 1}</Text>{fields(group.fields, row.values, group.id, row.key)}<Button label="Remove row" icon="trash-2" secondary disabled={busy || !!savedDraft} onPress={() => { setDirty(true); setRows(current => ({ ...current, [group.id]: current[group.id].filter(item => item.key !== row.key) })); }} /></View>)}<Button label="Add unit mix row" icon="plus" secondary disabled={busy || !!savedDraft} onPress={() => { const key = ++rowId.current; setDirty(true); setRows(current => ({ ...current, [group.id]: [...current[group.id], { key, values: defaults(group.fields) }] })); }} /></> : organizationAccess ? <View style={s.accessFieldGrid}>{fields(group.fields, values)}</View> : <View style={styles.card}>{fields(group.fields, values)}</View>}
         </View> : <>{definition.groups.map((item, index) => <View key={item.id} style={styles.card}><Text style={styles.cardTitle}>{item.title}</Text>{(item.repeat ? (rows[item.id] ?? []).map(row => row.values) : [values]).map((set, rowIndex) => <View key={rowIndex} style={{ gap: 10 }}>{item.fields.filter(field => field.type !== "hidden" && visible(field, set)).map(field => <View key={field.name} style={{ gap: 3 }}><Text style={styles.label}>{field.label}</Text><Text style={styles.subtitle}>{nativeFieldReview(field,set[field.name]??"")}</Text></View>)}</View>)}<Button label="Edit section" icon="edit-3" secondary disabled={busy} onPress={() => go(index)} /></View>)}</>}
-        <View style={{ flexDirection: "row", gap: 12, flexWrap: "wrap" }}>{step > 0 ? <Button label="Previous" icon="arrow-left" secondary disabled={busy} onPress={() => go(step - 1)} /> : null}{group ? <Button label="Continue" icon="arrow-right" disabled={busy || !!savedDraft} onPress={() => { const message = groupError(step); if (message) setError(message); else go(step + 1); }} /> : <Button label={busy ? "Submitting…" : definition.submitLabel} icon={definition.destructive ? "trash-2" : "check-circle"} disabled={busy || !!savedDraft || uncertain} onPress={() => Alert.alert(definition.title, definition.confirmation, [{ text: "Cancel", style: "cancel" }, { text: definition.submitLabel, style: definition.destructive ? "destructive" : "default", onPress: () => void submit() }])} />}</View>
+        {vendorPayment ? <View style={styles.card}>
+          <Text style={styles.label}>Balance after payment</Text>
+          <Text accessibilityLiveRegion="polite" style={paymentError && paymentAmount ? styles.error : styles.cardTitle}>
+            {paymentBalance ?? (paymentAmount ? paymentError : "Enter a payment amount")}
+          </Text>
+        </View> : null}
+        <View style={{ flexDirection: "row", gap: 12, flexWrap: "wrap" }}>{step > 0 ? <Button label="Previous" icon="arrow-left" secondary disabled={busy} onPress={() => go(step - 1)} /> : null}{group ? <Button label="Continue" icon="arrow-right" disabled={busy || !!savedDraft || !!paymentError} onPress={() => { const message = groupError(step); if (message) setError(message); else go(step + 1); }} /> : <Button label={busy ? "Submitting…" : definition.submitLabel} icon={definition.destructive ? "trash-2" : "check-circle"} disabled={busy || !!savedDraft || uncertain} onPress={() => Alert.alert(definition.title, definition.confirmation, [{ text: "Cancel", style: "cancel" }, { text: definition.submitLabel, style: definition.destructive ? "destructive" : "default", onPress: () => void submit() }])} />}</View>
       </> : null}
     </ScrollView>
   </KeyboardAvoidingView></SafeAreaView></Modal>;

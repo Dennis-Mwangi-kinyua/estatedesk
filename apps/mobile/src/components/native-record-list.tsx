@@ -24,7 +24,7 @@ export function NativeRecordList({ records, emoji, open, title, cards = false }:
         </Pressable>)}
       </ScrollView>
     </View> : null}
-    <View style={cards ? cardGridStyles.grid : s.list}>{visible.map((record, index) => <Pressable key={record.id} accessibilityRole="button" accessibilityLabel={record.title} accessibilityHint={`Open full details in ${title}`} onPress={() => open(record.id)} style={({ pressed }) => [s.record, cards ? [s.card, grid.cell] : index > 0 && s.border, pressed && s.pressed]}>
+    <View style={cards ? cardGridStyles.grid : s.list}>{visible.map((record, index) => <Pressable key={record.id} accessibilityRole="button" accessibilityLabel={[record.title, record.subtitle].filter(Boolean).join(". ")} accessibilityHint={`Open full details in ${title}`} onPress={() => open(record.id)} style={({ pressed }) => [s.record, cards ? [s.card, grid.cell] : index > 0 && s.border, pressed && s.pressed]}>
       <View style={s.heading}><IconTile badge={emoji} size={20} /><View style={s.identity}>
         <Text style={d.cardTitle}>{record.title}</Text>
         {record.subtitle ? <Text numberOfLines={2} style={d.body}>{record.subtitle}</Text> : null}

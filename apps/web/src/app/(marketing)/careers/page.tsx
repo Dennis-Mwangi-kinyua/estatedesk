@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { PublicAccessHeader } from "@/components/marketing/public-access-header";
 import { PublicAccessFooter } from "@/components/marketing/public-access-footer";
@@ -5,7 +6,7 @@ import { careerMetadata, careerSearch, type CareerSearch } from "@/features/recr
 import { publicJobs } from "@/features/recruitment/service";
 import { CareerJobCard, HiringHero, hiringButton, hiringInput, hiringSecondary } from "@/features/recruitment/presentation";
 export const dynamic = "force-dynamic";
-export async function generateMetadata({ searchParams }: { searchParams: Promise<CareerSearch> }) {
+export async function generateMetadata({ searchParams }: { searchParams: Promise<CareerSearch> }): Promise<Metadata> {
   return careerMetadata(await searchParams);
 }
 export default async function Page({ searchParams }: { searchParams: Promise<CareerSearch> }) {

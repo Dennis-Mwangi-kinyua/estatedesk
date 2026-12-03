@@ -39,7 +39,8 @@ import { cookies } from "next/headers";
 import { executeNativeInventoryAction } from "@/lib/mobile/native-inventory-actions";
 import { executeNativeStaffAction } from "@/lib/mobile/native-staff-actions";
 import { executeNativeTenantAction } from "@/lib/mobile/native-tenant-admin-actions";
-import { executeNativeAccountingAction } from "@/lib/mobile/native-accounting-actions";
+import { updatePeriodStatusAction } from "@/app/(app)/dashboard/org/accounting/period-actions";
+import { canManageAccounting, executeNativeAccountingAction } from "@/lib/mobile/native-accounting-actions";
 import { executeNativeBnbAction } from "@/lib/mobile/native-bnb-actions";
 import { executeNativeVacancyInquiryAction } from "@/lib/mobile/native-vacancy-inquiry-actions";
 import { getPlatformUnlockCookieName, getSessionCookieName, getSupportSessionCookieName } from "@/lib/auth/cookies";
@@ -64,14 +65,19 @@ export async function POST(request: Request) {
     if (!request.headers.get("content-type")?.startsWith("application/json")) return mobileJson({ error: "JSON required." }, 400);
     const input = nativeActionRequestSchema.parse(await readBoundedJson(request, 640000));
     if (input.kind === "landlord") return mobileJson({ error: "Landlord pages are read-only in this native workspace." }, 403);
+    const kind = input.kind;
     if (!mobileWorkspaceAllowed(session, input.kind) || !nativeWorkspaceEntry(mobileWorkspaceLinks(session, input.kind), input.path)) return mobileJson({ error: "This action is unavailable for your account." }, 403);
     if (/^(collection\.|crm\.|landlord\.|privacy\.|bnb\.listing\.)/.test(input.actionId) && request.headers.get("x-estatedesk-forms") !== "2026-11-09") return mobileJson({error:"Update your EstateDesk app to use this workflow."},409);
+    const requiresReceipt = ["accounting.bill.pay", "accounting.journal.post", "accounting.journal.reverse", "accounting.period.close"].includes(input.actionId);
+    if (requiresReceipt && (input.kind !== "organization" || !canManageAccounting(session))) return mobileJson({ error: "This action is unavailable for your account." }, 403);
+    if (requiresReceipt && !input.submissionId) return mobileJson({ error: "Reopen this form before submitting." }, 400);
+    const receipt = input.submissionId && submissionIdentity(session.userId, `${session.activeOrgId ?? "platform"}:${input.path}:${input.actionId}:${input.recordId ?? ""}`, input.submissionId, input.values);
+    const executeRequest = async () => {
     const definition = await nativeActionDefinition(session, input.kind, input.path, input.actionId, input.recordId);
     if (!definition) return mobileJson({ error: "This action is unavailable or the record has changed." }, 403);
     let form: FormData;
     try { form = nativeActionFormData(definition, input.values ?? {}); }
     catch (cause) { return mobileJson({ error: cause instanceof Error ? cause.message : "Check the form fields." }, 400); }
-    const kind = input.kind;
     const execute = async () => {
     try {
       if (input.actionId.startsWith("privacy.")) {
@@ -89,6 +95,12 @@ export async function POST(request: Request) {
       if (input.actionId.startsWith("crm.")) {
         const result = await executeNativeCrmAction(session, kind, input.path, input.actionId, input.recordId, form);
         return "error" in result ? mobileJson({ error: result.error }, 400) : mobileJson(result);
+      }
+      if (kind === "organization" && input.path === "/dashboard/org/accounting/periods" && input.actionId === "accounting.period.close" && input.recordId) {
+        if (!form.get("reviewedVersion")) return mobileJson({ error: "Reopen the period and review its close checklist." }, 400);
+        form.set("periodId", input.recordId);
+        form.set("action", "close");
+        await updatePeriodStatusAction(form);
       }
       if (input.actionId.startsWith("accounting.")) {
         const result = await executeNativeAccountingAction(kind, input.path, input.actionId, input.recordId, form);
@@ -194,6 +206,14 @@ export async function POST(request: Request) {
         const draft = url.searchParams.get("message") === "Draft journal saved";
         return mobileJson({ ok: true, message: draft ? "Journal saved as a draft." : "Journal posted to the ledger." });
       }
+      if (url.pathname === "/dashboard/org/accounting/journals") {
+        const message = url.searchParams.get("message");
+        if (input.actionId === "accounting.journal.post" && message === "Draft journal posted") return mobileJson({ ok: true, message });
+        if (input.actionId === "accounting.journal.reverse" && message === "Journal reversed") return mobileJson({ ok: true, message });
+      }
+      if (input.actionId === "accounting.period.close" && url.pathname === "/dashboard/org/accounting/periods" && url.searchParams.get("message")?.endsWith("is now CLOSED")) {
+        return mobileJson({ ok: true, message: "Accounting period closed." });
+      }
       if (["support.enter", "support.extend", "support.leave"].includes(input.actionId) && (url.pathname === "/dashboard/org" || input.actionId === "support.leave" && url.pathname === "/platform/support-access") && !url.searchParams.has("error")) {
         const store = await cookies(); const sessionName = getSessionCookieName(); const supportName = getSupportSessionCookieName();
         const sessionValue = store.get(sessionName)?.value; const supportValue = store.get(supportName)?.value;
@@ -230,8 +250,10 @@ export async function POST(request: Request) {
     }
     };
     const guarded = input.actionId !== "move-out.prepare-settlement" && /^(bank-exception\.|payment\.|move-out\.|privacy\.|bnb\.|landlord\.|crm\.|job\.|notification\.retry|accounting\.|identity\.|provider\.)/.test(input.actionId);
-    return guarded && input.submissionId
-      ? guardedSubmission(prisma, submissionIdentity(session.userId, `${session.activeOrgId ?? "platform"}:${input.path}:${input.actionId}:${input.recordId ?? ""}`, input.submissionId, input.values), execute)
+    return guarded && !requiresReceipt && receipt
+      ? guardedSubmission(prisma, receipt, execute)
       : execute();
+    };
+    return requiresReceipt && receipt ? guardedSubmission(prisma, receipt, executeRequest) : executeRequest();
   });
 }

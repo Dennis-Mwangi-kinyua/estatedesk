@@ -24,7 +24,7 @@ export const WORKSPACE_NAVIGATION: Record<NavigationWorkspace, readonly Navigati
     { label: "Management", hrefs: org(["approvals", "collections", "renewals", "activity", "handovers", "performance"]) },
     { label: "Workspace", hrefs: org(["", "setup", "insights", "operating-queue"]) },
     { label: "Portfolio & occupancy", hrefs: org(["properties", "landlords", "buildings", "units", "airbnb", "tenants", "leases", "vacancy-inquiries", "verify-tenant", "identity-verification"]) },
-    { label: "Finance", hrefs: org(["payments", "charges", "charges/bills", "water-bills", "accounting", "accounting/requests", "finance-requests", "expenditures", "taxes", "reports"]) },
+    { label: "Finance", hrefs: org(["payments", "charges", "charges/bills", "water-bills", "accounting", "accounting/vendor-bills", "accounting/journals", "accounting/periods", "accounting/requests", "finance-requests", "expenditures", "taxes", "reports"]) },
     { label: "Operations", hrefs: [...org(["issues", "issues/resolution-reports", "inspections", "move-outs", "service-providers"]), "/dashboard/gate"] },
     { label: "Communication", hrefs: org(["crm", "notifications", "community"]) },
     { label: "Hiring & recruitment", hrefs: org(["recruitment"]) },

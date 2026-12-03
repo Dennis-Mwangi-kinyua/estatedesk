@@ -1,3 +1,4 @@
+import { ownerStatementRange } from "@/lib/accounting/owner-statement-policy";
 import { getOwnerStatement, ownerStatementToCsv } from "@/lib/accounting/owner-statements";
 import { prisma } from "@/lib/prisma";
 import { requireOrgRole } from "@/lib/permissions/guards";
@@ -8,21 +9,18 @@ export async function GET(request: Request) {
   const { searchParams } = new URL(request.url);
 
   const landlordId = searchParams.get("landlordId");
-  const from = searchParams.get("from");
-  const to = searchParams.get("to");
+  const fromValue = searchParams.get("from");
+  const toValue = searchParams.get("to");
 
   if (!landlordId) {
     return new Response("landlordId is required", { status: 400 });
   }
 
   const now = new Date();
-  const statement = await getOwnerStatement(
-    prisma,
-    orgId,
-    landlordId,
-    from ? new Date(from) : new Date(Date.UTC(now.getUTCFullYear(), 0, 1)),
-    to ? new Date(to) : now,
+  const { from, to } = ownerStatementRange(
+    { from: fromValue, to: toValue }, new Date(Date.UTC(now.getUTCFullYear(), 0, 1)), now,
   );
+  const statement = await getOwnerStatement(prisma, orgId, landlordId, from, to);
 
   const org = await prisma.organization.findUniqueOrThrow({
     where: { id: orgId },

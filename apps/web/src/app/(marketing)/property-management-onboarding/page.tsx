@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import { SeoLandingPage, type SeoLandingPageContent } from "@/components/marketing/seo-landing-page";
 import { publicPageMetadata } from "@/lib/seo";
 
@@ -76,6 +77,6 @@ const content: SeoLandingPageContent = {
   "serviceType": "Move property records from spreadsheets into EstateDesk"
 };
 
-export const metadata = publicPageMetadata({ title: content.title, description: content.summary, path: content.path });
+export const metadata: Metadata = publicPageMetadata({ title: content.title, description: content.summary, path: content.path });
 
 export default function Page() { return <SeoLandingPage content={content} />; }

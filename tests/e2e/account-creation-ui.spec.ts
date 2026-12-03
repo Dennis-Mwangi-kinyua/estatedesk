@@ -35,9 +35,8 @@ test("account wizard handles validation, server errors, success, and PDF downloa
   await expect(page.locator("#fixture").getByRole("alert")).toHaveCount(0);
   await page.getByRole("button", { name: "Continue to owner login" }).click();
   await page.getByLabel("Full name", { exact: false }).fill("Jane Example");
-  await page.getByLabel(/Username/).fill("jane.example");
   await page.getByLabel(/Login email/).fill("jane@example.test");
-  await page.getByRole("button", { name: "Generate secure password" }).click();
+  await expect(page.getByLabel(/Username/)).toHaveValue("jane@example.test");
   await expect.poll(() => page.evaluate(() => sessionStorage.getItem("organisation-draft"))).not.toBeNull();
   const draft = await page.evaluate(() => JSON.parse(sessionStorage.getItem("organisation-draft")!));
   expect(draft.adminPassword).toBeUndefined();
@@ -47,8 +46,9 @@ test("account wizard handles validation, server errors, success, and PDF downloa
   await page.getByLabel(/I have checked/).check();
   await page.getByRole("button", { name: "Create account", exact: true }).click();
   await expect(page.locator("#fixture").getByRole("alert").first()).toContainText("already in use");
-  await page.getByRole("button", { name: /Username: Choose another/ }).click();
-  await page.getByLabel(/Username/).fill("jane.updated");
+  await page.getByRole("button", { name: "Login email: Use a different email address." }).click();
+  await expect(page.getByLabel(/Login email/)).toBeFocused();
+  await page.getByLabel(/Login email/).fill("jane.updated@example.test");
   await expect(page.locator("#fixture").getByRole("alert")).toHaveCount(0);
   await page.getByRole("button", { name: "Review account" }).click();
   await page.getByLabel(/I have checked/).check();
@@ -56,7 +56,6 @@ test("account wizard handles validation, server errors, success, and PDF downloa
   await expect(page.getByRole("heading", { name: "Account created", exact: true })).toBeVisible();
   await expect.poll(() => page.evaluate(() => sessionStorage.getItem("organisation-draft"))).toBeNull();
   await expect(page.getByRole("link", { name: "Open organisation", exact: true })).toHaveAttribute("href", "/platform/organizations/test-agency");
-  await expect(page.getByLabel(/Include the temporary password/)).not.toBeChecked();
   const pendingDownload = page.waitForEvent("download");
   await page.getByRole("button", { name: "Download credentials PDF", exact: true }).click();
   expect((await pendingDownload).suggestedFilename()).toBe("estatedesk-test-agency-credentials.pdf");
@@ -79,8 +78,9 @@ test("draft recovery restores details without restoring passwords and inputs rem
   });
   await expect.poll(ratio).toBeGreaterThanOrEqual(4.5);
   await page.getByRole("button", { name: "Continue to owner login" }).click();
-  await expect(page.getByLabel("Temporary password", { exact: false })).toHaveValue("");
-  await expect(page.getByLabel("Confirm password", { exact: false })).toHaveValue("");
+  await expect(page.getByLabel("Temporary password", { exact: false })).toHaveCount(0);
+  await expect(page.getByLabel("Confirm password", { exact: false })).toHaveCount(0);
+  await expect.poll(() => page.evaluate(() => JSON.parse(sessionStorage.getItem("organisation-draft") ?? "{}").adminPassword)).toBeUndefined();
 });
 
 
@@ -91,8 +91,7 @@ test("qualified onboarding requests prefill creation and submit their source req
   await page.getByRole("button", { name: "Continue to owner login" }).click();
   await expect(page.getByLabel("Full name", { exact: false })).toHaveValue("Applicant Owner");
   await expect(page.getByLabel(/Login email/)).toHaveValue("applicant@example.test");
-  await page.getByLabel(/Username/).fill("applicant-owner");
-  await page.getByRole("button", { name: "Generate secure password" }).click();
+  await expect(page.getByLabel(/Username/)).toHaveValue("applicant@example.test");
   await page.getByRole("button", { name: "Review account" }).click();
   await page.getByLabel(/I have checked/).check();
   await page.getByRole("button", { name: "Create account", exact: true }).click();

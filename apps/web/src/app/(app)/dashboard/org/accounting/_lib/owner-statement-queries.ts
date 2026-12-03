@@ -1,3 +1,4 @@
+import { ownerStatementRange } from "@/lib/accounting/owner-statement-policy";
 import { getOwnerStatement } from "@/lib/accounting/owner-statements";
 import { prisma } from "@/lib/prisma";
 
@@ -11,8 +12,7 @@ export async function getOwnerStatementPageData(
 ) {
   const now = new Date();
   const defaultFrom = new Date(Date.UTC(now.getUTCFullYear(), 0, 1));
-  const from = filters.from ? new Date(filters.from) : defaultFrom;
-  const to = filters.to ? new Date(filters.to) : now;
+  const { from, to } = ownerStatementRange(filters, defaultFrom, now);
 
   const [org, landlords] = await Promise.all([
     prisma.organization.findUniqueOrThrow({

@@ -1,3 +1,4 @@
+import { ownerStatementRange } from "@/lib/accounting/owner-statement-policy";
 import { notFound } from "next/navigation";
 import { requireOrgRole } from "@/lib/permissions/guards";
 import { getOwnerStatement } from "@/lib/accounting/owner-statements";
@@ -67,8 +68,7 @@ export default async function OwnerStatementPrintPage({
   }
 
   const now = new Date();
-  const from = resolved.from ? new Date(resolved.from) : new Date(Date.UTC(now.getUTCFullYear(), 0, 1));
-  const to = resolved.to ? new Date(resolved.to) : now;
+  const { from, to } = ownerStatementRange(resolved, new Date(Date.UTC(now.getUTCFullYear(), 0, 1)), now);
 
   const [org, statement] = await Promise.all([
     prisma.organization.findUniqueOrThrow({

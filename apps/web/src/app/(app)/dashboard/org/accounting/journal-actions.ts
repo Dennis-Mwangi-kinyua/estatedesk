@@ -38,8 +38,8 @@ export async function createMultiLineJournalAction(formData: FormData) {
 
   const status = mode === "draft" ? "DRAFT" : "POSTED";
 
-  await createJournalEntry({
-    db: prisma,
+  await prisma.$transaction(tx => createJournalEntry({
+    db: tx,
     orgId,
     entryDate: date,
     description,
@@ -48,7 +48,7 @@ export async function createMultiLineJournalAction(formData: FormData) {
     userId: session.userId,
     status,
     lines,
-  });
+  }));
 
   revalidateJournals();
   redirect(
@@ -65,7 +65,7 @@ export async function postDraftJournalAction(formData: FormData) {
     throw new Error("Journal id is required.");
   }
 
-  await postDraftJournalEntry(prisma, journalId, orgId, session.userId);
+  await prisma.$transaction(tx => postDraftJournalEntry(tx, journalId, orgId, session.userId));
   revalidateJournals();
   redirect(`${PATH}?message=Draft journal posted`);
 }
@@ -80,13 +80,13 @@ export async function reverseJournalAction(formData: FormData) {
     throw new Error("Provide a journal and reversal reason.");
   }
 
-  await reverseManualJournalEntry({
-    db: prisma,
+  await prisma.$transaction(tx => reverseManualJournalEntry({
+    db: tx,
     orgId,
     journalId,
     reason,
     userId: session.userId,
-  });
+  }));
 
   revalidateJournals();
   redirect(`${PATH}?message=Journal reversed`);

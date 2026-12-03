@@ -28,13 +28,14 @@ The Next.js application serves the website, signed-in workspaces, and APIs. The 
 
 ## Download EstateDesk
 
-Open **Product → Downloads** on the EstateDesk website to find the installer or store listing for your device. The page shows a download link when a public release is available.
+Open [EstateDesk Downloads](https://estatedesk.co.ke/downloads) for browser installation and available native releases.
 
-| Platform | Public download |
+| Platform | Web app installation |
 | --- | --- |
-| Windows desktop | Coming soon |
-| iOS | Coming soon |
-| Android | Coming soon |
+| Windows and Linux | [Install with Chrome or Edge](https://estatedesk.co.ke/downloads#install-chromium) |
+| macOS | [Install with Safari](https://estatedesk.co.ke/downloads#install-macos) |
+| iPhone and iPad | [Add with Safari](https://estatedesk.co.ke/downloads#install-ios) |
+| Android | [Install with Chrome](https://estatedesk.co.ke/downloads#install-android) |
 
 [Sign in from your browser](https://estatedesk.co.ke/login) · [Installable release instructions](docs/INSTALLABLE_RELEASES.md)
 

@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { requireUserSession } from "@/lib/auth/session";
@@ -6,7 +7,7 @@ import { privatePageMetadata } from "@/lib/seo";
 import { SupportForm } from "../forms";
 import { resolveTicket } from "../actions";
 export const dynamic = "force-dynamic";
-export const metadata = { ...privatePageMetadata, title: "Support request" };
+export const metadata: Metadata = { ...privatePageMetadata, title: "Support request" };
 export default async function SupportThread({ params }: { params: Promise<{ id: string }> }) {
   const session = await requireUserSession();
   const ticket = await customerSupport.find(session, (await params).id);

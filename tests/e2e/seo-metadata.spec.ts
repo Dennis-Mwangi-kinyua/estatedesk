@@ -11,6 +11,22 @@ test("the downloads page advertises supported offline workflows and is discovera
   await expect(page.locator('link[rel="canonical"]')).toHaveAttribute("href", /\/downloads$/);
   await expect(page.locator('meta[property="og:title"]')).toHaveAttribute("content", /Download EstateDesk/);
   await expect(page.getByRole("heading", { name: "Working offline in EstateDesk" })).toBeVisible();
+  await expect(page.getByText("Coming soon", { exact: true })).toHaveCount(0);
+  for (const [platform, installId] of [
+    ["windows", "install-chromium"], ["macos", "install-macos"], ["linux", "install-chromium"],
+    ["ios", "install-ios"], ["android", "install-android"],
+  ]) {
+    const card = page.locator(`article[aria-labelledby="${platform}"]`);
+    const links = await card.getByRole("link").evaluateAll(anchors => anchors.map(anchor => anchor.getAttribute("href")));
+    expect(links.length).toBeGreaterThan(0);
+    for (const href of links) {
+      if (href === `#${installId}`) {
+        await expect(page.locator(href)).toBeVisible();
+      } else {
+        expect(href).toMatch(/^\/downloads\/[a-z-]+$/);
+      }
+    }
+  }
   const sitemap = await request.get("/sitemap.xml");
   expect(await sitemap.text()).toMatch(/<loc>https?:\/\/[^<]+\/downloads<\/loc>/);
 

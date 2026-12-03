@@ -27,7 +27,7 @@ for (const role of ["ADMIN", "MANAGER", "OFFICE", "ACCOUNTANT", "CARETAKER", "TE
     await expect(page).toHaveURL(new RegExp(`${account.home.replaceAll("/", "\\/")}(?:\\?|$)`), { timeout: 30_000 });
     // The URL changes before the full-document login navigation completes.
     await page.waitForLoadState("networkidle");
-    const response = await page.goto(account.home, { waitUntil: "domcontentloaded" });
+    const response = await page.goto(account.home, { waitUntil: "networkidle" });
     expect(response?.status()).toBe(200);
     if (role !== "PROVIDER") expect(response?.headers()["cache-control"]).toContain("no-store");
     expect(response?.headers()["referrer-policy"]).toBe("same-origin");

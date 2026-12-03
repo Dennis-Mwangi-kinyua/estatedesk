@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { requireUserSession } from "@/lib/auth/session";
 import { InAppGuideHub } from "@/components/help/in-app-guide-hub";
@@ -5,7 +6,7 @@ import type { HelpWorkspace } from "@/lib/help/help-workspace";
 import { privatePageMetadata } from "@/lib/seo";
 
 export const dynamic = "force-dynamic";
-export const metadata = { ...privatePageMetadata, title: "Help and support" };
+export const metadata: Metadata = { ...privatePageMetadata, title: "Help and support" };
 
 export default async function PersonalHelpPage() {
   const session = await requireUserSession();

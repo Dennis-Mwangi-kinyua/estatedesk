@@ -60,6 +60,28 @@ export function aggregateOwnerStatementRows(
     .sort((a, b) => a.propertyName.localeCompare(b.propertyName));
 }
 
+function statementBoundary(value: string | null | undefined, fallback: Date, endOfDay: boolean) {
+  if (!value) return fallback;
+  const date = new Date(value);
+  if (!Number.isFinite(date.getTime())) return fallback;
+  if (/^\d{4}-\d{2}-\d{2}$/.test(value)) {
+    if (date.toISOString().slice(0, 10) !== value) return fallback;
+    if (endOfDay) date.setUTCHours(23, 59, 59, 999);
+  }
+  return date;
+}
+
+export function ownerStatementRange(
+  filters: { from?: string | null; to?: string | null },
+  defaultFrom: Date,
+  now = new Date(),
+) {
+  return {
+    from: statementBoundary(filters.from, defaultFrom, false),
+    to: statementBoundary(filters.to, now, true),
+  };
+}
+
 export function previousCalendarMonthRange(asOf = new Date()) {
   const month = asOf.getUTCMonth();
   const year = month === 0 ? asOf.getUTCFullYear() - 1 : asOf.getUTCFullYear();

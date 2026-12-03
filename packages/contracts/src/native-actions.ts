@@ -12,6 +12,7 @@ export const nativeActionFieldSchema = z.object({
 });
 export const nativeActionDefinitionSchema = z.object({
   id: z.string(), title: z.string(), description: z.string(), submitLabel: z.string(), confirmation: z.string(), destructive: z.boolean().optional(),
+  vendorPayment: z.object({ currencyCode: z.string(), outstanding: z.string().regex(/^\d{1,12}\.\d{2}$/) }).optional(),
   groups: z.array(z.object({ id: z.string(), title: z.string(), description: z.string().optional(), repeat: z.boolean().optional(), fields: z.array(nativeActionFieldSchema) })),
 });
 export const nativeActionRequestSchema = z.object({

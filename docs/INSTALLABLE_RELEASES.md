@@ -28,7 +28,19 @@ Preview and production builds use `https://estatedesk.co.ke`. Deploy and verify 
 
 Run **Cross-platform artifacts**. Download the per-operating-system artifacts after each job succeeds. Current workflow artifacts are unsigned review builds. Public Windows releases require publisher signing; macOS releases require Developer ID signing/notarization and Gatekeeper acceptance. Configure publisher credentials through protected CI secrets before adding signing to release automation.
 
-Publish the approved installers to public HTTPS storage and set their direct URLs in the web deployment. Use `WINDOWS_DESKTOP_INSTALLER_URL` for the signed `.exe`, `MACOS_DESKTOP_INSTALLER_URL` for the signed and notarized `.dmg`, `LINUX_DESKTOP_DEB_URL` for the Ubuntu `.deb`, and `LINUX_DESKTOP_APPIMAGE_URL` for the Linux `.AppImage`. Set `IOS_APP_STORE_URL` and `ANDROID_GOOGLE_PLAY_URL` to the published listings, then rebuild the web app. The `/downloads` page shows **Coming soon** for platforms without a valid release URL and provides web app installation instructions independently of those releases. The stable Windows download link is `/downloads/windows`. It redirects directly to the configured `.exe`; the download page hides the installer button until the URL is configured. Keep the binary in public release storage and serve it with `Content-Disposition: attachment`. Verify the download in a signed-out browser. Update the README download table when publishing each public link.
+Publish the approved installers to public HTTPS storage. Serve binaries with `Content-Disposition: attachment` and use durable URLs. Add the release URLs to the production web environment before deploying.
+
+| Download | Web environment variable | Public link |
+| --- | --- | --- |
+| Signed Windows `.exe` | `WINDOWS_DESKTOP_INSTALLER_URL` | `/downloads/windows` |
+| Signed and notarized macOS `.dmg` | `MACOS_DESKTOP_INSTALLER_URL` | `/downloads/macos` |
+| Ubuntu `.deb` | `LINUX_DESKTOP_DEB_URL` | `/downloads/linux-deb` |
+| Linux AppImage | `LINUX_DESKTOP_APPIMAGE_URL` | `/downloads/linux-appimage` |
+| Apple App Store listing | `IOS_APP_STORE_URL` | `/downloads/ios` |
+| Google Play listing | `ANDROID_GOOGLE_PLAY_URL` | `/downloads/android` |
+| Signed Android `.apk` for direct distribution | `ANDROID_APK_URL` | `/downloads/android-apk` |
+
+The download page displays each link after its destination is configured. If a platform has no valid destination, its card links to the browser installation steps for that device. Verify each configured download in a signed-out browser when publishing public releases.
 
 On a target development OS, `npm run desktop:package` writes to `apps/desktop/release`. Desktop loads the hosted backend. If it cannot open the workspace, the bundled recovery screen retries the requested page. A caretaker can save meter readings and maintenance reports, including photos, from a form opened while signed in. The queue syncs on reconnection or when the same user and organization reopen the caretaker workspace online. Server-backed records require a connection. Older drafts saved before account scoping remain on their original device in the legacy queue and are excluded from automatic sync because their owner cannot be verified.
 

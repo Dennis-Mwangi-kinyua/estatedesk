@@ -49,6 +49,61 @@ export async function ensureFiscalYearPeriods(
   return periods;
 }
 
+type ClosePeriod = {
+  id: string;
+  startsAt: Date;
+  endsAt: Date;
+  status: "OPEN" | "LOCKED" | "CLOSED";
+};
+
+export async function getPeriodCloseReadiness(db: AccountingDb, orgId: string, periods: ClosePeriod[]) {
+  const dateRanges = periods.map(period => ({ gte: period.startsAt, lte: period.endsAt }));
+  const [drafts, verifiedPayments] = dateRanges.length ? await Promise.all([
+    db.accountingJournalEntry.findMany({
+      where: { orgId, status: "DRAFT", OR: dateRanges.map(entryDate => ({ entryDate })) },
+      select: { id: true, entryNumber: true, entryDate: true },
+      orderBy: [{ entryDate: "desc" }, { id: "desc" }],
+    }),
+    db.payment.findMany({
+      where: {
+        orgId,
+        verificationStatus: { in: ["VERIFIED", "NOT_REQUIRED"] },
+        OR: dateRanges.map(paidAt => ({ paidAt })),
+      },
+      select: { id: true, reference: true, paidAt: true },
+      orderBy: [{ paidAt: "desc" }, { id: "desc" }],
+    }),
+  ]) : [[], []];
+  const postedPaymentJournals = verifiedPayments.length
+    ? await db.accountingJournalEntry.findMany({
+        where: { orgId, sourceType: "PAYMENT", sourceId: { in: verifiedPayments.map(payment => payment.id) } },
+        select: { sourceId: true },
+      })
+    : [];
+  const postedPaymentIds = new Set(postedPaymentJournals.map(entry => entry.sourceId));
+  const unposted = verifiedPayments.filter(payment => !postedPaymentIds.has(payment.id));
+
+  return new Map(periods.map(period => {
+    const inPeriod = (date: Date | null) => date && date >= period.startsAt && date <= period.endsAt;
+    const draftRecords = drafts.filter(entry => inPeriod(entry.entryDate));
+    const paymentRecords = unposted.filter(payment => inPeriod(payment.paidAt));
+    const draftJournals = draftRecords.length;
+    const unpostedPayments = paymentRecords.length;
+    const blockers = [
+      ...(draftJournals ? [`${draftJournals} draft journal${draftJournals === 1 ? "" : "s"}`] : []),
+      ...(unpostedPayments ? [`${unpostedPayments} unposted verified payment${unpostedPayments === 1 ? "" : "s"}`] : []),
+    ];
+    return [period.id, {
+      draftJournals,
+      unpostedPayments,
+      blockers,
+      canClose: blockers.length === 0 && period.status !== "CLOSED",
+      draftRecords,
+      paymentRecords,
+    }] as const;
+  }));
+}
+
 export async function getPeriodCloseChecklist(
   db: AccountingDb,
   orgId: string,
@@ -56,75 +111,24 @@ export async function getPeriodCloseChecklist(
 ): Promise<PeriodCloseChecklist> {
   const period = await db.accountingPeriod.findFirst({
     where: { id: periodId, orgId },
-    select: { startsAt: true, endsAt: true, status: true },
+    select: { id: true, startsAt: true, endsAt: true, status: true },
   });
+  if (!period) throw new Error("Accounting period was not found.");
 
-  if (!period) {
-    throw new Error("Accounting period was not found.");
-  }
-
-  const [draftJournals, openBills, verifiedPayments] = await Promise.all([
-    db.accountingJournalEntry.count({
-      where: {
-        orgId,
-        status: "DRAFT",
-        entryDate: { gte: period.startsAt, lte: period.endsAt },
-      },
-    }),
-    db.accountingVendorBill.count({
-      where: {
-        orgId,
-        status: { in: ["APPROVED", "PARTIAL"] },
-        billDate: { gte: period.startsAt, lte: period.endsAt },
-      },
-    }),
-    db.payment.findMany({
-      where: {
-        orgId,
-        verificationStatus: { in: ["VERIFIED", "NOT_REQUIRED"] },
-        paidAt: { gte: period.startsAt, lte: period.endsAt },
-      },
-      select: { id: true },
-    }),
+  const [readiness, openBills] = await Promise.all([
+    getPeriodCloseReadiness(db, orgId, [period]),
+    countOpenPeriodBills(db, orgId, period),
   ]);
-
-  const verifiedPaymentIds = verifiedPayments.map((payment) => payment.id);
-  const postedPaymentJournals = verifiedPaymentIds.length
-    ? await db.accountingJournalEntry.findMany({
-        where: {
-          orgId,
-          sourceType: "PAYMENT",
-          sourceId: { in: verifiedPaymentIds },
-        },
-        select: { sourceId: true },
-      })
-    : [];
-
-  const postedPaymentIds = new Set(
-    postedPaymentJournals
-      .map((entry) => entry.sourceId)
-      .filter((id): id is string => Boolean(id)),
-  );
-  const unpostedPayments = verifiedPayments.filter(
-    (payment) => !postedPaymentIds.has(payment.id),
-  ).length;
-
-  const blockers: string[] = [];
-  if (draftJournals > 0) {
-    blockers.push(`${draftJournals} draft journal(s) in this period`);
-  }
-  if (unpostedPayments > 0) {
-    blockers.push(`${unpostedPayments} verified payment(s) not posted to GL`);
-  }
-
-  return {
-    draftJournals,
-    unpostedPayments,
-    openBills,
-    canClose:
-      blockers.length === 0 &&
-      (period.status === "OPEN" || period.status === "LOCKED"),
-    blockers,
-  };
+  const { draftJournals, unpostedPayments, canClose, blockers } = readiness.get(period.id)!;
+  return { draftJournals, unpostedPayments, canClose, blockers, openBills };
 }
 
+export function countOpenPeriodBills(db: AccountingDb, orgId: string, period: Pick<ClosePeriod, "startsAt" | "endsAt">) {
+  return db.accountingVendorBill.count({
+    where: {
+      orgId,
+      status: { in: ["APPROVED", "PARTIAL"] },
+      billDate: { gte: period.startsAt, lte: period.endsAt },
+    },
+  });
+}

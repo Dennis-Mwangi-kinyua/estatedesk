@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import type { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
@@ -8,7 +9,7 @@ import { label } from "@/features/crm/policy";
 import { DEMO_SOURCE } from "@/lib/sales/demo-policy";
 
 export const dynamic = "force-dynamic";
-export const metadata = { title: "Demo requests | EstateDesk" };
+export const metadata: Metadata = { title: "Demo requests | EstateDesk" };
 const filters = ["all", "new", "unassigned", "scheduled", "trialing", "closed"] as const;
 export default async function DemoRequestsPage({ searchParams }: { searchParams: Promise<{ q?: string; view?: string; page?: string }> }) {
   await requirePlatformRole(["SUPER_ADMIN", "PLATFORM_ADMIN"]);

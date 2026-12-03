@@ -1,5 +1,7 @@
 "use server";
 
+import { randomUUID } from "node:crypto";
+import { Prisma } from "@prisma/client";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { postRentChargeAccrual, postWaterBillAccrual } from "@/lib/accounting/billing";
@@ -389,13 +391,19 @@ export async function payVendorBillAction(formData: FormData) {
   const session = await accountingSession();
   const orgId = session.activeOrgId!;
   const billId = text(formData, "billId");
-  const paymentAmount = amount(formData, "amount");
+  const rawAmount = text(formData, "amount");
+  if (!/^\d{1,12}(?:\.\d{1,2})?$/.test(rawAmount) || Number(rawAmount) <= 0) {
+    throw new Error("Enter a positive payment amount with up to two decimal places.");
+  }
+  const paymentAmount = new Prisma.Decimal(rawAmount);
   const paymentDate = new Date(text(formData, "paymentDate"));
   const paymentMethod = text(formData, "paymentMethod") || "BANK";
+  const reviewedVersion = text(formData, "reviewedVersion");
 
   if (!billId || Number.isNaN(paymentDate.getTime())) {
     throw new Error("Select a bill and payment date.");
   }
+  if (!["BANK", "MPESA", "CASH"].includes(paymentMethod)) throw new Error("Choose a valid payment method.");
 
   await prisma.$transaction(async (tx) => {
     const bill = await tx.accountingVendorBill.findFirst({
@@ -411,14 +419,20 @@ export async function payVendorBillAction(formData: FormData) {
       throw new Error("Open vendor bill was not found.");
     }
 
-    const balanceDue = Number(bill.total) - Number(bill.amountPaid);
-    if (paymentAmount > balanceDue + 0.01) {
+    if (reviewedVersion && reviewedVersion !== bill.updatedAt.toISOString()) {
+      throw new Error("The bill changed. Review its current balance before recording a payment.");
+    }
+    const balanceDue = bill.total.minus(bill.amountPaid);
+    if (paymentAmount.gt(balanceDue)) {
       throw new Error("Payment exceeds the remaining bill balance.");
     }
 
-    const nextPaid = Number(bill.amountPaid) + paymentAmount;
-    const nextStatus =
-      nextPaid >= Number(bill.total) - 0.01 ? "PAID" : "PARTIAL";
+    const nextPaid = bill.amountPaid.plus(paymentAmount);
+    const claimed = await tx.accountingVendorBill.updateMany({
+      where: { id: bill.id, orgId, status: bill.status, amountPaid: bill.amountPaid, updatedAt: bill.updatedAt },
+      data: { amountPaid: nextPaid, status: nextPaid.eq(bill.total) ? "PAID" : "PARTIAL" },
+    });
+    if (!claimed.count) throw new Error("The bill changed. Review its current balance before recording a payment.");
 
     await postJournalEntry({
       db: tx,
@@ -426,7 +440,7 @@ export async function payVendorBillAction(formData: FormData) {
       entryDate: paymentDate,
       description: `Payment to ${bill.vendor.name} · ${bill.billNumber}`,
       sourceType: "BILL_PAYMENT",
-      sourceId: `${bill.id}:${Date.now()}`,
+      sourceId: `${bill.id}:${randomUUID()}`,
       userId: session.userId,
       lines: [
         {
@@ -444,13 +458,6 @@ export async function payVendorBillAction(formData: FormData) {
       ],
     });
 
-    await tx.accountingVendorBill.update({
-      where: { id: bill.id },
-      data: {
-        amountPaid: nextPaid,
-        status: nextStatus,
-      },
-    });
   });
 
   revalidatePath(PATH);

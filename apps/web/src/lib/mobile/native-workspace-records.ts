@@ -73,7 +73,7 @@ export async function nativeWorkspaceRecords(session: AppSession, kind: MobileWo
       ...Object.fromEntries(group.items.map((item, index) => [`${index + 1}. ${item.title}`, `${item.detail} · ${waitingAge(item.since)} · ${item.status}`])),
     }), links: [{ title: "Open queue", path: group.nativePath, emoji: "📋", description: group.nextAction }] })), notice: "Counts cover the whole queue. Each detail shows the oldest 25 items and the responsible team." };
   }
-  if (recordId && !(kind === "platform" && ["users", "admins"].includes(section)) && !(kind === "organization" && ["units", "tenants", "leases", "payments", "issues"].includes(section)) && section !== "agreements" && section !== "airbnb/bookings" && !(kind === "landlord" && ["property", "unit"].includes(section))) return { records: [], notice: "This record destination is unavailable." };
+  if (recordId && !(kind === "platform" && ["users", "admins"].includes(section)) && !(kind === "organization" && ["units", "tenants", "leases", "payments", "issues", "accounting/vendor-bills", "accounting/journals", "accounting/periods"].includes(section)) && section !== "agreements" && section !== "airbnb/bookings" && !(kind === "landlord" && ["property", "unit"].includes(section))) return { records: [], notice: "This record destination is unavailable." };
   if (section === "landlords" && (kind === "platform" || kind === "organization")) {
     if (kind === "organization" && (!wide || !["ADMIN", "MANAGER"].includes(session.activeOrgRole ?? ""))) return restricted;
     const rows = await prisma.landlordProfile.findMany({

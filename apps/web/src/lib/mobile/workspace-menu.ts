@@ -44,6 +44,9 @@ const presentation: Record<string, [string, string]> = {
 export function mobileWorkspaceLinks(session: AppSession, kind: MobileWorkspaceKind): MobileWorkspaceLink[] {
   if (!mobileWorkspaceAllowed(session, kind)) return [];
   const candidates = kind === "organization" ? [...SIDEBAR_LINKS.filter(item => item.native !== false).map(item => ({ title: item.label, path: item.href, description: "" })),
+    { title: "Vendor bills", path: "/dashboard/org/accounting/vendor-bills", description: "Review balances and record vendor payments." },
+    { title: "Journals", path: "/dashboard/org/accounting/journals", description: "Review, post and reverse manual journals." },
+    { title: "Accounting periods", path: "/dashboard/org/accounting/periods", description: "Review the month-end checklist and close periods." },
     ...(session.membershipScope?.scopeType === "ORG" && memberHasOrgPermission(session, "payments.manage")
       ? [{ title: "Bank payment exceptions", path: "/dashboard/org/payments/exceptions", description: "Review unmatched bank statement rows." }] : []),
     { title: "Account statements", path: "/dashboard/org/collections/account-statement", description: "Review charges, payments and unapplied credit for a collection account." },
