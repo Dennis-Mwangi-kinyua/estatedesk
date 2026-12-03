@@ -9,6 +9,7 @@ import { publicPageMetadata } from "@/lib/seo";
 import { loginAction } from "./actions";
 import { safeReturnTo } from "@/lib/auth/safe-return-to";
 import LoginForm from "./LoginForm";
+import { DesktopAuthPage } from "../_components/desktop-auth-page";
 
 export const metadata: Metadata = publicPageMetadata({
   title: "Sign in to EstateDesk",
@@ -32,6 +33,16 @@ type LoginPageProps = {
 export default async function LoginPage({ searchParams }: LoginPageProps) {
   const params = await searchParams;
   const returnTo = safeReturnTo(params?.returnTo) ?? undefined;
+
+  if (params?.source === "desktop") {
+    return (
+      <div className={styles.page}>
+        <DesktopAuthPage title="Sign in">
+          <LoginForm returnTo={returnTo} loginAction={loginAction} desktop />
+        </DesktopAuthPage>
+      </div>
+    );
+  }
 
   return (
     <div className={styles.page} data-login-page>

@@ -38,9 +38,11 @@ const InputShell = memo(function InputShell({
 export default function LoginForm({
   returnTo,
   loginAction,
+  desktop = false,
 }: {
   returnTo?: string;
   loginAction: LoginActionHandler;
+  desktop?: boolean;
 }) {
   const [state, formAction, isPending] = useActionState(
     loginAction,
@@ -213,17 +215,17 @@ export default function LoginForm({
             <p className="text-sm text-slate-600">
               Need an account?
               <Link
-                href="/register"
+                href={desktop ? "/register?source=desktop" : "/register"}
                 className="ml-1.5 inline-flex min-h-11 items-center font-semibold text-slate-950 underline-offset-4 transition hover:underline"
               >
                 Create one
               </Link>
             </p>
 
-            <div className={styles.protected}>
+            {!desktop && <div className={styles.protected}>
               <ShieldCheck className="h-4 w-4 text-slate-700" />
               Protected
-            </div>
+            </div>}
           </div>
         </div>
       </div>

@@ -55,7 +55,13 @@ jobs:
         if: ${{ !inputs.signed || runner.os == 'Linux' }}
         env:
           CSC_IDENTITY_AUTO_DISCOVERY: "false"
-        run: npm run desktop:package
+        shell: bash
+        run: |
+          if [ "$RUNNER_OS" = macOS ]; then
+            npm run desktop:package -- --arm64 --x64
+          else
+            npm run desktop:package
+          fi
       - name: Build signed desktop installers
         if: inputs.signed && runner.os != 'Linux'
         env:
@@ -69,7 +75,7 @@ jobs:
         shell: bash
         run: |
           if [ "$RUNNER_OS" = macOS ]; then
-            npm run desktop:package -- --config.forceCodeSigning=true --config.mac.notarize=true
+            npm run desktop:package -- --arm64 --x64 --config.forceCodeSigning=true --config.mac.notarize=true
           else
             npm run desktop:package -- --config.forceCodeSigning=true
           fi
@@ -109,6 +115,14 @@ jobs:
             }
             Write-Output 'EstateDesk uninstalled successfully.'
           }
+      - name: Verify both Mac installer files
+        if: runner.os == 'macOS'
+        shell: bash
+        run: |
+          shopt -s nullglob
+          arm64=(apps/desktop/release/*-arm64.dmg)
+          intel=(apps/desktop/release/*-x64.dmg)
+          test "${#arm64[@]}" = 1 && test "${#intel[@]}" = 1
       - uses: actions/upload-artifact@v4
         with:
           name: desktop-${{ matrix.os }}

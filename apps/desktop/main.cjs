@@ -110,14 +110,14 @@ function createWindow() {
     if (current.pathname === "/login") {
       revokePermissions();
       resetAlertsSession();
+      const loginUrl = current.href;
+      current.searchParams.set("source", "desktop");
       if (linkedWorkspace) {
         const target = new URL(linkedWorkspace);
         const returnTo = target.pathname + target.search + target.hash;
-        if (workspaceUrl(returnTo, origin) && current.searchParams.get("returnTo") !== returnTo) {
-          current.searchParams.set("returnTo", returnTo);
-          void contents.loadURL(current.href).catch(() => {});
-        }
+        if (workspaceUrl(returnTo, origin)) current.searchParams.set("returnTo", returnTo);
       }
+      if (current.href !== loginUrl) void contents.loadURL(current.href).catch(() => {});
     }
     linkedWorkspace = undefined;
   });
@@ -140,7 +140,7 @@ function createWindow() {
     retryTimer = setInterval(() => { void reconnect(); }, 5000);
   });
   pendingUrl = undefined;
-  void contents.loadURL(linkedWorkspace ?? `${origin}/login?source=desktop`).catch(() => {});
+  void contents.loadURL(linkedWorkspace ?? `${origin}/register?source=desktop`).catch(() => {});
 }
 
 if (!app.requestSingleInstanceLock()) app.quit();

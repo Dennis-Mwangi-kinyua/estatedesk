@@ -1,6 +1,6 @@
 {
   "name": "@estatedesk/desktop",
-  "version": "0.2.2",
+  "version": "0.2.3",
   "private": true,
   "description": "EstateDesk desktop workspace",
   "author": "EstateDesk",
@@ -29,6 +29,7 @@
       "package.json"
     ],
     "mac": {
+      "artifactName": "EstateDesk-${version}-${arch}.${ext}",
       "target": [
         "dmg",
         "zip"

@@ -1,5 +1,8 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { redirect } from "next/navigation";
+import { getUserSession } from "@/lib/auth/session";
+import { DesktopAuthPage } from "../_components/desktop-auth-page";
 import { ArrowRight, FileText, LockKeyhole, MessageSquare } from "lucide-react";
 import { BellRing as Bell, Building2, CircleCheck as CheckCircle2, ClipboardCheck, Droplets, House as Home, KeyRound, Landmark, ShieldCheck, Wrench } from "@/components/shared/colored-icons";
 import { RegisterRequestForm } from "./register-request-form";
@@ -90,6 +93,7 @@ const workflow = [
 ];
 
 type SearchParams = Promise<{
+  source?: string;
   intent?: string;
   request?: string;
   ref?: string;
@@ -154,6 +158,20 @@ export default async function RegisterPage({
   searchParams: SearchParams;
 }) {
   const params = await searchParams;
+  if (params.source === "desktop") {
+    if (await getUserSession()) redirect("/dashboard");
+    return (
+      <DesktopAuthPage title="Create a free workspace">
+        <div className="space-y-4 p-5 sm:p-6">
+          <RegisterRequestForm referralCode={(params.ref ?? params.referral ?? "").trim()} desktop />
+          <p className="text-sm text-muted-foreground">
+            Already have an account? <Link href="/login?source=desktop" className="font-semibold text-primary underline underline-offset-4">Sign in</Link>
+          </p>
+        </div>
+      </DesktopAuthPage>
+    );
+  }
+
   const demo = params.intent === "demo";
   const message = requestMessage(params.request);
   const referralCode = (params.ref ?? params.referral ?? "").trim();

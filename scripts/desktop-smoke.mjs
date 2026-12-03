@@ -44,7 +44,7 @@ try {
     timeout: 30_000,
   });
   const page = await application.firstWindow();
-  await page.waitForURL(`${origin}/login?source=desktop`);
+  await page.waitForURL(`${origin}/register?source=desktop`);
   await page.getByRole("heading", { name: "Desktop workspace" }).waitFor();
   assert.equal(await application.evaluate(async ({ Menu, shell }) => {
     const help = Menu.getApplicationMenu().items.find(item => item.label === "Help");
@@ -85,7 +85,7 @@ try {
     app.emit("second-instance", {}, ["estatedesk://open/dashboard/org/issues/smoke?view=report#notes"]);
   });
   await page.waitForURL(url => url.pathname === "/login" &&
-    url.searchParams.get("returnTo") === "/dashboard/org/issues/smoke?view=report#notes");
+    url.searchParams.get("source") === "desktop" && url.searchParams.get("returnTo") === "/dashboard/org/issues/smoke?view=report#notes");
   async function simulateOutage(target) {
     workspaceOffline = true;
     await application.evaluate(({ BrowserWindow }, url) => {
