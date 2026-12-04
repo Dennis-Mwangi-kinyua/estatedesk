@@ -5,7 +5,7 @@ import {
   ORG_ASSIGNMENT_ROLES,
   type IssueStatusFilter,
   type OrgIssue,
-} from "./types";
+} from "@/lib/issues/organization/types";
 
 export function formatDate(value: Date | string | null | undefined) {
   if (!value) return "—";

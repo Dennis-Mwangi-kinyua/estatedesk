@@ -20,6 +20,7 @@ function pageHref(category: string | undefined, location: string, page: number, 
 export async function ProviderDirectory({ filters, orgView = false }: { filters: DirectoryParams; orgView?: boolean }) {
   const location = typeof filters.location === "string" ? filters.location.trim().slice(0, 160) : "";
   const category = SERVICE_CATEGORIES.find(value => value === filters.category);
+  const filtered = Boolean(category || location);
   const requestedPage = Number.parseInt(filters.page ?? "1", 10);
   const page = Number.isFinite(requestedPage) ? Math.max(1, requestedPage) : 1;
   const where = { ...visibleProviderWhere, ...(category ? { category } : {}), ...(location ? { location: { contains: location, mode: "insensitive" as const } } : {}) };
@@ -74,7 +75,22 @@ export async function ProviderDirectory({ filters, orgView = false }: { filters:
           );
         })}
       </div>
-      {!providers.length ? <div className={`${panelClass} py-12 text-center`}><h2 className="text-lg font-semibold">No approved providers match these filters</h2><p className="mt-2 text-sm text-muted-foreground">Try a broader service area or choose a different category.</p></div> : null}
+      {!providers.length && (
+        <section className={`${panelClass} py-12 text-center`}>
+          <h2 className="text-lg font-semibold">{filtered ? "No approved providers match these filters" : "No approved providers are listed yet"}</h2>
+          {filtered && (
+            <Link className="mt-2 inline-flex min-h-11 items-center text-sm font-semibold underline" href={pageHref(undefined, "", 1, orgView)}>
+              Clear filters
+            </Link>
+          )}
+          {!orgView && (
+            <div className="mt-4 flex flex-wrap justify-center gap-3">
+              <Link className="inline-flex min-h-11 items-center rounded-xl bg-primary px-4 text-sm font-semibold text-primary-foreground" href="/contact?topic=property-service#contact-sales">Ask for help finding a provider</Link>
+              <Link className="inline-flex min-h-11 items-center rounded-xl border border-border px-4 text-sm font-semibold" href="/service-providers/register">Apply to join the directory</Link>
+            </div>
+          )}
+        </section>
+      )}
       {pageCount > 1 ? <nav aria-label="Provider directory pages" className="flex items-center justify-center gap-3"><Link aria-disabled={currentPage === 1} className={`inline-flex min-h-11 items-center rounded-lg border border-border px-4 py-2 text-sm font-semibold ${currentPage === 1 ? "pointer-events-none opacity-40" : "hover:bg-muted"}`} href={pageHref(category, location, Math.max(1, currentPage - 1), orgView)}>Previous</Link><span className="text-sm text-muted-foreground">{currentPage} / {pageCount}</span><Link aria-disabled={currentPage === pageCount} className={`inline-flex min-h-11 items-center rounded-lg border border-border px-4 py-2 text-sm font-semibold ${currentPage === pageCount ? "pointer-events-none opacity-40" : "hover:bg-muted"}`} href={pageHref(category, location, Math.min(pageCount, currentPage + 1), orgView)}>Next</Link></nav> : null}
       <p className="text-xs text-muted-foreground">Reviews are posted only after organisations confirm completed work. “Profile reviewed” means the EstateDesk team has reviewed the provider application; it does not guarantee workmanship or identity-document verification.</p>
     </div>

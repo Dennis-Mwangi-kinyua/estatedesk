@@ -1,6 +1,19 @@
-## CSV file selection update — 18 November 2026
+## Management feature coverage — 1 December 2026
 
-Native imports now offer a CSV document picker with a 1 MB file limit, a 250,000-character content limit, BOM removal and rejection of binary content. Files still require server validation and explicit import confirmation. Temporary picker copies are deleted after reading. Excel workbooks must first be exported as UTF-8 CSV. This adds a native dependency and requires rebuilding the app; installed-device picker acceptance remains outstanding. See [installable release instructions](INSTALLABLE_RELEASES.md). Earlier dated statements about missing file selection below are historical.
+The native organization workspace supports issue status changes, caretaker assignment, scheduling and rescheduling move-out inspections, sharing completed inspection reports, and releasing a closed move-out's unit for rental once maintenance is complete. These actions reuse the web's organization and record-scope checks. Issue status actions follow the web's available transitions, and inspection scheduling checks the appointment version before saving.
+
+Native organization search covers units, property names, tenants, leases, payment references and maintenance titles. Mobile collections also includes an account statement with rent, water, deposits, allocations and unapplied credit. Organization-wide payment managers can assign and match existing payments from the native bank exception queue. Recording a new bank payment from an exception uses the web or desktop form.
+
+WhatsApp maintenance accepts `REPORT <description>` and photos with that caption from a uniquely verified number with one active tenancy. Send `STATUS` for the latest ticket or `STATUS <reference>` for a specific ticket. Photo evidence uses the existing private Cloudflare Images integration. Provider acceptance requires a configured Meta number and a live signed webhook test.
+
+| Role | Mobile coverage in the reviewed workflows | Remaining mobile work |
+| --- | --- | --- |
+| Organization administrator, manager and office staff | Caretaker assignment, issue status and completion report review, scoped move-out inspection scheduling, inspection PDF sharing, unit release, financial closeout and recording approved refunds with evidence | Installed-device acceptance for settlement, arrears approval and refund evidence |
+| Accountant or staff with payment verification permission | Verify or reject eligible pending payments. Organization-wide payment managers can match bank CSV, reconcile, dispute and reverse eligible payments. | Installed-device acceptance for reconciliation and reversal |
+| Caretaker | Assigned issues, field inspection completion and saved field drafts | Installed-device acceptance for camera attachments, offline recovery and draft submission |
+| Tenant | Move-out requests and progress, inspection details, and lease signing | Installed-device acceptance for document opening, signature capture and submission |
+
+Windows supports workspace links and opt-in notification-area alerts after the main window closes. Quitting EstateDesk stops delivery. Mobile imports accept CSV and Excel workbooks through the same server preview and confirmation. See [desktop behavior](../apps/desktop/README.md), [mobile import instructions](../apps/mobile/README.md) and [installable release instructions](INSTALLABLE_RELEASES.md).
 
 # Cross-platform readiness — 9 November 2026
 

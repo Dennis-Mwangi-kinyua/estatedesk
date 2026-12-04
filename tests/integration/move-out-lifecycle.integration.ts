@@ -56,6 +56,31 @@ test("post-handover debt payment clears ledger without new recurring billing", {
   } finally { await f.cleanup(); }
 });
 
+test("mobile confirmation requires the exact reviewed report, handover date and refund amount", { skip }, async () => {
+  const f = await fixture();
+  try {
+    const date = String(f.form.get("actualMoveOutDate"));
+    const reportData = {
+      orgId: f.org.id, actorUserId: f.actor.id, entityType: "MoveOutNotice", entityId: f.notice.id,
+      action: "MOVE_OUT_REPORT_GENERATED",
+    };
+    const amounts = { outstandingBills: 11000, depositHeld: 12000, itemisedCosts: [{ description: "Door repair", amount: 500 }] };
+    const report = await f.prisma.auditLog.create({ data: { ...reportData, metadata: { ...amounts, handoverDate: "2020-01-01" } } });
+    f.form.set("expectedReportId", "stale-mobile-report");
+    await assert.rejects(f.close(), /reviewed report has changed/);
+    f.form.set("expectedReportId", report.id);
+    await assert.rejects(f.close(), /reviewed handover date has changed/);
+    const current = await f.prisma.auditLog.create({ data: {
+      ...reportData, createdAt: new Date(report.createdAt.getTime() + 1), metadata: { ...amounts, handoverDate: date },
+    } });
+    f.form.set("expectedReportId", current.id);
+    await f.close();
+    await assert.rejects(f.refund(undefined, "499.99"), /refund amount changed/);
+    await f.refund(undefined, "500.00");
+    await assertBalanced(f.prisma, f.org.id);
+  } finally { await f.cleanup(); }
+});
+
 test("simultaneous closeouts and refunds each create one settlement only", { skip }, async () => {
   const f = await fixture();
   try {

@@ -1,3 +1,4 @@
+import { SystemStatusButton } from "./src/components/system-status-button";
 import { AppErrorBoundary } from "./src/components/app-error-boundary";
 import { AppIcon } from "./src/components/app-icon";
 import { mobileTheme } from "./src/components/ui";
@@ -205,6 +206,12 @@ function Workspace() {
           <Text style={styles.caption}>New service provider?{" "}
             <Text accessibilityRole="link" style={styles.link} onPress={() => openRegistration("/service-providers/register")}>Create a provider account</Text>
           </Text>
+          <Button label={accountHelp ? "Hide account help" : "Account help"} onPress={() => setAccountHelp(value => !value)} secondary />
+          {accountHelp ? <View style={styles.card}><Text accessibilityRole="header" style={styles.cardTitle}>Signing in</Text><Text style={styles.subtitle}>Use the email or username and password provided by your organization. Use “Forgot password?” to request a secure reset link. Contact your organization administrator if your account is disabled. Check your connection and try again if the service is unavailable.</Text></View> : null}
+          <Button label="Forgot password?" onPress={() => { setPasswordRecoveryMode(true); setAccountHelp(false); setError(""); }} secondary />
+          <Button label="Guest stay access" onPress={() => { setGuestMode(true); setAccountHelp(false); setError(""); }} secondary />
+          <SystemStatusButton />
+          <Button label="Browse vacancies" onPress={() => { setVacancyMode(true); setAccountHelp(false); setError(""); }} secondary />
         </> : offline ? <OfflineWorkspace session={session} reconnect={async () => { setSession(await getSession()); setOffline(false); setError(""); }} onError={handleError} logout={() => void logout()} loggingOut={loggingOut} /> : <Workflows key={`${session.userId}:${session.organizationId}:${session.role}:${session.platformRole}`} session={session} loggingOut={loggingOut}
           tenantTab={tenantTab} selectTenantTab={chooseTenantTab} onNavigationChange={onNavigationChange}
           refreshSession={async () => { setError(""); setSession(await getSession()); }}

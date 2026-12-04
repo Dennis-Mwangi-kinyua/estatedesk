@@ -1,9 +1,13 @@
+import { nativeBankExceptionDefinition } from "./native-bank-exceptions";
+import { nativePaymentActions, nativePaymentDefinition } from "./native-payment-actions";
 import { nativePrivacyDefinition } from "./native-privacy";
 import { nativeLandlordPageActions, nativeLandlordDefinition } from "./native-landlord-actions";
 import { nativeCollectionDefinition } from "./native-collections";
 import { nativeCrmDefinition, nativeCrmPageActions } from "./native-crm";
 import "server-only";
 import { nativeResolutionDefinition, nativeResolutionActions } from "./native-resolution-actions";
+import { nativeIssueDefinition } from "./native-issue-actions";
+import { nativeMoveOutDefinition } from "./native-move-out-actions";
 import { nativeOperatorPageActions, nativeOperatorRecordActions, nativeOperatorActionDefinition } from "./native-operator-actions";
 import { nativeAgreementPageActions, nativeAgreementRecordActions, nativeAgreementActionDefinition } from "./native-agreement-actions";
 import { nativeIdentityPageActions, nativeIdentityRecordActions, nativeIdentityActionDefinition } from "./native-identity-actions";
@@ -33,6 +37,7 @@ const options = (values: readonly string[]) => values.map(value => ({ value, lab
 
 export function nativePageActions(session: AppSession, kind: MobileWorkspaceKind, path: string): NativeActionLink[] {
   if (kind === "landlord") return [];
+  if (kind === "organization" && path === "/dashboard/org/payments") return nativePaymentActions(session);
   if (kind === "organization" && path === "/dashboard/org/airbnb" && session.membershipScope?.scopeType === "ORG" && ["ADMIN", "MANAGER"].includes(session.activeOrgRole ?? "")) return [{id:"bnb.listing.create",title:"Create BnB listing"}];
   const landlords = nativeLandlordPageActions(session, kind, path);
   if (landlords.length) return landlords;
@@ -90,6 +95,10 @@ export function nativeRecordActions(kind: MobileWorkspaceKind, path: string, sta
 
 export async function nativeActionDefinition(session: AppSession, kind: MobileWorkspaceKind, path: string, actionId: string, recordId?: string): Promise<NativeActionDefinition | null> {
   if (kind === "landlord") return null;
+  if (kind === "organization" && actionId.startsWith("bank-exception.")) return nativeBankExceptionDefinition(session, path, actionId, recordId);
+  if (kind === "organization" && actionId.startsWith("payment.")) return nativePaymentDefinition(session, path, actionId, recordId);
+  if (kind === "organization" && actionId.startsWith("issue.")) return nativeIssueDefinition(session, path, actionId, recordId);
+  if (kind === "organization" && actionId.startsWith("move-out.")) return nativeMoveOutDefinition(session, path, actionId, recordId);
   if (actionId.startsWith("privacy.")) return nativePrivacyDefinition(session, kind, path, actionId, recordId);
   if (actionId.startsWith("landlord.")) return nativeLandlordDefinition(session, kind, path, actionId, recordId);
   if (actionId.startsWith("collection.")) return nativeCollectionDefinition(session, kind, path, actionId, recordId);

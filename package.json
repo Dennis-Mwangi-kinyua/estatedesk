@@ -1,6 +1,6 @@
 {
   "name": "estatedesk",
-  "version": "0.2.1",
+  "version": "0.2.2",
   "private": true,
   "workspaces": [
     "apps/*",
@@ -105,8 +105,11 @@
   },
   "overrides": {
     "@prisma/config": {
-      "effect": "^3.22.1",
-      "deepmerge-ts": "^8.0.2"
+      "deepmerge-ts": "^8.0.2",
+      "effect": "^3.22.1"
+    },
+    "@expo/fingerprint": {
+      "minimatch": "^11.0.1"
     },
     "prisma": {
       "mysql2": "^3.24.6"

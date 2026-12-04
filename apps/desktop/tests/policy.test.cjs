@@ -1,6 +1,6 @@
 const { test } = require("node:test");
 const assert = require("node:assert/strict");
-const { appOrigin, trustedNavigation, externalUrl, publicRegistration } = require("../policy.cjs");
+const { appOrigin, trustedNavigation, externalUrl, publicRegistration, desktopLink } = require("../policy.cjs");
 
 test("packaged apps only use the production origin", () => {
   assert.equal(appOrigin(), "https://estatedesk.co.ke");
@@ -32,4 +32,18 @@ test("account creation opens on the website while sign-in and recovery stay in t
   assert.equal(publicRegistration(`${origin}/login`, origin), false);
   assert.equal(publicRegistration(`${origin}/forgot-password`, origin), false);
   assert.equal(publicRegistration("https://example.com/register", origin), false);
+});
+
+test("protocol links keep workspace paths, queries and fragments on the configured origin", () => {
+  const origin = appOrigin();
+  assert.equal(desktopLink("estatedesk://open/dashboard/org/issues/abc?tab=details#notes", origin),
+    `${origin}/dashboard/org/issues/abc?tab=details#notes`);
+  for (const link of [
+    "estatedesk://open//example.com/dashboard",
+    "estatedesk://open/dashboard/%2e%2e/api",
+    "estatedesk://open/dashboard/%5c%5cexample.com",
+    "estatedesk://open@someone.example/dashboard",
+    "estatedesk://open/login?returnTo=/dashboard",
+    "estatedesk://open/dashboarding",
+  ]) assert.equal(desktopLink(link, origin), null);
 });

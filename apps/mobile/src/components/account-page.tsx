@@ -1,3 +1,4 @@
+import { SystemStatusButton } from "./system-status-button";
 import { AccountDeletionPanel } from "./account-deletion";
 import { useState } from "react";
 import { ActivityIndicator, Alert, Image, Pressable, StyleSheet, Text, useWindowDimensions, View } from "react-native";
@@ -102,6 +103,7 @@ export function AccountPage({ session, busy, loggingOut, logout, open, refreshSe
       </Pressable>)}
     </View>
 
+    <SystemStatusButton />
     <AccountDeletionPanel />
     <View style={s.logout}>
       <View style={s.logoutCopy}><Text style={s.logoutTitle}>Sign out</Text><Text style={styles.subtitle}>End this session on this device.</Text></View>

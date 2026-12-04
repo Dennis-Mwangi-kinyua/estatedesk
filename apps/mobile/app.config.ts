@@ -1,10 +1,11 @@
 import designTokens from "../../packages/design-tokens/tokens.json";
+import manifest from "./package.json";
 import type { ExpoConfig } from "expo/config";
 
 const config: ExpoConfig = {
   name: "EstateDesk",
   slug: "estatedesk",
-  version: "0.1.0",
+  version: manifest.version,
   platforms: ["ios", "android"],
   scheme: "estatedesk",
   orientation: "default",

@@ -2,7 +2,7 @@ import Link from "@/components/navigation/workspace-link";
 import { requireManagementAccess } from "@/lib/permissions/guards";
 import { canAccessWorkspacePath } from "@/lib/permissions/workspace-access";
 import { prisma } from "@/lib/prisma";
-import { buildIssueDetailHref } from "@/app/(app)/dashboard/org/issues/_lib/helpers";
+import { buildIssueDetailHref } from "@/lib/issues/organization/helpers";
 import { encodePublicId } from "@/lib/public-id";
 import { scopedIssueWhere, scopedPaymentWhere, scopedPropertyWhere, scopedUnitWhere } from "@/lib/permissions/record-scope";
 

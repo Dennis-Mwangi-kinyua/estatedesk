@@ -1,11 +1,44 @@
-const { app, BrowserWindow, dialog, Menu, shell } = require("electron");
+const { app, BrowserWindow, dialog, Menu, Notification, Tray, session: electronSession, shell } = require("electron");
+const path = require("node:path");
 const { installPermissions } = require("./permissions.cjs");
 const { appOrigin, trustedNavigation, externalUrl, publicRegistration } = require("./policy.cjs");
+const { desktopLink } = require("./policy.cjs");
 
 app.enableSandbox();
 const origin = appOrigin(app.isPackaged ? undefined : process.env.ESTATEDESK_DESKTOP_URL, app.isPackaged);
 let window;
+let tray;
+let ready = false;
 let checkForUpdates = () => {};
+let loadWorkspace = () => {};
+let pendingUrl = process.argv.map(arg => desktopLink(arg, origin)).find(Boolean);
+
+function showWorkspace(url) {
+  if (!window || window.isDestroyed()) {
+    if (url) pendingUrl = url;
+    if (ready) createWindow();
+    return;
+  }
+  if (window.isMinimized()) window.restore();
+  window.focus();
+  if (url) loadWorkspace(url);
+}
+
+app.on("open-url", (event, url) => {
+  event.preventDefault();
+  const target = desktopLink(url, origin);
+  if (target) showWorkspace(target);
+});
+
+async function openSystemStatus() {
+  try {
+    await shell.openExternal(new URL("/status", appOrigin()).href);
+  } catch {
+    if (window && !window.isDestroyed()) {
+      dialog.showErrorBox("System status", "Open estatedesk.co.ke/status in your browser.");
+    }
+  }
+}
 
 function createWindow() {
   window = new BrowserWindow({
@@ -34,7 +67,26 @@ function createWindow() {
     finally { externalPrompt = false; }
   };
   const revokePermissions = installPermissions(session, contents, window, origin, dialog);
-  contents.on("did-navigate", (_event, url) => { if (new URL(url).pathname.startsWith("/login")) revokePermissions(); });
+  let linkedWorkspace = pendingUrl;
+  loadWorkspace = target => {
+    linkedWorkspace = target;
+    void contents.loadURL(target).catch(() => {});
+  };
+  contents.on("did-navigate", (_event, url) => {
+    const current = new URL(url);
+    if (current.pathname === "/login") {
+      revokePermissions();
+      if (linkedWorkspace) {
+        const target = new URL(linkedWorkspace);
+        const returnTo = target.pathname + target.search + target.hash;
+        if (current.searchParams.get("returnTo") !== returnTo) {
+          current.searchParams.set("returnTo", returnTo);
+          void contents.loadURL(current.href).catch(() => {});
+        }
+      }
+    }
+    linkedWorkspace = undefined;
+  });
   contents.setWindowOpenHandler(({ url }) => {
     if (trustedNavigation(url, origin) && !publicRegistration(url, origin)) void contents.loadURL(url).catch(() => {});
     else void openExternal(url);
@@ -50,26 +102,67 @@ function createWindow() {
     if (!mainFrame || code === -3 || window.isDestroyed()) return;
     const result = await dialog.showMessageBox(window, {
       type: "warning", title: "EstateDesk is unavailable",
-      message: "Check your internet connection, then try again.", buttons: ["Retry", "Close"],
+      message: "Check your internet connection, then try again.", buttons: ["Retry", "Close", "System status"], cancelId: 1,
     });
     if (window.isDestroyed()) return;
     if (result.response === 0) void contents.loadURL(`${origin}/login?source=desktop`).catch(() => {});
+    else if (result.response === 2) void openSystemStatus();
     else window.close();
   });
-  void contents.loadURL(`${origin}/login?source=desktop`).catch(() => {});
+  pendingUrl = undefined;
+  void contents.loadURL(linkedWorkspace ?? `${origin}/login?source=desktop`).catch(() => {});
 }
 
 if (!app.requestSingleInstanceLock()) app.quit();
 else {
-  app.on("second-instance", () => { if (window && !window.isDestroyed()) { if (window.isMinimized()) window.restore(); window.focus(); } });
+  app.on("second-instance", (_event, args) => {
+    showWorkspace(args.map(arg => desktopLink(arg, origin)).find(Boolean));
+  });
   app.whenReady().then(() => {
+    if (app.isPackaged) app.setAsDefaultProtocolClient("estatedesk");
+    const desktopAlerts = process.platform === "win32" && Notification.isSupported();
+    const { installDesktopNotifications } = require("./notifications.cjs");
+    const setAlerts = installDesktopNotifications({ Notification, origin, session: electronSession.fromPartition("persist:estatedesk"), openWorkspace: showWorkspace });
+    if (desktopAlerts) app.setAppUserModelId("ke.co.estatedesk.desktop");
+    function setBackgroundAlerts(enabled) {
+      if (enabled && !tray) {
+        const iconPath = app.isPackaged
+          ? path.join(process.resourcesPath, "tray-icon.png")
+          : path.join(__dirname, "../web/public/icons/icon-192.png");
+        try {
+          tray = new Tray(iconPath);
+          tray.setToolTip("EstateDesk desktop alerts");
+          tray.setContextMenu(Menu.buildFromTemplate([
+            { label: "Open EstateDesk", click: () => showWorkspace() },
+            { label: "Quit EstateDesk", click: () => app.quit() },
+          ]));
+          tray.on("double-click", () => showWorkspace());
+        } catch {
+          tray?.destroy();
+          tray = undefined;
+          dialog.showErrorBox("Desktop alerts", "The Windows notification area is unavailable.");
+          return false;
+        }
+      } else if (!enabled) {
+        tray?.destroy();
+        tray = undefined;
+      }
+      setAlerts(enabled);
+      return enabled;
+    }
+    app.on("before-quit", () => setBackgroundAlerts(false));
     Menu.setApplicationMenu(Menu.buildFromTemplate([
       ...(process.platform === "darwin" ? [{ role: "appMenu" }] : []),
       { role: "fileMenu" }, { role: "editMenu" },
       { label: "View", submenu: [{ role: "reload" }, { role: "resetZoom" }, { role: "zoomIn" }, { role: "zoomOut" }, { role: "togglefullscreen" }] },
       { role: "windowMenu" },
-      { label: "Help", submenu: [{ label: "Check for updates", click: () => { void checkForUpdates(); } }] },
+      { label: "Help", submenu: [
+        { label: "System status", click: () => { void openSystemStatus(); } },
+        { label: "Check for updates", click: () => { void checkForUpdates(); } },
+        ...(desktopAlerts ? [{ label: "Keep desktop alerts running", type: "checkbox", click: item => { item.checked = setBackgroundAlerts(item.checked); } }] : []),
+      ] },
     ]));
+    ready = true;
     createWindow();
     if (app.isPackaged && ["win32", "darwin"].includes(process.platform)) {
       const { autoUpdater } = require("electron-updater");
@@ -78,5 +171,5 @@ else {
     }
     app.on("activate", () => { if (BrowserWindow.getAllWindows().length === 0) createWindow(); });
   });
-  app.on("window-all-closed", () => { if (process.platform !== "darwin") app.quit(); });
+  app.on("window-all-closed", () => { if (process.platform !== "darwin" && !tray) app.quit(); });
 }

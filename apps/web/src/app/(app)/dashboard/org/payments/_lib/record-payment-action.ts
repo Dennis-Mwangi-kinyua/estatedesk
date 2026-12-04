@@ -2,8 +2,8 @@
 import { prisma } from "@/lib/prisma";
 import { requireOrgPermission } from "@/lib/permissions/guards";
 import { memberHasOrgPermission } from "@/lib/permissions/role-matrix";
-import { readString, revalidatePaymentSurfaces } from "./payment-action-shared";
-import { verifyPayment } from "./verify-payment";
+import { readString, revalidatePaymentSurfaces } from "@/lib/payments/payment-action-shared";
+import { verifyPayment } from "@/lib/payments/verify-payment";
 import { normalizeTransactionReference, isUniqueConstraintError } from "@/lib/payments/transaction-reference";
 import { parseMoveOutDate, nairobiDate } from "@/lib/move-outs/validation";
 import { createPaymentProofAsset } from "@/lib/payments/proof";

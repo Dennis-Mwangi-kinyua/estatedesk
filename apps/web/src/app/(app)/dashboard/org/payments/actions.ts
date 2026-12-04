@@ -8,11 +8,11 @@ export {
 
 export {
   reverseVerifiedPaymentAction,
-} from "./_lib/reverse-payment-actions";
+} from "@/lib/payments/reverse-payment-actions";
 
 export {
   disputePaymentReconciliationAction,
   importBankStatementAction,
   reconcilePaymentAction,
-} from "./_lib/reconciliation-actions";
+} from "@/lib/payments/reconciliation-actions";
 

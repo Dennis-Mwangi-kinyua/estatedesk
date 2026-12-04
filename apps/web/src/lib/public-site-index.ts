@@ -180,10 +180,17 @@ export const publicSiteIndexItems: readonly PublicSiteIndexItem[] = [
     changefreq: "monthly",
   },
   {
+    title: "Downloads",
+    path: "/downloads",
+    description: "EstateDesk app downloads for Windows, iOS, and Android.",
+    priority: "0.5",
+    changefreq: "monthly",
+  },
+  {
     title: "Status",
     path: "/status",
     description:
-      "System status page that points to EstateDesk health checks and external incident communication when configured.",
+      "Live EstateDesk application health and a link to public incident history when configured.",
     priority: "0.5",
     changefreq: "monthly",
   },

@@ -25,6 +25,7 @@ export const ActivityIndicator = () => <span>Loading</span>;
 export const InputAccessoryView = View;
 export const KeyboardAvoidingView = View;
 export const Linking = {openURL: async () => {}};
+export const Alert = {alert() {}};
 export const RefreshControl = ({children}) => <aside>{children}</aside>;
 export const ScrollView = forwardRef(({children,refreshControl},ref) => {
   useImperativeHandle(ref,()=>({scrollTo(){}}));
@@ -81,7 +82,7 @@ test("iOS and Android retain the selected service when refresh availability chan
           : args.path === "./src/api" ? `export class ApiError extends Error {};
             export const hasSavedSession=async()=>true;
             export const getSession=async()=>({userId:'fixture',organizationId:'org',role:'TENANT',platformRole:'USER',requiresAccountSetup:false});
-            export const getCachedSession=getSession; export const signIn=async()=>{}; export const signOut=async()=>{}; export const websiteUrl=()=>'';`
+            export const getCachedSession=getSession; export const signIn=async()=>{}; export const signOut=async()=>{}; export const websiteUrl=()=>''; export const systemStatusUrl=()=>'https://estatedesk.co.ke/status';`
           : args.path.endsWith("app-error-boundary") ? `export const AppErrorBoundary=({children})=>children;`
           : args.path.endsWith("tenant-navigation") ? `export const TenantNavigation=()=>null;`
           : args.path.endsWith("tenant-workspace") ? `export const TenantWorkspace=()=>null;`

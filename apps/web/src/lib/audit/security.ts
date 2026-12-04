@@ -101,14 +101,15 @@ export async function writeAuditLog(input: {
   metadata?: Prisma.InputJsonObject;
   beforeState?: Prisma.InputJsonObject | null;
   afterState?: Prisma.InputJsonObject | null;
-}) {
+}, transaction?: Prisma.TransactionClient) {
+  const db = transaction ?? prisma;
   try {
     const request = await getRequestAuditMetadata();
     const page = auditPage({ entityType: input.entityType, entityId: input.entityId, metadata: input.metadata }) ?? request.pathname;
 
     if (!input.orgId) {
       const auditId = `audit_${crypto.randomUUID().replace(/-/g, "")}`;
-      await prisma.$executeRaw(
+      await db.$executeRaw(
         Prisma.sql`
           insert into "AuditLog" (
             "id",
@@ -145,7 +146,7 @@ export async function writeAuditLog(input: {
       return;
     }
 
-    await prisma.auditLog.create({
+    await db.auditLog.create({
       data: {
         orgId: input.orgId,
         actorUserId: input.actorUserId,
@@ -165,6 +166,7 @@ export async function writeAuditLog(input: {
       },
     });
   } catch (error) {
+    if (transaction) throw error;
     logServerError("audit.write", error, {
       action: input.action,
       entityType: input.entityType,

@@ -54,6 +54,10 @@ function baseUrl() {
 }
 
 
+export function systemStatusUrl() {
+  return new URL("/status", baseUrl()).href;
+}
+
 async function request(path: string, options: { method?: string; body?: unknown; form?: FormData; anonymous?: boolean; guestToken?: string } = {}) {
   const origin = baseUrl();
   const sessionCookie = options.anonymous ? null : await readSessionCookie();
@@ -306,6 +310,9 @@ export async function shareTenantDocument(url: string) {
   const path = tenantDocumentPath(url, baseUrl());
   if (!path) throw new Error("This document link is unavailable.");
   return downloadPdf(path, "tenant-document", true);
+}
+export async function shareOrganizationInspection(id: string) {
+  return downloadPdf(`/api/mobile/org/inspections/${encodeURIComponent(id)}/report`, `inspection-${id.replace(/[^a-zA-Z0-9-]/g, "")}`, true);
 }
 async function downloadPdf(path: string, filename: string, share: boolean) {
   const cookie = await readSessionCookie();

@@ -1,3 +1,4 @@
+import Image from "next/image";
 import { CalendarDays, MapPin, UserRound } from "lucide-react";
 import { ResolutionForm } from "@/app/(app)/dashboard/tenant/issues/_components/resolution-form";
 import {
@@ -66,7 +67,9 @@ export function IssueHistoryCards({ issues }: { issues: TenantIssue[] }) {
                 <UserRound aria-hidden="true" className="size-3.5 shrink-0" />
                 <span className="truncate">{issue.assignedTo?.fullName ?? "Not assigned"}</span>
               </p>
-              {issue.photoAsset ? <p className="text-muted-foreground">Photo attached</p> : null}
+              {issue.photoAsset?.key.startsWith("/api/maintenance/evidence/")
+                ? <Image unoptimized src={issue.photoAsset.key} alt="Maintenance evidence" width={480} height={320} className="h-auto max-w-full rounded-lg" />
+                : issue.photoAsset ? <p className="text-muted-foreground">Photo attached</p> : null}
             </div>
 
             {latestReport?.status === "OFFICE_APPROVED" ? (

@@ -1,12 +1,12 @@
 import { DeferredLink } from "@/components/navigation/app-links";
-import type { IssueStatusFilter, OrgIssue } from "../_lib/types";
+import type { IssueStatusFilter, OrgIssue } from "@/lib/issues/organization/types";
 import {
   buildIssueDetailHref,
   formatDate,
   getIssueUnitLabel,
   getPriorityClasses,
   getStatusClasses,
-} from "../_lib/helpers";
+} from "@/lib/issues/organization/helpers";
 
 export function IssuesStageBoard({
   issues,

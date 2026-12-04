@@ -1,6 +1,6 @@
 import { UserCheck } from "lucide-react";
-import { assignCaretakerAction } from "../actions";
-import type { CaretakerOption, IssueStatusFilter } from "../_lib/types";
+import { assignCaretakerAction } from "@/lib/issues/organization-actions";
+import type { CaretakerOption, IssueStatusFilter } from "@/lib/issues/organization/types";
 
 export function IssueAssignmentCard({
   issueId,

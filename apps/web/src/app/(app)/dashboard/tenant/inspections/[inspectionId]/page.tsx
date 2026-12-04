@@ -9,7 +9,7 @@ import { ArrowDownToLine, ArrowLeft, User2 } from "lucide-react";
 import { CalendarDays, CircleCheck as CheckCircle2, ClipboardCheck, House as Home } from "@/components/shared/colored-icons";
 import { prisma } from "@/lib/prisma";
 import { requireTenantAccess } from "@/lib/permissions/guards";
-import { reportChecklistItems } from "@/app/(app)/dashboard/caretaker/inspections/[inspectionId]/_lib/constants";
+import { reportChecklistItems } from "@/lib/move-outs/inspection-checklist";
 import {
   decodePublicId,
   encodePublicId,

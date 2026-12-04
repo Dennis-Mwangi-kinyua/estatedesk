@@ -5,6 +5,7 @@ import * as DocumentPicker from "expo-document-picker";
 import { File } from "expo-file-system";
 import type { MobileImportKind, MobileImportResult } from "@estatedesk/contracts/mobile";
 import * as api from "../api";
+import { spreadsheetImportCsv } from "../spreadsheet-import";
 import { Button, Field, styles } from "./ui";
 
 /** CSV and preview tokens stay in memory and are never saved as form drafts. */
@@ -29,23 +30,30 @@ export function NativeImports({ onError, onMutationBusy = () => {}, onCommitted 
     return () => { active = false; };
   }, [kind, onError]);
 
-  const pickCsv = async () => {
+  const pickImportFile = async () => {
     if (inFlight.current) return;
     inFlight.current = true; setBusy(true); setError(""); onMutationBusy(true);
     let cachedFile: File | undefined;
     try {
-      const selection = await DocumentPicker.getDocumentAsync({ type: ["text/csv", "text/comma-separated-values", "text/plain", "application/csv"], copyToCacheDirectory: true, multiple: false });
+      const selection = await DocumentPicker.getDocumentAsync({
+        type: ["text/csv", "text/comma-separated-values", "text/plain", "application/csv", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"],
+        copyToCacheDirectory: true, multiple: false,
+      });
       if (selection.canceled) return;
       const asset = selection.assets[0];
       cachedFile = new File(asset.uri);
-      if (!asset.name.toLowerCase().endsWith(".csv")) throw new Error("Choose a CSV file. Export Excel spreadsheets as CSV first.");
-      if ((asset.size ?? cachedFile.size) > 1000000) throw new Error("Choose a CSV file smaller than 1 MB.");
-      const content = (await cachedFile.text()).replace(/^\uFEFF/, "");
-      if (content.length > 250000) throw new Error("CSV files must contain at most 250,000 characters.");
-      if (content.includes("\0")) throw new Error("Choose a UTF-8 CSV text file.");
+      const filename = asset.name.toLowerCase();
+      const excel = filename.endsWith(".xlsx");
+      if (!excel && !filename.endsWith(".csv")) throw new Error("Choose a CSV or Excel (.xlsx) file.");
+      if (Math.max(asset.size ?? 0, cachedFile.size) > 1_000_000) throw new Error("Choose a file no larger than 1 MB.");
+      const content = excel
+        ? await spreadsheetImportCsv(await cachedFile.arrayBuffer())
+        : (await cachedFile.text()).replace(/^\uFEFF/, "");
+      if (content.length > 250000) throw new Error("Import data must contain at most 250,000 characters.");
+      if (content.includes("\0")) throw new Error("The import file contains invalid text.");
       if (mounted.current) { setCsv(content); setResult(null); }
     } catch (cause) {
-      if (mounted.current) setError(cause instanceof Error ? cause.message : "Could not open CSV file.");
+      if (mounted.current) setError(cause instanceof Error ? cause.message : "Could not open the import file.");
     } finally {
       // Do not retain imported customer records in the application cache.
       try { if (cachedFile?.exists) cachedFile.delete(); } catch { /* OS cache cleanup remains available. */ }
@@ -78,13 +86,13 @@ export function NativeImports({ onError, onMutationBusy = () => {}, onCommitted 
   };
   return <View style={{ gap: 16 }}>
     <Text accessibilityRole="header" style={styles.title}>Import records</Text>
-    <Text style={styles.subtitle}>Export your spreadsheet as CSV. Choose the record type, choose a CSV file or paste it with its header, validate, then review and confirm.</Text>
+    <Text style={styles.subtitle}>Choose a CSV or Excel (.xlsx) file, or paste CSV with its header. Excel imports use the first worksheet. Format phone numbers and IDs as text to preserve leading zeroes.</Text>
     <View style={styles.card}>
       <Text style={styles.cardTitle}>1. Choose records</Text>
       {(["properties", "units", "tenants"] as const).map(value => <Button key={value} label={value} secondary selected={kind === value} disabled={busy} onPress={() => { setKind(value); setCsv(""); setResult(null); setError(""); }} />)}
       {template ? <><Text style={styles.label}>Example CSV — replace the sample records</Text><Text selectable style={styles.subtitle}>{template}</Text></> : null}
       <Text style={styles.cardTitle}>2. Choose or paste and validate</Text>
-      <Button label="Choose CSV file" secondary disabled={busy} onPress={() => { void pickCsv(); }} />
+      <Button label="Choose CSV or Excel file" secondary disabled={busy} onPress={() => { void pickImportFile(); }} />
       <Field label="CSV including column headers" value={csv} editable={!busy} multiline autoCorrect={false} autoCapitalize="none" maxLength={250000} onChangeText={value => { setCsv(value); setResult(null); setError(""); }} />
       <Button label="Validate CSV" disabled={busy || !csv.trim()} onPress={() => { void run(false); }} />
     </View>

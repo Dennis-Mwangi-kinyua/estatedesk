@@ -12,8 +12,8 @@ export async function latestArrearsApproval(db: Pick<Prisma.TransactionClient, "
   const metadata = event?.metadata && typeof event.metadata === "object" && !Array.isArray(event.metadata) ? event.metadata : {};
   return event ? { id: event.id, action: event.action, metadata } : null;
 }
-export async function approvalSettlement(db: Prisma.TransactionClient, orgId: string, noticeId: string, form: FormData) {
-  const notice = await db.moveOutNotice.findFirst({ where: { id: noticeId, status: "INSPECTION_COMPLETED", lease: { orgId, status: "ACTIVE", deletedAt: null } }, include: { lease: true, inspection: true, tenant: { select: { fullName: true } } } });
+export async function approvalSettlement(db: Prisma.TransactionClient, orgId: string, noticeId: string, form: FormData, unitScope?: Prisma.UnitWhereInput) {
+  const notice = await db.moveOutNotice.findFirst({ where: { id: noticeId, status: "INSPECTION_COMPLETED", lease: { orgId, status: "ACTIVE", deletedAt: null, ...(unitScope ? { unit: unitScope } : {}) } }, include: { lease: true, inspection: true, tenant: { select: { fullName: true } } } });
   if (!notice || notice.inspection?.status !== "COMPLETED") throw new Error("Complete the inspection before requesting arrears approval.");
   const date = parseMoveOutDate(String(form.get("actualMoveOutDate") ?? ""));
   if (date < notice.lease.startDate || nairobiDate(date) > nairobiDate()) throw new Error("Choose a handover date within the active lease and no later than today.");

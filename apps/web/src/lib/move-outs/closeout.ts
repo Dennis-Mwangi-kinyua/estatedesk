@@ -1,3 +1,4 @@
+import { latestMoveOutSettlementReport } from "./settlement-report";
 import { requireArrearsApproval } from "./arrears-approval";
 import { depositHeldCents, finalBillingIssues } from "./readiness";
 import { loadMoveOutBalances } from "./balances";
@@ -24,9 +25,12 @@ export async function closeMoveOut(tx: Prisma.TransactionClient, input: { notice
   if (moneyCents(settlement.depositHeld, "deposit held") !== await depositHeldCents(tx, notice.lease)) throw new Error("Deposit held must match the posted tenant deposit ledger. Reconcile deposit receipts before closing.");
   if (settlement.refundStatus === "REFUNDED") throw new Error("Close with refund pending, then record the paid refund with proof.");
   if (input.form.get("reportReviewed") !== "on") throw new Error("Generate and review the move-out report before handover.");
-  const report = await tx.auditLog.findFirst({ where: { orgId: input.orgId, entityType: "MoveOutNotice", entityId: notice.id, action: "MOVE_OUT_REPORT_GENERATED", createdAt: { gte: new Date(Date.now() - 24 * 60 * 60 * 1000) } }, orderBy: { createdAt: "desc" } });
+  const report = await latestMoveOutSettlementReport(tx, input.orgId, notice.id);
   if (!report) throw new Error("Generate a fresh move-out report before closing (within 24 hours).");
+  const expectedReport = input.form.get("expectedReportId");
+  if (expectedReport !== null && report.id !== expectedReport) throw new Error("The reviewed report has changed. Open the current settlement and review it again.");
   const reviewed = report.metadata && typeof report.metadata === "object" && !Array.isArray(report.metadata) ? report.metadata : {};
+  if (expectedReport !== null && reviewed.handoverDate !== nairobiDate(actualMoveOutDate)) throw new Error("The reviewed handover date has changed.");
   if (Number(reviewed.outstandingBills) !== settlement.outstandingBills || Number(reviewed.depositHeld) !== settlement.depositHeld || JSON.stringify(parseCostItems(JSON.stringify(reviewed.itemisedCosts ?? []))) !== JSON.stringify(settlement.itemisedCosts)) throw new Error("Settlement has changed. Generate the report with the current itemised costs and review it again.");
   if (notice.lease.status !== "ACTIVE" || actualMoveOutDate < notice.lease.startDate) throw new Error("The handover date must belong to the active lease.");
   await requireArrearsApproval(tx, input.orgId, notice.id, settlement, nairobiDate(actualMoveOutDate));
