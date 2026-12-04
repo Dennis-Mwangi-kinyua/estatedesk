@@ -3,7 +3,7 @@ import { randomUUID, digestStringAsync, CryptoDigestAlgorithm } from "expo-crypt
 import { File, Directory, Paths } from "expo-file-system";
 import type { MobileSession } from "@estatedesk/contracts/mobile";
 import { createDraftStore } from "./draft-store";
-export type { Draft } from "./draft-store";
+export type { Draft, DraftRecovery } from "./draft-store";
 const directory = () => new Directory(Paths.document, "estatedesk-field-drafts");
 export async function draftScope(session: MobileSession) {
   if (!session.userId || !session.organizationId) throw new Error("Refresh your workspace before saving a draft.");

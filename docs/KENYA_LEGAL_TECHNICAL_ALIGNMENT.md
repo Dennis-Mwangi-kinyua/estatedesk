@@ -23,7 +23,7 @@ Counsel should confirm controller/processor wording in customer contracts and pu
 | Privacy notice | `/privacy` | RBAC in `src/lib/permissions/`, private dashboard indexing | Aligned at high level; subprocessors now listed in privacy page |
 | Terms | `/terms` | `src/lib/terms.ts`, registration and subscription flows | Aligned at high level |
 | Security | `/security` | Session signing, audit logs, rate limits, security alerts | Claims should be reviewed against actual production configuration |
-| Data processing / retention | `/data-processing` | `src/lib/data-retention/report.ts`, `/api/cron/retention` | Retention enforcement is report-first; counsel should confirm sufficiency |
+| Data processing / retention | `/data-processing` | `apps/web/src/lib/data-retention/report.ts`, `/api/cron/retention` | The manual operation reports on soft-deleted records. The scheduled endpoint purges deleted organizations after the eligibility window. Counsel should review both procedures. |
 | Subprocessors | `/privacy` | `src/lib/legal/trust-content.ts`, `docs/ENVIRONMENT.md` | List is category-based until vendor names are finalized in contracts |
 | Exports | `/data-processing` | `src/lib/data-export/org-export.ts`, `SYNC_EXPORT_ROW_LIMIT` | Export access is admin-gated; row limits exist |
 | Audit logs | `/security` | `src/lib/audit/security.ts`, platform audit routes | Implemented |

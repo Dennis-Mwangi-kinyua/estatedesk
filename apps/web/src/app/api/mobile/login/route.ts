@@ -27,9 +27,10 @@ export async function POST(request: Request) {
     const form = new FormData();
     form.set("email", parsed.data.email);
     form.set("password", parsed.data.password);
+    if (parsed.data.authenticatorCode) form.set("authenticatorCode", parsed.data.authenticatorCode);
     try {
       const result = await loginAction({ success: false }, form);
-      return mobileJson({ error: result.error ?? "Unable to sign in." }, 401);
+      return mobileJson({ error: result.error ?? "Unable to sign in.", authenticatorRequired: result.authenticatorRequired }, 401);
     } catch (error) {
       if (!isRedirectError(error)) throw error;
       // Only a freshly issued session proves this login succeeded. Account

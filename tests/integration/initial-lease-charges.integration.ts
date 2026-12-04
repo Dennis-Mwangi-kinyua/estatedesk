@@ -51,3 +51,55 @@ test("new tenant gets first rent and deposit atomically; verified payments issue
     await f.prisma.$disconnect();
   }
 });
+
+test("two vacancy conversions compete for one unit and only the successful inquiry is linked", { skip: !databaseUrl }, async () => {
+  const [{ fixture }, { executeCreateTenantTransaction }, { Prisma }, { randomUUID }] = await Promise.all([
+    import("./move-out-fixture"),
+    import("../../apps/web/src/features/tenants/actions/_lib/create-tenant-transaction"),
+    import("@prisma/client"),
+    import("node:crypto"),
+  ]);
+  const f = await fixture();
+  const usernames: string[] = [];
+  try {
+    const unit = await f.prisma.unit.create({ data: {
+      propertyId: f.unit.propertyId, houseNo: "VACANT", rentAmount: 14000, depositAmount: 5000, status: "VACANT",
+    } });
+    const inputs = [];
+    for (const index of [1, 2]) {
+      const suffix = randomUUID().replaceAll("-", "").slice(0, 12);
+      const username = `vacancy${suffix}`;
+      usernames.push(username);
+      const inquiry = await f.prisma.vacancyInquiry.create({ data: {
+        orgId: f.org.id, unitId: unit.id, fullName: `Prospect ${index}`, phone: `2548${Date.now().toString().slice(-7)}${index}`,
+        email: `${username}@example.test`, message: "Viewing requested", status: "VIEWING_SCHEDULED",
+      } });
+      inputs.push({
+        orgId: f.org.id, inquiryId: inquiry.id, scope: { scopeType: "UNIT", scopeId: unit.id },
+        fullName: inquiry.fullName, phone: inquiry.phone, email: inquiry.email,
+        nationalId: null, kraPin: null, notes: null, statusRaw: "ACTIVE" as const,
+        nextOfKinName: "Kin", nextOfKinRelationship: "Sibling", nextOfKinPhone: "254700000000", nextOfKinEmail: null,
+        unitId: unit.id, leaseStartDate: new Date(), dueDay: 5,
+        monthlyRent: new Prisma.Decimal(14000), deposit: new Prisma.Decimal(5000),
+        username, password: "Test-only-password-123", actorUserId: f.actor.id,
+      });
+    }
+    const outcomes = await Promise.allSettled(inputs.map(executeCreateTenantTransaction));
+    assert.equal(outcomes.filter(result => result.status === "fulfilled").length, 1);
+    const leases = await f.prisma.lease.findMany({ where: { unitId: unit.id } });
+    assert.equal(leases.length, 1);
+    const inquiries = await f.prisma.vacancyInquiry.findMany({ where: { unitId: unit.id } });
+    const winner = inquiries.find(inquiry => inquiry.status === "CONVERTED");
+    assert.equal(winner?.convertedLeaseId, leases[0].id);
+    assert.equal(winner?.convertedTenantId, leases[0].tenantId);
+    const other = inquiries.find(inquiry => inquiry.id !== winner?.id);
+    assert.equal(other?.status, "VIEWING_SCHEDULED");
+    assert.equal(other?.convertedLeaseId, null);
+    assert.equal(await f.prisma.user.count({ where: { username: { in: usernames } } }), 1);
+    await assert.rejects(executeCreateTenantTransaction(inputs.find(input => input.inquiryId === winner?.id)!), /already converted/);
+  } finally {
+    await f.cleanup();
+    await f.prisma.user.deleteMany({ where: { username: { in: usernames } } });
+    await f.prisma.$disconnect();
+  }
+});

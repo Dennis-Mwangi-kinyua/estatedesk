@@ -9,10 +9,10 @@ import { AppIcon, IconTile } from "./app-icon";
 import { useCardGrid, cardGridStyles as g } from "./card-grid";
 import { DashboardAction, DashboardSection, dashboardStyles as s } from "./dashboard-ui";
 import { Button, styles } from "./ui";
-import { useDashboardResume } from "./use-dashboard-resume";
 
 /** Native dashboard and authorized native record tools. */
-export function ManagementHome({ session, busy, onError, initialKind, openNative, openTool, active = true }: {
+export function ManagementHome({ session, busy, onError, initialKind, openNative, openTool, active = true, refreshKey = 0 }: {
+  refreshKey?: number;
   session: MobileSession; busy: boolean; active?: boolean; onError: (error: unknown) => void; initialKind?: MobileWorkspaceKind;
   openNative: (screen: "portfolio" | "payment-review" | "gate" | "notifications" | "security") => void;
   openTool: (target: WorkspaceTarget) => void;
@@ -30,7 +30,6 @@ export function ManagementHome({ session, busy, onError, initialKind, openNative
   const [query, setQuery] = useState("");
   const grid = useCardGrid();
   const refresh = () => { if (!busy && !loading) setRevision(value => value + 1); };
-  useDashboardResume(refresh, active);
   useEffect(() => {
     if (!active) return;
     let current = true;
@@ -43,7 +42,7 @@ export function ManagementHome({ session, busy, onError, initialKind, openNative
       else setError(cause instanceof Error ? cause.message : "Unable to load dashboard.");
     }).finally(() => { if (current) setLoading(false); });
     return () => { current = false; };
-  }, [kind, mode, revision, onError, session, active, dataKey]);
+  }, [kind, mode, revision, refreshKey, onError, session, active, dataKey]);
   const groups = useMemo(() => {
     const result = new Map<string, NonNullable<typeof data>["links"]>();
     for (const link of linksForManagementMode(data?.links ?? [], mode)) {

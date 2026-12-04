@@ -17,7 +17,7 @@ import { WorkspaceRecordPage } from "./workspace-record-page";
 export type WorkspaceTarget = { recordId?: string; kind: MobileWorkspaceKind; path: string; title: string; emoji: string; description: string };
 
 /** Native record browser. Never renders HTML, remote scripts, or a WebView. */
-function NativeRecordWorkspace({ target, open, onBack, onError, reviewPayments, help = false, onMutationBusy = () => {}, onContextChange }: { target: WorkspaceTarget; open: (target: WorkspaceTarget) => void; onBack: () => void; onError: (error: unknown) => void; reviewPayments?: () => void; help?: boolean; onMutationBusy?: (busy: boolean) => void; onContextChange?: () => Promise<void> }) {
+function NativeRecordWorkspace({ target, open, onBack, onError, reviewPayments, help = false, refreshKey, onMutationBusy = () => {}, onContextChange }: { target: WorkspaceTarget; open: (target: WorkspaceTarget) => void; onBack: () => void; onError: (error: unknown) => void; reviewPayments?: () => void; help?: boolean; refreshKey?: number; onMutationBusy?: (busy: boolean) => void; onContextChange?: () => Promise<void> }) {
   const [action, setAction] = useState<{ actionId: string; recordId?: string } | null>(null);
   const [data, setData] = useState<NativeWorkspacePage | null>(null);
   const [query, setQuery] = useState("");
@@ -56,6 +56,9 @@ function NativeRecordWorkspace({ target, open, onBack, onError, reviewPayments, 
       else setDetailError(cause instanceof Error ? cause.message : "Unable to load user details.");
     } finally { if (request === detailRequest.current) setDetailBusy(false); }
   };
+  const appliedRefresh = useRef(refreshKey);
+  if (!action && refreshKey !== undefined) appliedRefresh.current = refreshKey;
+  const liveRevision = appliedRefresh.current;
   useEffect(() => {
     let active = true;
     const queryKey = JSON.stringify([target.kind, target.path, target.recordId, search, page, help, organizationId]);
@@ -74,7 +77,7 @@ function NativeRecordWorkspace({ target, open, onBack, onError, reviewPayments, 
       else setError(cause instanceof Error ? cause.message : "Unable to load records.");
     }).finally(() => { if (active) setBusy(false); });
     return () => { active = false; detailRequest.current++; };
-  }, [target.kind, target.path, target.recordId, search, page, revision, onError, help, organizationId]);
+  }, [target.kind, target.path, target.recordId, search, page, revision, liveRevision, onError, help, organizationId]);
   const applySearch = () => { if (!busy) { Keyboard.dismiss(); setPage(1); setSearch(query.trim()); setRevision(value => value + 1); } };
   const actionForm = action ? <NativeActionForm request={{ kind: target.kind, path: target.path, ...action }} onError={onError} onBusyChange={onMutationBusy} close={(completed, contextChanged) => { setAction(null); if (contextChanged && onContextChange) void onContextChange().catch(onError); else if (completed) setRevision(value => value + 1); }} /> : null;
   return <View style={{ gap: 22 }} onLayout={grid.onLayout}>

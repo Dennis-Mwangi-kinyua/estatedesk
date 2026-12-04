@@ -1,3 +1,4 @@
+import { TODAY_PATHS } from "@/features/today/paths";
 import type { ReactNode } from "react";
 import { getOrganizationSummary } from "@/lib/organizations/summary";
 import { requireOrgRole } from "@/lib/permissions/guards";
@@ -12,5 +13,5 @@ export default async function GateLayout({ children }: { children: ReactNode }) 
   const organization = await getOrganizationSummary(session.activeOrgId!);
   const role = session.activeOrgRole as "ADMIN" | "MANAGER" | "OFFICE" | "SECURITY";
   const labels = { ADMIN: "Organization Admin", MANAGER: "Manager", OFFICE: "Office Staff", SECURITY: "Security" };
-  return <OrgDashboardShell organizationName={organization?.name ?? "EstateDesk"} userName={session.fullName} userRole={labels[role]} role={role}>{children}</OrgDashboardShell>;
+  return <OrgDashboardShell todayHref={TODAY_PATHS.gate} organizationName={organization?.name ?? "EstateDesk"} userName={session.fullName} userRole={labels[role]} role={role}>{children}</OrgDashboardShell>;
 }

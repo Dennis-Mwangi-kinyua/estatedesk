@@ -6,7 +6,7 @@ import * as api from "../api";
 import { Button, styles } from "./ui";
 
 type Destination = NonNullable<TodayItem["native"]>;
-export function TodayPanel({ open, onError }: { open: (target: Destination) => void; onError: (error: unknown) => void }) {
+export function TodayPanel({ open, onError, refreshKey = 0 }: { refreshKey?: number; open: (target: Destination) => void; onError: (error: unknown) => void }) {
   const [data, setData] = useState<TodaySummary | null>(null);
   const [view, setView] = useState("all");
   const [revision, setRevision] = useState(0);
@@ -23,7 +23,7 @@ export function TodayPanel({ open, onError }: { open: (target: Destination) => v
       if (cause instanceof api.ApiError && cause.status === 401) onError(cause);
     }).finally(() => { if (active) setLoading(false); });
     return () => { active = false; };
-  }, [revision, onError]);
+  }, [revision, refreshKey, onError]);
   const date = (value: string) => new Intl.DateTimeFormat("en-KE", { dateStyle: "medium", timeStyle: "short", timeZone: "Africa/Nairobi" }).format(new Date(value));
   const sections = data?.sections.map(section => ({ ...section, items: section.items.filter(item => view === "overdue" ? item.urgency === "overdue" : view === "tasks" ? section.id === "tasks" || section.id === "work" : view === "messages" ? section.id === "messages" : true) })) ?? [];
   async function markRead(item: TodayItem) {
@@ -42,6 +42,6 @@ export function TodayPanel({ open, onError }: { open: (target: Destination) => v
     <Text style={styles.subtitle}>Opening an item does not complete it. Save, send or approve changes in its workspace.</Text>
     {notice ? <Text accessibilityLiveRegion="polite" style={styles.subtitle}>{notice}</Text> : null}
     {!loading && !error && !sections.some(section => section.items.length) ? <View style={styles.card}><Text accessibilityRole="header" style={styles.cardTitle}>Nothing waiting in this view</Text><Text style={styles.subtitle}>You can continue in your workspace.</Text></View> : null}
-    {sections.filter(section => section.items.length).map(section => <View key={section.id} style={{ gap: 12 }}><Text accessibilityRole="header" style={styles.cardTitle}>{section.title}</Text>{section.hasMore && <Text style={styles.subtitle}>More items are available in the workspace.</Text>}{section.items.map(item => <View key={item.id} style={styles.card}><Text accessibilityRole="header" style={styles.cardTitle}>{item.title}</Text><Text style={styles.subtitle}>{item.detail}</Text>{item.dueAt && <Text style={styles.label}>{item.urgency === "overdue" ? "Overdue" : item.urgency === "today" ? "Due today" : "Due"}: {date(item.dueAt)}</Text>}{item.providerJob ? <ProviderJobActions key={item.detail} jobId={item.providerJob.id} status={item.providerJob.status} onUpdated={() => setRevision(value => value + 1)} onError={onError} /> : null}{item.native ? <Button label={item.action} disabled={!!reading} onPress={() => open(item.native!)} /> : null}{section.id === "messages" && <Button label={reading === item.id ? "Marking as read…" : "Mark as read"} disabled={!!reading} secondary onPress={() => void markRead(item)} />}</View>)}</View>)}
+    {sections.filter(section => section.items.length).map(section => <View key={section.id} style={{ gap: 12 }}><Text accessibilityRole="header" style={styles.cardTitle}>{section.title}</Text>{section.hasMore && <Text style={styles.subtitle}>More items are available in the workspace.</Text>}{section.items.map(item => <View key={item.id} style={styles.card}><Text accessibilityRole="header" style={styles.cardTitle}>{item.title}</Text><Text style={styles.subtitle}>{item.detail}</Text>{item.dueAt && <Text style={styles.label}>{item.urgency === "overdue" ? "Overdue" : item.urgency === "today" ? "Due today" : "Due"}: {date(item.dueAt)}</Text>}{item.providerJob ? <ProviderJobActions jobId={item.providerJob.id} status={item.providerJob.status} onUpdated={() => setRevision(value => value + 1)} onError={onError} /> : null}{item.native ? <Button label={item.action} disabled={!!reading} onPress={() => open(item.native!)} /> : null}{section.id === "messages" && <Button label={reading === item.id ? "Marking as read…" : "Mark as read"} disabled={!!reading} secondary onPress={() => void markRead(item)} />}</View>)}</View>)}
   </View>;
 }

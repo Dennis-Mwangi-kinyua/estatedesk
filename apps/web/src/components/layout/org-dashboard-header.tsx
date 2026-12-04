@@ -1,3 +1,4 @@
+import { DesktopSidebarToggle } from "@/components/layout/desktop-sidebar-toggle";
 import { TodayLink } from "@/components/shared/today-link";
 import Link from "@/components/navigation/workspace-link";
 import { WorkspaceIdentity } from "@/components/shared/metric-sticker";
@@ -12,6 +13,7 @@ type OrgDashboardHeaderProps = {
   userRole?: string;
   unreadCount?: number;
   onMenuClick?: () => void;
+  todayHref: string;
   showStaffTools?: boolean;
 };
 
@@ -22,12 +24,14 @@ export function OrgDashboardHeader({
   userRole = "Organization Admin",
   onMenuClick,
   unreadCount = 0,
+  todayHref,
   showStaffTools = true,
 }: OrgDashboardHeaderProps) {
   return (
-    <header className="ed-shell-panel sticky top-0 z-[110] border-b bg-card/95 shadow-sm backdrop-blur-xl lg:ml-72">
+    <header data-sidebar-offset="margin" className="ed-shell-panel sticky top-0 z-[110] border-b bg-card/95 shadow-sm backdrop-blur-xl lg:ml-72">
       <div className="relative flex min-h-[68px] items-center justify-between gap-3 px-3 pt-safe sm:px-6 lg:min-h-16 lg:px-8 lg:pt-0">
         <div className="flex min-w-0 flex-1 items-center gap-3">
+          <DesktopSidebarToggle sidebarId="org-desktop-sidebar" />
           <button data-workspace-action="true"
             type="button"
             onClick={onMenuClick}
@@ -55,7 +59,7 @@ export function OrgDashboardHeader({
 
         <div className="ml-2 flex shrink-0 items-center gap-2">
           {showStaffTools && <Link data-workspace-action="true" href="/dashboard/org/search" aria-label="Search organisation" className="ios-button ed-soft-button touch-target flex items-center justify-center border"><Search className="h-4 w-4" /></Link>}
-          <TodayLink compact />
+          <TodayLink href={todayHref} compact />
             <HeaderThemeToggle />
 
           {showStaffTools && <Link data-workspace-action="true"

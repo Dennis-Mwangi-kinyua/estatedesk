@@ -107,3 +107,21 @@ test("theme toggle has two modes and ignores later device-theme changes", async 
   await page.reload();
   await expect(page.locator("html")).toHaveAttribute("data-theme", "light");
 });
+
+test("installed desktop login shows the form without the public site chrome", async ({ browser, baseURL }) => {
+  const context = await browser.newContext({ baseURL, userAgent: "Mozilla/5.0 Chrome/146.0.0.0 Electron/45.3.3" });
+  try {
+    const page = await context.newPage();
+    for (const url of ["/login?source=desktop", "/login"]) {
+      await page.goto(url);
+      await expect(page.getByRole("heading", { name: "Welcome back" })).toBeVisible();
+      await expect(page.getByLabel("Email or username")).toBeVisible();
+      await expect(page.getByLabel("Password", { exact: true })).toBeVisible();
+      await expect(page.getByRole("link", { name: "Forgot password?" })).toBeVisible();
+      await expect(page.getByRole("button", { name: "Log in", exact: true })).toBeVisible();
+      await expect(page.locator("[data-login-page] > header, [data-login-page] > footer, [data-login-page] aside")).toHaveCount(0);
+    }
+  } finally {
+    await context.close();
+  }
+});

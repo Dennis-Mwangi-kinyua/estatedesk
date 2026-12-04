@@ -29,7 +29,7 @@ import { canViewAuditLogs } from "@/lib/permissions/access";
 
 
 import { getReviewQueue, waitingAge } from "@/lib/workflow/review-queue";
-import { getOperatingQueue } from "@/lib/workflow/operating-queue";
+import { getCachedOperatingQueue } from "@/lib/workflow/operating-queue";
 
 export async function nativeWorkspaceRecords(session: AppSession, kind: MobileWorkspaceKind, path: string, q: string, page: number, recordId?: string, organization?: string): Promise<{ records: NativeWorkspaceRecord[]; notice?: string; searchable?: boolean; hasMore?: boolean }> {
   if (kind === "platform" && !canViewAuditLogs(session.platformRole)) return { records: [], notice: "Platform administrator access is required.", searchable: false };
@@ -53,7 +53,7 @@ export async function nativeWorkspaceRecords(session: AppSession, kind: MobileWo
     if (!wide) return restricted;
     const currency = prisma.organization.findUnique({ where: { id: orgId }, select: { currencyCode: true } })
       .then(org => org?.currencyCode ?? "KES");
-    const groups = await getOperatingQueue(orgId, currency);
+    const groups = await getCachedOperatingQueue(orgId, currency);
     return { searchable: false, records: groups.map(group => ({ ...card(group.id, group.title, group.total ? "PENDING" : "CLEAR", {
       Waiting: group.total, Responsible: group.owner, "Next action": group.nextAction,
       "Oldest waiting": group.items[0] ? waitingAge(group.items[0].since) : "Nothing waiting",

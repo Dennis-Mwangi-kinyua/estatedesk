@@ -1,5 +1,7 @@
 "use client";
 
+import { TODAY_PATHS } from "@/features/today/paths";
+import { DesktopSidebarToggle } from "@/components/layout/desktop-sidebar-toggle";
 import { TodayLink } from "@/components/shared/today-link";
 import { useWorkspaceAccess } from "@/components/navigation/workspace-link";
 import { canDiscoverWorkspaceHref } from "@/lib/permissions/workspace-access";
@@ -27,7 +29,7 @@ type LandlordDashboardShellProps = {
 };
 
 const navItems = [
-  { label: "Today", href: "/dashboard/today", icon: Home },
+  { label: "Today", href: TODAY_PATHS.landlord, icon: Home },
   {
     label: "Overview",
     href: "/dashboard/landlord",
@@ -132,8 +134,8 @@ export function LandlordDashboardShell({
   const currentYear = useMemo(() => new Date().getFullYear(), []);
 
   return (
-    <div data-workspace="landlord" className="app-mobile-canvas ed-mobile-surface min-h-dvh w-full min-w-0 overflow-x-hidden">
-      <aside className="ed-shell-panel fixed inset-y-0 left-0 z-[100] hidden w-72 flex-col border-r lg:flex">
+    <div data-workspace="landlord" data-sidebar-layout className="app-mobile-canvas ed-mobile-surface min-h-dvh w-full min-w-0 overflow-x-hidden">
+      <aside id="landlord-desktop-sidebar" data-desktop-sidebar className="ed-shell-panel fixed inset-y-0 left-0 z-[100] hidden w-72 flex-col border-r lg:flex">
         <HoverPrefetchLink href="/dashboard/landlord" className="flex h-[65px] shrink-0 items-center gap-3 border-b border-border px-5">
           <div className="ed-brand-mark flex h-10 w-10 items-center justify-center rounded-lg shadow-sm">
             <Building2 className="h-5 w-5" />
@@ -176,9 +178,10 @@ export function LandlordDashboardShell({
         </form>
       </aside>
 
-      <header className="ed-shell-panel fixed left-0 right-0 top-0 z-[90] border-b lg:left-72">
+      <header data-sidebar-offset="inset" className="ed-shell-panel fixed left-0 right-0 top-0 z-[90] border-b lg:left-72">
         <div className="flex h-[72px] items-center justify-between gap-3 px-3 sm:px-6 lg:h-16 lg:px-8">
           <div className="flex min-w-0 items-center gap-3">
+            <DesktopSidebarToggle sidebarId="landlord-desktop-sidebar" />
             <button data-workspace-action="true"
               type="button"
               onClick={() => setMobileOpen(true)}
@@ -198,7 +201,7 @@ export function LandlordDashboardShell({
           </div>
 
           <div className="flex shrink-0 items-center gap-2">
-            <TodayLink compact />
+            <TodayLink href={TODAY_PATHS.landlord} compact />
             <HeaderThemeToggle />
             <WorkspaceIdentity name={displayName} role="Landlord" />
           </div>
@@ -263,7 +266,7 @@ export function LandlordDashboardShell({
         </div>
       ) : null}
 
-      <div className="lg:pl-72">
+      <div data-sidebar-offset="padding" className="lg:pl-72">
         <div className="flex min-h-screen flex-col pt-[72px] lg:pt-16">
           <main className="flex-1 px-3 py-3 pb-20 sm:px-5 sm:py-4 lg:px-8">
             <div className="app-content-shell">

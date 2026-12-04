@@ -23,6 +23,7 @@ import { nativeStaffActionDefinition, nativeStaffPageActions } from "./native-st
 import { nativeTenantActionDefinition } from "./native-tenant-admin-actions";
 import { nativeAccountingActionDefinition, nativeAccountingPageActions } from "./native-accounting-actions";
 import { nativeBnbActionDefinition } from "./native-bnb-actions";
+import { vacancyInquiryWhere } from "@/lib/vacancy-inquiry-workflow";
 import { nativeVacancyInquiryDefinition } from "./native-vacancy-inquiry-actions";
 import type { MobileWorkspaceKind } from "@estatedesk/contracts/mobile";
 import { ONBOARDING_REQUEST_STATUSES } from "@/lib/platform/onboarding-status";
@@ -110,9 +111,19 @@ export async function nativeActionDefinition(session: AppSession, kind: MobileWo
   if (actionId.startsWith("identity.")) return nativeIdentityActionDefinition(session, kind, path, actionId, recordId);
   if (kind === "platform") { const additional = await nativePlatformActionDefinition(session, path, actionId, recordId); if (additional) return additional; }
   const pageAction = nativePageActions(session, kind, path).find(action => action.id === actionId);
-  if (pageAction?.id === "tenant.create") {
-    const units = await prisma.unit.findMany({ where: { deletedAt: null, isActive: true, status: "VACANT", property: { orgId: session.activeOrgId!, deletedAt: null } }, orderBy: [{ property: { name: "asc" } }, { houseNo: "asc" }], select: { id: true, houseNo: true, type: true, rentAmount: true, depositAmount: true, property: { select: { name: true } }, building: { select: { name: true } } } });
-    return { id: actionId, title: "New tenant", description: "Create the tenant account, next of kin, unit allocation and lease using the website's onboarding transaction.", submitLabel: "Create tenant account", confirmation: "Create this tenant account and any selected unit allocation, lease and opening balances?", groups: [
+  const isConversion = kind === "organization" && path === "/dashboard/org/vacancy-inquiries" && actionId === "vacancy-inquiry.convert";
+  const prospect = isConversion && recordId && session.activeOrgId && memberHasOrgPermission(session, "tenants.manage")
+    ? await prisma.vacancyInquiry.findFirst({
+        where: { ...vacancyInquiryWhere(session.activeOrgId, session.membershipScope, recordId), status: { notIn: ["CLOSED", "CONVERTED"] } },
+        select: { fullName: true, phone: true, email: true, unitId: true },
+      })
+    : null;
+  if (isConversion && !prospect) return null;
+  if (pageAction?.id === "tenant.create" || prospect) {
+    const units = await prisma.unit.findMany({ where: { ...(prospect ? { id: prospect.unitId } : {}), deletedAt: null, isActive: true, status: "VACANT", property: { orgId: session.activeOrgId!, deletedAt: null } }, orderBy: [{ property: { name: "asc" } }, { houseNo: "asc" }], select: { id: true, houseNo: true, type: true, rentAmount: true, depositAmount: true, property: { select: { name: true } }, building: { select: { name: true } } } });
+    if (prospect && !units.length) return null;
+    const unit = prospect ? units[0] : null;
+    const definition: NativeActionDefinition = { id: actionId, title: "New tenant", description: "Create the tenant account, next of kin, unit allocation and lease using the website's onboarding transaction.", submitLabel: "Create tenant account", confirmation: "Create this tenant account and any selected unit allocation, lease and opening balances?", groups: [
       { id: "tenant", title: "Tenant details", fields: [text("fullName", "Full name", { required: true, maxLength: 120 }), text("phone", "Phone", { type: "phone", required: true, maxLength: 30 }), text("email", "Email", { type: "email", maxLength: 120 }), text("nationalId", "National ID"), text("kraPin", "KRA PIN"), text("status", "Status", { type: "select", defaultValue: "ACTIVE", options: options(["ACTIVE", "INACTIVE", "BLACKLISTED"]) }), text("notes", "Notes", { type: "multiline" })] },
       { id: "kin", title: "Next of kin", fields: [text("nextOfKinName", "Next of kin name", { required: true }), text("nextOfKinRelationship", "Relationship", { required: true }), text("nextOfKinPhone", "Next of kin phone", { type: "phone", required: true }), text("nextOfKinEmail", "Next of kin email", { type: "email" })] },
       { id: "account", title: "Account details", fields: [text("username", "Username", { required: true, maxLength: 30 }), text("password", "Password", { type: "password", required: true }), text("confirmPassword", "Confirm password", { type: "password", required: true })] },
@@ -122,6 +133,28 @@ export async function nativeActionDefinition(session: AppSession, kind: MobileWo
         ...openingArrearsPeriods().map(period => text(`openingArrears:${period}`, `Previous balance for ${period}`, { type: "decimal", when: { field: "existingLease", equals: "on" } })),
       ] },
     ] };
+    if (prospect && unit) {
+      definition.title = "Convert to tenant and lease";
+      definition.description = `Create a tenant and lease for ${unit.property.name} / Unit ${unit.houseNo}.`;
+      definition.confirmation = "Create the tenant and lease and mark this inquiry converted?";
+      const tenant = definition.groups[0];
+      tenant.fields = tenant.fields.map(field => {
+        if (field.name === "fullName") return { ...field, defaultValue: prospect.fullName };
+        if (field.name === "phone") return { ...field, defaultValue: prospect.phone };
+        if (field.name === "email") return { ...field, defaultValue: prospect.email ?? "" };
+        if (field.name === "status") return { ...field, type: "hidden", options: undefined };
+        return field;
+      });
+      const allocation = definition.groups[3];
+      allocation.description = "Confirm the agreed lease terms for this unit.";
+      allocation.fields = allocation.fields.filter(field => ["unitId", "leaseStartDate", "dueDay", "monthlyRent", "deposit"].includes(field.name)).map(field => {
+        if (field.name === "unitId") return { ...field, type: "hidden", defaultValue: unit.id, options: undefined };
+        if (field.name === "monthlyRent") return { ...field, label: "Agreed monthly rent", required: true, defaultValue: unit.rentAmount.toString() };
+        if (field.name === "deposit") return { ...field, label: "Agreed deposit", required: true, defaultValue: unit.depositAmount?.toString() ?? "0" };
+        return field;
+      });
+    }
+    return definition;
   }
   if (pageAction?.id === "support.send") return { id: actionId, title: "Message platform support", description: "Send the same support message as the organization support workspace.", submitLabel: "Send message", confirmation: "Send this message to platform support?", groups: [{ id: "message", title: "Your message", fields: [text("subject", "Subject", { required: true }), text("message", "Message", { type: "multiline", required: true })] }] };
   if (pageAction?.id === "user.create") return { id: actionId, title: "New platform user", description: "Create a platform account with its selected role and explicit grants.", submitLabel: "Create user", confirmation: "Create this account with the selected platform access?", groups: [

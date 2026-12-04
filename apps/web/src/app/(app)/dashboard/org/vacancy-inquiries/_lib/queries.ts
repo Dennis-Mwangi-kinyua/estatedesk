@@ -1,3 +1,4 @@
+import { viewingStaffWhere } from "@/lib/vacancy-inquiry-workflow";
 import { getPagination } from "@/lib/db/pagination";
 import { prisma } from "@/lib/prisma";
 import { INQUIRY_STATUSES, PAGE_SIZE, type InquiryStatus } from "./types";
@@ -35,6 +36,7 @@ export async function getVacancyInquiriesPageData(
     convertedCount,
     closedCount,
     inquiries,
+    staff,
   ] = await Promise.all([
     prisma.organization.findUniqueOrThrow({
       where: { id: orgId },
@@ -42,19 +44,19 @@ export async function getVacancyInquiriesPageData(
     }),
     prisma.vacancyInquiry.count({ where: inquiryWhere }),
     prisma.vacancyInquiry.count({
-      where: { orgId, status: "NEW" },
+      where: { ...inquiryWhere, status: "NEW" },
     }),
     prisma.vacancyInquiry.count({
-      where: { orgId, status: "CONTACTED" },
+      where: { ...inquiryWhere, status: "CONTACTED" },
     }),
     prisma.vacancyInquiry.count({
-      where: { orgId, status: "VIEWING_SCHEDULED" },
+      where: { ...inquiryWhere, status: "VIEWING_SCHEDULED" },
     }),
     prisma.vacancyInquiry.count({
-      where: { orgId, status: "CONVERTED" },
+      where: { ...inquiryWhere, status: "CONVERTED" },
     }),
     prisma.vacancyInquiry.count({
-      where: { orgId, status: "CLOSED" },
+      where: { ...inquiryWhere, status: "CLOSED" },
     }),
     prisma.vacancyInquiry.findMany({
       where: inquiryWhere,
@@ -69,10 +71,18 @@ export async function getVacancyInquiriesPageData(
         message: true,
         status: true,
         createdAt: true,
+        viewingAt: true,
+        viewingAssigneeId: true,
+        viewingAssignee: { select: { fullName: true } },
+        convertedTenant: { select: { id: true, slug: true } },
+        convertedLeaseId: true,
         unitId: true,
         unit: {
           select: {
             houseNo: true,
+            status: true,
+            isActive: true,
+            buildingId: true,
             property: {
               select: {
                 id: true,
@@ -84,6 +94,11 @@ export async function getVacancyInquiriesPageData(
         },
       },
     }),
+    prisma.membership.findMany({
+      where: viewingStaffWhere(orgId),
+      select: { userId: true, scopeType: true, scopeId: true, user: { select: { fullName: true } } },
+      orderBy: { user: { fullName: "asc" } },
+    }),
   ]);
 
   const totalPages = Math.max(1, Math.ceil(totalInquiries / PAGE_SIZE));
@@ -94,6 +109,7 @@ export async function getVacancyInquiriesPageData(
   return {
     org,
     inquiries,
+    staff,
     totalInquiries,
     newCount,
     contactedCount,

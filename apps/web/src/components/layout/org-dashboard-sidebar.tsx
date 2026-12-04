@@ -1,3 +1,4 @@
+import { TODAY_PATHS } from "@/features/today/paths";
 import { useWorkspaceAccess } from "@/components/navigation/workspace-link";
 import { canDiscoverWorkspaceHref } from "@/lib/permissions/workspace-access";
 import { useCallback, useMemo, useRef } from "react";
@@ -25,6 +26,7 @@ type OrgDashboardSidebarProps = {
   mobileOpen: boolean;
   setMobileOpen: (value: boolean) => void;
   role?: OrgRole;
+  todayHref: string;
 };
 
 export function OrgDashboardSidebar({
@@ -32,14 +34,17 @@ export function OrgDashboardSidebar({
   mobileOpen,
   setMobileOpen,
   role = "ADMIN",
+  todayHref,
 }: OrgDashboardSidebarProps) {
   const pathname = usePathname();
   const access = useWorkspaceAccess();
   const drawerRef = useRef<HTMLDivElement>(null);
 
   const visibleLinks = useMemo(() => {
-    return SIDEBAR_LINKS.filter((item) => access ? canDiscoverWorkspaceHref(access, item.href) : item.roles.includes(role));
-  }, [role, access]);
+    return SIDEBAR_LINKS
+      .map(item => item.href === TODAY_PATHS.org ? { ...item, href: todayHref } : item)
+      .filter(item => access ? canDiscoverWorkspaceHref(access, item.href) : item.roles.includes(role));
+  }, [role, access, todayHref]);
 
   const activeHref = activeNavigationHref(pathname, visibleLinks);
   const homeHref = ROLE_HOME_PATHS[role];
@@ -52,7 +57,7 @@ export function OrgDashboardSidebar({
 
   return (
     <>
-      <aside className="ed-shell-panel fixed inset-y-0 left-0 z-30 hidden w-72 flex-col border-r lg:flex">
+      <aside id="org-desktop-sidebar" data-desktop-sidebar className="ed-shell-panel fixed inset-y-0 left-0 z-30 hidden w-72 flex-col border-r lg:flex">
         <div className="flex h-[65px] shrink-0 items-center border-b border-border px-5">
           <SidebarBrand organizationName={organizationName} homeHref={homeHref} />
         </div>

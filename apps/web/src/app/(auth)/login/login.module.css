@@ -1,15 +1,15 @@
 .page, .loadingOverlay {
-  --login-canvas: #f8fafb;
-  --login-aside: #f0f7f7;
-  --login-surface: #ffffff;
-  --login-ink: #162c35;
-  --login-muted: #526570;
-  --login-border: #dbe5e8;
-  --login-accent: #0f766e;
-  --login-button: #0f766e;
-  --login-button-ink: #ffffff;
-  --login-focus: #14b8a6;
-  --login-wash: #e4f3ef;
+  --login-canvas: var(--background);
+  --login-aside: var(--accent);
+  --login-surface: var(--card);
+  --login-ink: var(--foreground);
+  --login-muted: var(--ed-text);
+  --login-border: var(--border);
+  --login-accent: var(--primary);
+  --login-button: var(--primary);
+  --login-button-ink: var(--primary-foreground);
+  --login-focus: var(--ring);
+  --login-wash: var(--accent);
   --login-blue-bg: #edf4ff; --login-blue-edge: #ceddf4; --login-blue-ink: #245bb0;
   --login-green-bg: #edf8f2; --login-green-edge: #c8e7d7; --login-green-ink: #14744c;
   --login-sky-bg: #edf7fb; --login-sky-edge: #c6e4ef; --login-sky-ink: #126b8d;
@@ -19,17 +19,6 @@
   color-scheme: light;
 }
 :global(.dark) .page, :global(.dark) .loadingOverlay {
-  --login-canvas: #111b22;
-  --login-aside: #12242a;
-  --login-surface: #192930;
-  --login-ink: #edf5f5;
-  --login-muted: #b2c4ca;
-  --login-border: #34474e;
-  --login-accent: #7cdec9;
-  --login-button: #73d9c4;
-  --login-button-ink: #082c29;
-  --login-focus: #7cdec9;
-  --login-wash: #203e3c;
   --login-blue-bg: #1b2e43; --login-blue-edge: #304f6a; --login-blue-ink: #9cc8ff;
   --login-green-bg: #19372c; --login-green-edge: #315a47; --login-green-ink: #8cddaf;
   --login-sky-bg: #19343f; --login-sky-edge: #315866; --login-sky-ink: #8ed6ec;
@@ -110,6 +99,9 @@
 .loadingCard p { color: var(--login-muted) !important; }
 .loadingCard p:first-of-type { color: var(--login-accent) !important; }
 
+.desktopLayout { flex: 1; display: grid; }
+.desktopLayout .formContent { display: block; max-width: 440px; }
+.desktopLayout .formCard { margin-top: 18px; }
 .columns { flex: 1; display: grid; grid-template-columns: minmax(0, 1fr); width: 100%; max-width: 1536px; margin-inline: auto; }
 @media (min-width: 1024px) {
   .columns { grid-template-columns: minmax(0, 1.15fr) minmax(0, .85fr); }

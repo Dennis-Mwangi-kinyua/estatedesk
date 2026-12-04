@@ -165,6 +165,14 @@ node --import tsx --test tests/unit/seo.test.ts tests/unit/sitemap-utils.test.ts
 
 ## Gaps / not automatable in-repo
 
+On 4 December 2026 the deployed public audit checked 61 URLs. Fifty passed the scripted checks. The other 11 returned missing JSON-LD warnings on contact, directory, careers, registration, trust and status pages. The sitemap index, static sitemap and audited dynamic sitemap endpoints returned HTTP 200. Review which pages warrant structured data before treating every warning as a search release failure.
+
+Search Console sitemap submission and page coverage remain unverified. The public sitemap checks above establish that the files are reachable. Submission and coverage evidence requires access to the verified property.
+
+Local Chromium checks on 4 December passed both consent paths. Declining suppressed the tag request and the sampled marketing CTA event. Granting consent requested the tag and queued the CTA event in `dataLayer`. The check intercepted the Google tag request and used a test measurement ID. Delivery and conversion reporting in the deployed analytics property remain unverified.
+
+The 4 December PageSpeed Insights mobile API request returned HTTP 429 before providing field data. Field performance remains unverified. Record the URL or origin scope, collection window and 75th-percentile LCP, INP and CLS when real-user or CrUX data is available.
+
 | Item | Status |
 | --- | --- |
 | Google actually indexing every URL | **Operator** — GSC only |

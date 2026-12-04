@@ -1,4 +1,6 @@
 "use client";
+import { TODAY_PATHS } from "@/features/today/paths";
+import { DesktopSidebarToggle } from "@/components/layout/desktop-sidebar-toggle";
 import { TodayLink } from "@/components/shared/today-link";
 import { PlatformBrand } from "./platform-brand";
 import { WorkspaceIdentity } from "@/components/shared/workspace-identity";
@@ -46,17 +48,18 @@ function PlatformShellInner({
 
   return (
     <div
+      data-sidebar-layout
       className="app-mobile-canvas ed-mobile-surface platform-shell-admin h-dvh overflow-hidden text-foreground"
     >
       <div className="flex h-dvh overflow-hidden">
-        <aside aria-label="Platform sidebar" className="platform-sidebar ed-shell-panel fixed bottom-0 left-0 top-0 z-40 hidden w-[280px] border-r lg:flex lg:flex-col">
+        <aside id="platform-desktop-sidebar" data-desktop-sidebar aria-label="Platform sidebar" className="platform-sidebar ed-shell-panel fixed bottom-0 left-0 top-0 z-40 hidden w-[280px] border-r lg:flex lg:flex-col">
           <div className="flex h-[76px] shrink-0 items-center border-b border-border px-5">
             <PlatformBrand />
           </div>
 
           <label className="mx-3 mt-3"><span className="sr-only">Find an admin tool</span><input type="search" placeholder="Find a tool…" value={navQuery} onChange={(event) => setNavQuery(event.target.value)} className="w-full rounded-xl border border-border bg-muted/40 px-3 py-3 text-sm focus-visible:outline-2 focus-visible:outline-primary" /></label>
           <nav aria-label="Platform navigation" className="min-h-0 flex-1 space-y-1 overflow-y-auto px-3 py-4">
-            <TodayLink />
+            <TodayLink href={TODAY_PATHS.platform} />
             <PlatformNavigation items={navItems} mode={mode} query={navQuery} />
           </nav>
 
@@ -82,11 +85,12 @@ function PlatformShellInner({
           fullName={fullName}
           mode={mode}
         >
-          <main className="flex h-full min-w-0 flex-1 flex-col overflow-hidden lg:pl-[280px]">
+          <main tabIndex={-1} data-sidebar-offset="padding" className="flex h-full min-w-0 flex-1 flex-col overflow-hidden lg:pl-[280px]">
             <header className="platform-desktop-header ed-shell-panel hidden h-[76px] shrink-0 border-b px-6 lg:block">
               <div className="flex h-full items-center justify-between gap-4">
                 <div className="min-w-0">
                   <div className="flex items-center gap-2">
+                    <DesktopSidebarToggle sidebarId="platform-desktop-sidebar" />
                     <h2 className="truncate text-xl font-semibold tracking-tight text-foreground">
                       {meta.headerTitle}
                     </h2>
@@ -106,7 +110,7 @@ function PlatformShellInner({
 
                 <div className="flex shrink-0 items-center gap-3">
                   <HeaderThemeToggle />
-                  <TodayLink compact />
+                  <TodayLink href={TODAY_PATHS.platform} compact />
                   <WorkspaceIdentity name={fullName} role={isSuperAdmin ? "Super platform admin" : "Platform operator"} />
 
                 </div>

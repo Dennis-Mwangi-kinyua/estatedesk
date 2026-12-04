@@ -10,7 +10,7 @@ import { InAppHelpNav } from "@/components/help/in-app-help-nav";
 export function CaretakerDashboardSidebar() {
 
   return (
-    <aside className="hidden xl:block xl:w-72 xl:shrink-0 2xl:w-80">
+    <aside id="caretaker-desktop-sidebar" data-desktop-sidebar className="hidden xl:block xl:w-72 xl:shrink-0 2xl:w-80">
       <div className="ed-shell-panel sticky top-0 h-dvh border-r">
         <div className="flex h-full flex-col">
           <div className="flex h-[69px] shrink-0 items-center border-b border-border px-5">

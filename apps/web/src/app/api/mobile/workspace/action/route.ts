@@ -117,7 +117,8 @@ export async function POST(request: Request) {
         return result.error ? mobileJson({ error: result.error }, 400) : mobileJson({ ok: true, message: result.message ?? "Identity verification updated." });
       }
       if (kind === "platform") { const additional = await executeNativePlatformAction(session, input.path, input.actionId, input.recordId, form); if (additional) return mobileJson(additional); }
-      if (input.actionId === "tenant.create") {
+      if (input.actionId === "tenant.create" || input.actionId === "vacancy-inquiry.convert") {
+        if (input.actionId === "vacancy-inquiry.convert") form.set("inquiryId", input.recordId!);
         const result = await createTenantAction({ status: "idle" }, form);
         if (result.status !== "success") return mobileJson({ error: result.message ?? "Unable to create tenant." }, 400);
         return mobileJson({ ok: true, message: result.message ?? "Tenant created.", allocationDraft: result.allocationDraft,

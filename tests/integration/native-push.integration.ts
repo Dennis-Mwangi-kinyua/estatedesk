@@ -10,12 +10,13 @@ test("native delivery claims are unique, hide content, reconcile receipts, and d
   const previousFetch = globalThis.fetch;
   const previousEnabled = process.env.NATIVE_PUSH_ENABLED;
   const calls: Array<{ path: string; body: Record<string, unknown> }> = [];
+  let receiptStatus = "ok";
   process.env.NATIVE_PUSH_ENABLED = "true";
   globalThis.fetch = async (input, options) => {
     const path = String(input);
     const body = JSON.parse(String(options?.body));
     calls.push({ path, body });
-    return Response.json(path.endsWith("getReceipts") ? { data: { "test-ticket": { status: "ok" } } } : { data: { status: "ok", id: "test-ticket" } });
+    return Response.json(path.endsWith("getReceipts") ? { data: { "test-ticket": { status: receiptStatus } } } : { data: { status: "ok", id: "test-ticket" } });
   };
   try {
     const membership = await f.prisma.membership.create({ data: { orgId: f.org.id, userId: f.actor.id, role: "MANAGER" } });
@@ -31,6 +32,14 @@ test("native delivery claims are unique, hide content, reconcile receipts, and d
     await f.prisma.nativePushDelivery.updateMany({ where: { deviceId: device.id }, data: { createdAt: new Date(Date.now() - 16 * 60000) } });
     await dispatchNativePush();
     assert.equal((await f.prisma.nativePushDelivery.findFirstOrThrow({ where: { deviceId: device.id } })).status, "DELIVERED");
+    receiptStatus = "error";
+    const second = await f.prisma.notification.create({ data: { orgId: f.org.id, userId: f.actor.id, channel: "IN_APP", type: "ISSUE_CREATED", title: "Another issue", message: "Private", status: "SENT", sentAt: new Date() } });
+    assert.equal((await dispatchNativePush()).accepted, 1);
+    const secondDelivery = { deviceId_notificationId: { deviceId: device.id, notificationId: second.id } };
+    await f.prisma.nativePushDelivery.update({ where: secondDelivery, data: { createdAt: new Date(Date.now() - 16 * 60000) } });
+    const reconciliations = await Promise.all([dispatchNativePush(), dispatchNativePush()]);
+    assert.equal(reconciliations.reduce((total, result) => total + result.failed, 0), 1);
+    assert.equal((await f.prisma.nativePushDelivery.findUniqueOrThrow({ where: secondDelivery })).status, "FAILED");
     await f.prisma.userSession.delete({ where: { id: session.id } });
     assert.equal(await f.prisma.nativePushDevice.count({ where: { id: device.id } }), 0);
     assert.equal(await f.prisma.nativePushDelivery.count({ where: { deviceId: device.id } }), 0);

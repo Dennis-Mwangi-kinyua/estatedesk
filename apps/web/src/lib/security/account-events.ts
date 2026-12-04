@@ -3,6 +3,8 @@ import { prisma } from "@/lib/prisma";
 import { getDeviceLabel } from "@/features/security/_lib/helpers";
 
 export const accountSecurityLabels = {
+  AUTHENTICATOR_ENABLED: "Authenticator enabled",
+  AUTHENTICATOR_DISABLED: "Authenticator disabled",
   ACCOUNT_SIGNED_IN: "Signed in",
   ACCOUNT_SIGNED_OUT: "Signed out",
   ACCOUNT_PASSWORD_CHANGED: "Password changed and other devices signed out",

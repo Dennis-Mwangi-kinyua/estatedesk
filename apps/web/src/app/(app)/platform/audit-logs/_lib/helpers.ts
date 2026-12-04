@@ -123,6 +123,7 @@ export function buildAuditLogWhere(params: {
     }
 
     where.OR = [
+      { id: q },
       { action: { contains: q, mode: "insensitive" } },
       { entityType: { contains: q, mode: "insensitive" } },
       { entityId: { contains: q, mode: "insensitive" } },

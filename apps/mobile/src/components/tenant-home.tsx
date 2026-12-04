@@ -8,7 +8,6 @@ import type { MobileSession } from "@estatedesk/contracts/mobile";
 import * as api from "../api";
 import { DashboardAction, DashboardSection, dashboardStyles as base } from "./dashboard-ui";
 import type { TenantTab } from "./tenant-navigation";
-import { useDashboardResume } from "./use-dashboard-resume";
 import { mobileTheme } from "./ui";
 
 function Action(props: ComponentProps<typeof DashboardAction>) {
@@ -84,7 +83,6 @@ export function TenantHome({ session, busy, openNative, openPlatform, onError, t
     ) })).filter(group => group.cards.length > 0);
   }, [query, session.features, session.canViewBills]);
   function refresh() { if (!loading && !busy) { setLoading(true); setPartial(false); setVersion(value => value + 1); } }
-  useDashboardResume(refresh, active);
   useEffect(() => {
     if (!active) return;
     let current = true;

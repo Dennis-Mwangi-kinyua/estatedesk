@@ -1,5 +1,6 @@
 import type { Photo } from "./photo-types";
 export type Draft = { id: string; scope: string; kind: "meter" | "inspection" | "form"; label: string; createdAt: string; body: Record<string, string | number>; photos: Record<string, Photo> };
+export type DraftRecovery = { drafts: Draft[]; unreadable: Array<Pick<Draft, "id" | "scope">> };
 type Entry = { id: string; scope: string; chunks: number; pending?: true };
 export type DraftStorage = {
   get: (key: string) => Promise<string | null>; set: (key: string, value: string) => Promise<void>; remove: (key: string) => Promise<void>;
@@ -20,11 +21,16 @@ export function createDraftStore(storage: DraftStorage) {
   }
   async function recover() {
     const index = await entries();
-    // Incomplete saves are registered first, so interrupted writes can be cleaned on restart.
-    for (const entry of index.filter(e => e.pending)) await clean(entry);
-    const complete = index.filter(e => !e.pending);
-    if (complete.length !== index.length) await storage.set(INDEX, JSON.stringify(complete));
-    return complete;
+    const remaining: Entry[] = [];
+    for (const entry of index) {
+      if (entry.pending) {
+        try { await clean(entry); continue; }
+        catch { /* Keep the entry so a later refresh can retry cleanup. */ }
+      }
+      remaining.push(entry);
+    }
+    if (remaining.length !== index.length) await storage.set(INDEX, JSON.stringify(remaining));
+    return remaining;
   }
   async function read(entry: Entry): Promise<Draft> {
     let json = "";
@@ -34,11 +40,25 @@ export function createDraftStore(storage: DraftStorage) {
       json += chunk;
     }
     const draft: Draft = JSON.parse(json);
-    if (draft.id !== entry.id || draft.scope !== entry.scope) throw new Error("Draft identity does not match this workspace.");
+    if (draft.id !== entry.id || draft.scope !== entry.scope || !["meter", "inspection", "form"].includes(draft.kind)
+      || !draft.body || !draft.photos) throw new Error("Draft data is invalid for this workspace.");
     return draft;
   }
   return {
-    list: (scope: string) => serial(async () => Promise.all((await recover()).filter(e => e.scope === scope).map(read))),
+    list: (scope: string): Promise<DraftRecovery> => serial(async () => {
+      const entries = (await recover()).filter(entry => entry.scope === scope);
+      const results = await Promise.allSettled(entries.map(async entry => {
+        if (entry.pending) throw new Error("Draft cleanup is incomplete.");
+        return read(entry);
+      }));
+      const drafts: Draft[] = [];
+      const unreadable: DraftRecovery["unreadable"] = [];
+      results.forEach((result, index) => {
+        if (result.status === "fulfilled") drafts.push(result.value);
+        else unreadable.push({ id: entries[index].id, scope });
+      });
+      return { drafts, unreadable };
+    }),
     save: (input: Omit<Draft, "id" | "createdAt">) => serial(async () => {
       const index = await recover();
       if (index.length >= 12) throw new Error("Sync or remove a draft before adding more (12 maximum).");
@@ -66,6 +86,7 @@ export function createDraftStore(storage: DraftStorage) {
     remove: (id: string, scope: string) => serial(async () => {
       const index = await recover(); const entry = index.find(e => e.id === id && e.scope === scope);
       if (!entry) return;
+      await storage.set(INDEX, JSON.stringify(index.map(item => item.id === id ? { ...item, pending: true } : item)));
       await clean(entry);
       await storage.set(INDEX, JSON.stringify(index.filter(e => e.id !== id)));
     }),

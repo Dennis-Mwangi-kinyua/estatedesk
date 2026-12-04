@@ -11,6 +11,7 @@ datasource db {
 
 /// Application user account. May belong to many organizations through Membership.
 model User {
+  vacancyViewings VacancyInquiry[] @relation("VacancyViewingAssignee")
   supportTickets SupportTicket[]
   supportReplies SupportReply[]
   recruitmentJobs RecruitmentJob[]
@@ -38,6 +39,7 @@ model User {
   termsAcceptedAt           DateTime?
   termsAcceptedVersion      String?
   twoFactorEnabled          Boolean                 @default(false)
+  authenticator             UserAuthenticator?
   lastLoginAt               DateTime?
   deletedAt                 DateTime?
   createdByUserId           String?
@@ -103,6 +105,14 @@ model User {
 }
 
 /// Server-side user session with active organization membership context.
+model UserAuthenticator {
+  userId             String   @id
+  user               User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  secretCiphertext   String
+  lastCounter        BigInt
+  recoveryCodeHashes String[]
+}
+
 model UserSession {
   nativePushDevices  NativePushDevice[]
   id                 String      @id @default(cuid())
@@ -544,6 +554,7 @@ model PlatformMessage {
 
 /// Public onboarding request submitted from the registration/access page.
 model OnboardingRequest {
+  demoCommunications DemoCommunication[]
   salesStage SalesStage @default(NEW)
   salesOwnerId String?
   customerOrgId String?
@@ -1057,6 +1068,17 @@ model Unit {
 
 /// Public inquiry submitted from a vacant unit listing.
 model VacancyInquiry {
+  viewingAt DateTime?
+  viewingAssigneeId String?
+  viewingAssignee User? @relation("VacancyViewingAssignee", fields: [viewingAssigneeId], references: [id], onDelete: SetNull)
+  convertedTenantId String?
+  convertedTenant Tenant? @relation("VacancyInquiryTenant", fields: [convertedTenantId], references: [id], onDelete: SetNull)
+  convertedLeaseId String?
+  convertedLease Lease? @relation("VacancyInquiryLease", fields: [convertedLeaseId], references: [id], onDelete: SetNull)
+
+  @@index([viewingAssigneeId])
+  @@index([convertedTenantId])
+  @@index([convertedLeaseId])
   id                 String       @id @default(cuid())
   orgId              String
   unitId             String
@@ -1080,6 +1102,7 @@ model VacancyInquiry {
 
 /// Tenant profile; may optionally link to a user login account.
 model Tenant {
+  convertedInquiries VacancyInquiry[] @relation("VacancyInquiryTenant")
   @@unique([id, orgId])
   crmActivities CrmActivity[]
   id               String                  @id @default(cuid())
@@ -1249,6 +1272,7 @@ model NextOfKin {
 
 /// Tenancy agreement between a tenant and a unit.
 model Lease {
+  convertedInquiries VacancyInquiry[] @relation("VacancyInquiryLease")
   collectionPromises CollectionPromise[]
   renewals LeaseRenewal[]
   id                 String                   @id @default(cuid())
@@ -3714,4 +3738,35 @@ model SupportReply {
   ticket SupportTicket @relation(fields: [ticketId], references: [id], onDelete: Cascade)
   author User @relation(fields: [authorId], references: [id], onDelete: Cascade)
   @@index([ticketId, createdAt])
+}
+
+model DemoCommunication {
+  id String @id @default(cuid())
+  leadId String
+  lead OnboardingRequest @relation(fields: [leadId], references: [id], onDelete: Cascade)
+  dedupeKey String @unique
+  recipient String
+  subject String
+  body String
+  expectedDemoAt DateTime?
+  trialOrgId String?
+  trialEndsAt DateTime?
+  scheduledAt DateTime @default(now())
+  lockedAt DateTime?
+  attempts Int @default(0)
+  status String @default("QUEUED")
+  sentAt DateTime?
+
+  @@index([status, scheduledAt])
+  @@index([leadId])
+}
+
+/// Cross-instance checkpoints for committed workspace invalidations.
+model WorkspaceRevision {
+  scope    String
+  topic    String
+  shard    Int    @db.SmallInt
+  revision BigInt
+
+  @@id([scope, topic, shard])
 }

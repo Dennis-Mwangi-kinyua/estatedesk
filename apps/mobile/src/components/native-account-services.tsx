@@ -1,6 +1,7 @@
+import { biometricsEnabled, canUseBiometrics, setBiometricsEnabled } from "../session-storage";
 import { SecurityActivity } from "./security-activity";
 import { AccountDeletionPanel } from "./account-deletion";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Alert, Text, View } from "react-native";
 import * as api from "../api";
 import { Button, Field, styles } from "./ui";
@@ -61,11 +62,23 @@ export function RewardsPanel({ data, busy, run, refresh }: { data: Awaited<Retur
   </>;
 }
 
+function deviceLabel(userAgent: string | null) {
+  if (!userAgent) return "Unknown device";
+  if (/iPhone|iPad|CFNetwork/i.test(userAgent)) return "iPhone or iPad";
+  if (/Android|okhttp/i.test(userAgent)) return "Android";
+  if (/Windows/i.test(userAgent)) return "Windows";
+  if (/Macintosh|Mac OS/i.test(userAgent)) return "Mac";
+  if (/Linux/i.test(userAgent)) return "Linux";
+  return "Unknown device";
+}
+
 export function SecurityPanel({ sessions, busy, run, refresh, onError }: { sessions: Awaited<ReturnType<typeof api.getSecurity>>; busy: boolean; run: Run; refresh: () => Promise<void>; onError: (error: unknown) => void }) {
   const [currentPassword, setCurrent] = useState(""); const [newPassword, setNew] = useState(""); const [confirmPassword, setConfirm] = useState(""); const [message, setMessage] = useState("");
+  const [biometrics, setBiometrics] = useState<boolean | null>(null);
+  useEffect(() => { void biometricsEnabled().then(setBiometrics).catch(onError); }, [onError]);
   const [historyRevision, setHistoryRevision] = useState(0);
   function revoke(sessionId?: string) {
-    Alert.alert("Sign out other devices?", sessionId ? "This device session will end. Your current session stays signed in." : "All other signed-in sessions will end.", [{ text: "Cancel", style: "cancel" }, { text: "Sign out", style: "destructive", onPress: () => void run(async () => { await api.updateSecurity(sessionId ? { action: "revoke", sessionId } : { action: "revoke-others" }); await refresh(); setHistoryRevision(value => value + 1); }) }]);
+    Alert.alert(sessionId ? "Sign out this device?" : "Sign out other devices?", sessionId ? "This device session will end. Your current session stays signed in." : "All other signed-in sessions will end.", [{ text: "Cancel", style: "cancel" }, { text: "Sign out", style: "destructive", onPress: () => void run(async () => { await api.updateSecurity(sessionId ? { action: "revoke", sessionId } : { action: "revoke-others" }); await refresh(); setHistoryRevision(value => value + 1); }) }]);
   }
   return <><Text accessibilityRole="header" style={styles.title}>Security</Text>
     {message ? <Text accessibilityLiveRegion="polite" style={styles.subtitle}>{message}</Text> : null}
@@ -78,10 +91,18 @@ export function SecurityPanel({ sessions, busy, run, refresh, onError }: { sessi
         await api.updateSecurity({ action: "password", currentPassword, newPassword, confirmPassword }); setCurrent(""); setNew(""); setConfirm(""); setMessage("Password updated. Other devices have been signed out and reset links invalidated."); await refresh(); setHistoryRevision(value => value + 1);
       })} />
     </View>
+    {biometrics !== null && (biometrics || canUseBiometrics()) ? <View style={styles.card}>
+      <Text accessibilityRole="header" style={styles.cardTitle}>Biometric unlock</Text>
+      <Text style={styles.subtitle}>Use your device’s biometrics to reopen EstateDesk while your session is active.</Text>
+      <Button label={biometrics ? "Turn off biometric unlock" : "Turn on biometric unlock"} secondary disabled={busy} onPress={() => void run(async () => {
+        await setBiometricsEnabled(!biometrics);
+        setBiometrics(await biometricsEnabled());
+      })} />
+    </View> : null}
     <SecurityActivity revision={historyRevision} onError={onError} />
     <AccountDeletionPanel />
     <Text style={styles.cardTitle}>Signed-in devices</Text>
-    {sessions.map(item => <View key={item.id} style={styles.card}><Text style={styles.cardTitle}>{item.isCurrent ? "This device" : "Other device"}</Text><Text selectable style={styles.subtitle}>{item.userAgent ?? "Unknown device"}</Text><Text style={styles.subtitle}>{item.ipAddress ?? "IP unavailable"} · Last active {date(item.lastSeenAt)}</Text><Text style={styles.subtitle}>Expires {date(item.expiresAt)}</Text>
+    {sessions.map(item => <View key={item.id} style={styles.card}><Text style={styles.cardTitle}>{item.isCurrent ? "This device · " : ""}{deviceLabel(item.userAgent)}</Text>{item.userAgent ? <Text selectable style={styles.subtitle}>{item.userAgent}</Text> : null}<Text style={styles.subtitle}>{item.ipAddress ?? "IP unavailable"} · Last active {date(item.lastSeenAt)}</Text><Text style={styles.subtitle}>Expires {date(item.expiresAt)}</Text>
       {!item.isCurrent ? <Button label="Sign out this device" secondary disabled={busy} onPress={() => revoke(item.id)} /> : null}
     </View>)}
     <Button label="Sign out all other devices" secondary disabled={busy || !sessions.some(item => !item.isCurrent)} onPress={() => revoke()} />

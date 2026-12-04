@@ -2,7 +2,7 @@ import { useState } from "react";
 import { Alert, Text, View } from "react-native";
 import { mobileInspectionFields, mobileInspectionInputSchema } from "@estatedesk/contracts/mobile";
 import * as api from "../api";
-import { draftScope, saveDraft, removeDraft, type Draft } from "../drafts";
+import { draftScope, saveDraft, removeDraft, type Draft, type DraftRecovery } from "../drafts";
 import type { MobileSession } from "@estatedesk/contracts/mobile";
 import type { Photo } from "../photos";
 import { PhotoField } from "./photo-field";
@@ -14,14 +14,47 @@ export async function syncDraft(draft: Draft) {
   else await api.submitInspection(draft.body, draft.photos, draft.id);
   await removeDraft(draft.id, draft.scope);
 }
-export function DraftsPanel({ drafts, busy, run, refresh }: { drafts: Draft[]; busy: boolean; run: Run; refresh: () => Promise<void> }) {
+export function DraftsPanel({ recovery, busy, run, refresh, offline = false }: {
+  recovery: DraftRecovery; busy: boolean; run: Run; refresh: () => Promise<void>; offline?: boolean;
+}) {
+  const { drafts, unreadable } = recovery;
+  const [syncing, setSyncing] = useState<string | null>(null);
+  const [failed, setFailed] = useState<Record<string, boolean>>({});
+  const [submitted, setSubmitted] = useState(0);
+
+  async function submit(draft: Draft) {
+    setSyncing(draft.id);
+    try {
+      const ok = await run(() => syncDraft(draft));
+      setFailed(previous => ({ ...previous, [draft.id]: !ok }));
+      if (ok) {
+        setSubmitted(count => count + 1);
+        await run(refresh);
+      }
+    } finally {
+      setSyncing(null);
+    }
+  }
   return <><Text style={styles.title}>Saved field drafts</Text>
     <Text style={styles.subtitle}>Review and sync when connected. Current assignments and permissions are checked again. Keep drafts until the server confirms receipt. Signing out removes drafts from this device.</Text>
-    {!drafts.length ? <Text style={styles.subtitle}>No saved drafts for this workspace.</Text> : null}
+    <Text accessibilityLiveRegion="polite" style={styles.label}>{drafts.length} saved on this device{Boolean(submitted) && ` · ${submitted} synced`}</Text>
+    {offline ? <Text style={styles.subtitle}>Reconnect to sync your drafts.</Text> : null}
+    {!drafts.length && !unreadable.length ? <Text style={styles.subtitle}>No saved drafts for this workspace.</Text> : null}
+    {unreadable.map((draft, index) => <View key={draft.id} style={styles.card}>
+      <Text style={styles.cardTitle}>Unreadable draft {index + 1}</Text>
+      <Text style={styles.subtitle}>Refresh to try reading it again. Other saved drafts are available below.</Text>
+      <Button label={`Delete unreadable draft ${index + 1}`} secondary disabled={busy} onPress={() =>
+        Alert.alert("Delete unreadable draft?", "This removes its saved data and evidence from this device.", [
+          { text: "Cancel", style: "cancel" },
+          { text: "Delete", style: "destructive", onPress: () => void run(async () => { await removeDraft(draft.id, draft.scope); await refresh(); }) },
+        ])
+      } />
+    </View>)}
     {drafts.map(draft => <View key={draft.id} style={styles.card}><Text style={styles.cardTitle}>{draft.label}</Text><Text style={styles.subtitle}>{new Date(draft.createdAt).toLocaleString("en-KE")}</Text>
       {Object.entries(draft.body).filter(([key]) => !["unitId", "inspectionId"].includes(key)).map(([key, value]) => <Text key={key} style={styles.subtitle}>{mobileInspectionFields.find(f => f.name === key)?.label ?? key}: {String(value)}</Text>)}
       <Text style={styles.subtitle}>{Object.keys(draft.photos).length} evidence photos saved</Text>
-      <Button label="Sync this draft" disabled={busy} onPress={() => Alert.alert("Submit saved work?", draft.kind === "meter" ? "The reading will be sent for organization approval." : "The inspection report will complete the scheduled inspection for office handover review.", [{ text: "Cancel", style: "cancel" }, { text: "Sync", onPress: () => void run(async () => { await syncDraft(draft); await refresh(); }) }])} />
+      <Text accessibilityLiveRegion="polite" style={styles.label}>{syncing === draft.id ? "Syncing…" : failed[draft.id] ? "Needs attention" : "Pending sync"}</Text>
+      {draft.kind === "form" ? <Text style={styles.subtitle}>Open the original form to review and submit this draft.</Text> : <Button label={failed[draft.id] ? "Retry sync" : "Sync this draft"} disabled={busy || offline || syncing !== null} onPress={() => Alert.alert("Submit saved work?", draft.kind === "meter" ? "The reading will be sent for organization approval." : "The inspection report will complete the scheduled inspection for office handover review.", [{ text: "Cancel", style: "cancel" }, { text: "Sync", onPress: () => void submit(draft) }])} />}
       <Button label="Delete draft" secondary disabled={busy} onPress={() => Alert.alert("Delete this draft?", "This removes the unsent report and evidence from this device.", [{ text: "Cancel", style: "cancel" }, { text: "Delete", style: "destructive", onPress: () => void run(async () => { await removeDraft(draft.id, draft.scope); await refresh(); }) }])} />
     </View>)}<Button label="Refresh drafts" secondary disabled={busy} onPress={() => void run(refresh)} />
   </>;

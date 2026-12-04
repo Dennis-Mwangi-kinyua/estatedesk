@@ -69,7 +69,7 @@ test("iOS and Android retain the selected service when refresh availability chan
           'refreshControl={session?.role === "TENANT" && tenantHome.visible && !offline && !session.requiresAccountSetup ? $1 : undefined}',
         ),
       }));
-      builder.onResolve({ filter: /^(react-native|react-native-safe-area-context|expo-status-bar)$|^\.\/src\/(api|components\/(app-icon|workflows|app-error-boundary|offline-workspace|tenant-workspace|tenant-navigation|native-guest-stay|native-vacancies|native-password-recovery))(\.tsx?)?$|^\.\/(app-icon|workflows|app-error-boundary|offline-workspace|tenant-workspace|tenant-navigation|native-guest-stay|native-vacancies|native-password-recovery)(\.tsx?)?$/ }, args => ({ path: args.path, namespace: "native-test" }));
+      builder.onResolve({ filter: /^(react-native|react-native-safe-area-context|expo-status-bar)$|^\.\/src\/(api|session-storage|components\/(app-icon|workflows|app-error-boundary|offline-workspace|tenant-workspace|tenant-navigation|native-guest-stay|native-vacancies|native-password-recovery))(\.tsx?)?$|^\.\/(app-icon|workflows|app-error-boundary|offline-workspace|tenant-workspace|tenant-navigation|native-guest-stay|native-vacancies|native-password-recovery)(\.tsx?)?$/ }, args => ({ path: args.path, namespace: "native-test" }));
       builder.onLoad({ filter: /.*/, namespace: "native-test" }, args => ({
         loader: "tsx", resolveDir: process.cwd(), contents:
           args.path === "react-native" ? native
@@ -77,6 +77,7 @@ test("iOS and Android retain the selected service when refresh availability chan
           : args.path === "expo-status-bar" ? `export const StatusBar=()=>null;`
           : args.path.includes("app-icon") ? `export const AppIcon=()=>null;export const IconTile=()=>null;`
           : args.path.endsWith("/workflows") ? workflow
+          : args.path === "./src/session-storage" ? `export const biometricsEnabled=async()=>false; export const unlockSavedSession=async()=>false;`
           : args.path === "./src/api" ? `export class ApiError extends Error {};
             export const hasSavedSession=async()=>true;
             export const getSession=async()=>({userId:'fixture',organizationId:'org',role:'TENANT',platformRole:'USER',requiresAccountSetup:false});

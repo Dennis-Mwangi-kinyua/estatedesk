@@ -1,40 +1,97 @@
 import Link from "next/link";
+import { ArrowLeft, ArrowRight, BriefcaseBusiness, Search } from "lucide-react";
 import { PublicAccessHeader } from "@/components/marketing/public-access-header";
 import { PublicAccessFooter } from "@/components/marketing/public-access-footer";
 import { careerMetadata, careerSearch, type CareerSearch } from "@/features/recruitment/seo";
 import { publicJobs } from "@/features/recruitment/service";
-import { CareerJobCard, HiringHero, hiringButton, hiringInput, hiringSecondary } from "@/features/recruitment/presentation";
+import { CareerJobCard, hiringButton, hiringInput, hiringSecondary } from "@/features/recruitment/presentation";
+
 export const dynamic = "force-dynamic";
+
 export async function generateMetadata({ searchParams }: { searchParams: Promise<CareerSearch> }) {
   return careerMetadata(await searchParams);
 }
+
 export default async function Page({ searchParams }: { searchParams: Promise<CareerSearch> }) {
   const { q, location, employer, page } = careerSearch(await searchParams);
   const { jobs, total } = await publicJobs(q, location, employer, page);
-  const href = (n: number) => `/careers?${new URLSearchParams({ q, location, employer, page: String(n) })}`;
-  return <div className="flex min-h-screen flex-col bg-background text-foreground">
-    <PublicAccessHeader active="careers" />
-    <main className="mx-auto w-full max-w-6xl flex-1 space-y-7 px-4 py-6 sm:px-6 sm:py-10">
-      <HiringHero eyebrow="EstateDesk careers · jobs board" title="Find your next role in property." description="Explore career opportunities at EstateDesk and property organizations. Read the role, meet the employer and send your application directly to their hiring team.">
-        <a href="#open-roles" className="inline-flex min-h-11 items-center justify-center rounded-xl bg-white px-5 py-2.5 text-sm font-semibold text-indigo-950">Explore open roles</a><span className="inline-flex min-h-11 items-center text-sm text-indigo-200">Apply without creating an account</span>
-      </HiringHero>
-      <form role="search" aria-label="Search job advertisements" className="grid gap-4 rounded-2xl border border-border bg-card p-4 sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto] sm:p-6">
-        <label className="grid min-w-0 gap-2 text-sm font-medium">Role, department or employer<input name="q" defaultValue={q} maxLength={100} placeholder="What would you like to do?" className={hiringInput} /></label>
-        <label className="grid min-w-0 gap-2 text-sm font-medium">Location<input name="location" defaultValue={location} maxLength={100} placeholder="e.g. Nairobi" className={hiringInput} /></label>
-        {employer && <input type="hidden" name="employer" value={employer} />}<button className={`${hiringButton} self-end`}>Find jobs</button>
-      </form>
-      <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_260px]">
-        <section id="open-roles" aria-labelledby="open-roles-title" className="min-w-0 scroll-mt-6 space-y-4">
-          <div className="flex flex-wrap items-center justify-between gap-3"><div><p className="text-xs font-bold uppercase tracking-wider text-indigo-700 dark:text-indigo-300">The opportunity board</p><h2 id="open-roles-title" className="mt-2 text-2xl font-semibold">{total} open {total === 1 ? "opportunity" : "opportunities"}</h2></div>{(q || location || employer) && <Link href="/careers" className={hiringSecondary}>Clear filters</Link>}</div>
-          {!jobs.length && <div className="rounded-2xl border border-dashed border-indigo-300 bg-card px-6 py-12 dark:border-indigo-800"><h3 className="text-xl font-semibold">No open jobs match your search</h3><p className="mt-3 max-w-md text-sm leading-7 text-muted-foreground">Try another role or location, or check back for new advertisements. Only roles still accepting applications appear here.</p></div>}
-          {jobs.map(job => <CareerJobCard key={job.id} job={job} />)}
-          <nav aria-label="Job results pages" className="flex flex-wrap items-center justify-between gap-3 border-t border-border pt-5">{page > 1 ? <Link href={href(page - 1)} className={hiringSecondary}>Previous</Link> : <span />}<span className="text-sm text-muted-foreground">Page {page} of {Math.max(1, Math.ceil(total / 20))}</span>{page * 20 < total ? <Link href={href(page + 1)} className={hiringSecondary}>Next</Link> : <span />}</nav>
+  const filtered = Boolean(q || location || employer);
+  const pages = Math.max(1, Math.ceil(total / 20));
+  const href = (n: number) => {
+    const params = new URLSearchParams({ page: String(n) });
+    if (q) params.set("q", q);
+    if (location) params.set("location", location);
+    if (employer) params.set("employer", employer);
+    return `/careers?${params}#open-roles`;
+  };
+
+  return (
+    <div className="flex min-h-dvh flex-col bg-background text-foreground">
+      <PublicAccessHeader active="careers" />
+      <main className="flex-1">
+        <section className="border-b border-border bg-accent/60">
+          <div className="mx-auto max-w-6xl px-4 py-9 sm:px-6 sm:py-14">
+            <div className="max-w-3xl">
+              <p className="text-sm font-semibold text-primary">EstateDesk Careers</p>
+              <h1 data-heading-icon="custom" className="mt-2 text-3xl font-semibold tracking-tight sm:text-5xl">Find your next role in property.</h1>
+              <p className="mt-3 max-w-2xl text-base leading-7 text-muted-foreground">Explore openings at EstateDesk and property organizations. Apply directly to the hiring team without creating an account.</p>
+            </div>
+            <form action="/careers#open-roles" role="search" aria-label="Search job advertisements" className="mt-6 grid gap-3 rounded-2xl border border-border bg-card p-4 shadow-sm sm:grid-cols-2 sm:p-5 lg:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)_minmax(0,1fr)_auto]">
+              <label className="grid min-w-0 gap-2 text-sm font-medium">
+                Role or department
+                <input type="search" name="q" defaultValue={q} maxLength={100} placeholder="e.g. Property manager" className={hiringInput} />
+              </label>
+              <label className="grid min-w-0 gap-2 text-sm font-medium">
+                Location
+                <input type="search" name="location" defaultValue={location} maxLength={100} placeholder="e.g. Nairobi" className={hiringInput} />
+              </label>
+              <label className="grid min-w-0 gap-2 text-sm font-medium">
+                Employer
+                <select name="employer" defaultValue={employer} className={hiringInput}>
+                  <option value="">All employers</option>
+                  <option value="platform">EstateDesk</option>
+                  {employer && employer !== "platform" && <option value={employer}>{jobs[0]?.org?.name ?? "Selected employer"}</option>}
+                </select>
+              </label>
+              <button type="submit" className={`${hiringButton} self-end`}><Search className="size-4" aria-hidden="true" />Find jobs</button>
+            </form>
+          </div>
         </section>
-        <aside aria-label="Applying for a role" className="space-y-4 lg:sticky lg:top-6">
-          <section className="rounded-2xl border border-border bg-card p-5"><h2 className="font-semibold">Your application, step by step</h2><ol className="mt-4 space-y-4 text-sm">{[["1", "Find the right role", "Check the responsibilities, location and closing date."], ["2", "Tell your story", "Share your experience and an optional PDF CV."], ["3", "Hear from the employer", "Their hiring team reviews your application and arranges any next steps."]].map(([n, title, text]) => <li key={n} className="flex gap-3"><span className="grid size-6 shrink-0 place-items-center rounded-full bg-indigo-100 text-xs font-bold text-indigo-800 dark:bg-indigo-950 dark:text-indigo-200">{n}</span><div><h3 className="font-medium">{title}</h3><p className="mt-1 text-xs leading-5 text-muted-foreground">{text}</p></div></li>)}</ol></section>
-          <section className="rounded-2xl border border-indigo-200 bg-indigo-50 p-5 dark:border-indigo-800 dark:bg-indigo-950/40"><h2 className="font-semibold">Work at EstateDesk</h2><p className="mt-2 text-sm leading-6 text-muted-foreground">See opportunities with the team building EstateDesk.</p><Link href="/careers?employer=platform" className="mt-3 inline-flex min-h-11 items-center text-sm font-semibold text-indigo-800 underline dark:text-indigo-200">EstateDesk jobs</Link></section>
-        </aside>
-      </div>
-    </main><PublicAccessFooter />
-  </div>;
+
+        <section id="open-roles" aria-labelledby="open-roles-title" className="mx-auto max-w-6xl scroll-mt-24 space-y-5 px-4 py-7 sm:px-6 sm:py-10">
+          <header className="flex flex-wrap items-end justify-between gap-3">
+            <div>
+              <h2 id="open-roles-title" className="text-2xl font-semibold tracking-tight">Open roles</h2>
+              <p className="mt-1 text-sm text-muted-foreground">{total} {total === 1 ? "role" : "roles"} {filtered ? "matching your filters" : "accepting applications"}</p>
+            </div>
+            {filtered && <Link href="/careers#open-roles" className={hiringSecondary}>Clear filters</Link>}
+          </header>
+
+          {jobs.length ? (
+            <ul className="space-y-3">
+              {jobs.map(job => <li key={job.id}><CareerJobCard job={job} /></li>)}
+            </ul>
+          ) : (
+            <div className="rounded-2xl border border-dashed border-border bg-card p-6 text-center sm:p-10">
+              <BriefcaseBusiness aria-hidden="true" className="mx-auto size-6 text-primary" />
+              <h3 className="mt-3 text-lg font-semibold">{total > 0 ? "No jobs on this page" : filtered ? "No matching roles" : "No open roles right now"}</h3>
+              <p className="mt-2 text-sm leading-6 text-muted-foreground">{total > 0 ? "Return to the first page to see available roles." : filtered ? "Try a different role or location, or clear your filters." : "Check back for new job postings."}</p>
+              {total > 0 && <Link href={href(1)} className={`${hiringSecondary} mt-4`}>Go to first page</Link>}
+            </div>
+          )}
+
+          {pages > 1 && page <= pages && (
+            <nav aria-label="Job results pages" className="flex flex-wrap items-center justify-between gap-3 border-t border-border pt-4">
+              <span className="text-sm text-muted-foreground">Page {page} of {pages}</span>
+              <div className="flex flex-wrap gap-2">
+                {page > 1 && <Link href={href(page - 1)} className={hiringSecondary}><ArrowLeft aria-hidden="true" className="size-4" />Previous</Link>}
+                {page < pages && <Link href={href(page + 1)} className={hiringSecondary}>Next<ArrowRight aria-hidden="true" className="size-4" /></Link>}
+              </div>
+            </nav>
+          )}
+        </section>
+      </main>
+      <PublicAccessFooter />
+    </div>
+  );
 }

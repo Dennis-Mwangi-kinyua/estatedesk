@@ -1,5 +1,8 @@
 import "server-only";
 import type { AppSession } from "@/lib/auth/session";
+import { liveListener } from "@/lib/realtime/listener";
+import { getSharedWorkspaceRead } from "@/lib/realtime/shared-read";
+import { createReadCache } from "@/lib/realtime/read-cache";
 import { prisma } from "@/lib/prisma";
 import { canAccessWorkspacePath } from "@/lib/permissions/workspace-access";
 
@@ -7,16 +10,35 @@ export type ReviewItem = { id: string; title: string; detail: string; status: st
 export type ReviewGroup = { id: string; title: string; total: number; owner: string; nextAction: string; href: string; nativePath: string; items: ReviewItem[] };
 export function waitingAge(since: Date, now = new Date()) {
   const minutes = Math.max(0, Math.floor((now.getTime() - since.getTime()) / 60000));
-  return minutes < 60 ? `${minutes} min` : minutes < 1440 ? `${Math.floor(minutes / 60)} hr` : `${Math.floor(minutes / 1440)} days`;
+  if (minutes < 60) return `${minutes} min`;
+  if (minutes < 1440) return `${Math.floor(minutes / 60)} hr`;
+  const days = Math.floor(minutes / 1440);
+  return `${days} ${days === 1 ? "day" : "days"}`;
 }
 
-/** Each category returns the oldest 25; totals always count the entire authorized queue. */
+const readReviewQueue = createReadCache<ReviewGroup[]>(128, 10_000);
+
+/** Each category returns the oldest 25; totals count the entire authorized queue. */
 export async function getReviewQueue(session: AppSession, kind: "platform" | "organization"): Promise<ReviewGroup[]> {
   if (session.mustChangePassword || session.requiresTermsAcceptance) return [];
-  const orderBy = [{ createdAt: "asc" as const }, { id: "asc" as const }];
-  const take = 25;
   if (kind === "platform") {
     if (!["SUPER_ADMIN", "PLATFORM_ADMIN"].includes(session.platformRole)) return [];
+    return readReviewQueue("platform", liveListener.checkpoint(["platform"]), () =>
+      getSharedWorkspaceRead("review-queue", "platform", ["platform"], 10, () => loadReviewQueue(null)),
+    );
+  }
+  const orgId = session.activeOrgId;
+  if (!orgId || !canAccessWorkspacePath(session, "/dashboard/org/service-providers")) return [];
+  const scope = `org:${orgId}`;
+  return readReviewQueue(scope, liveListener.checkpoint([scope]), () =>
+    getSharedWorkspaceRead("review-queue", scope, [scope], 10, () => loadReviewQueue(orgId)),
+  );
+}
+
+async function loadReviewQueue(orgId: string | null): Promise<ReviewGroup[]> {
+  const orderBy = [{ createdAt: "asc" as const }, { id: "asc" as const }];
+  const take = 25;
+  if (!orgId) {
     const providerWhere = { status: "PENDING" as const };
     const reportWhere = { resolvedAt: null };
     const exportWhere = { status: "PENDING" as const };
@@ -34,8 +56,6 @@ export async function getReviewQueue(session: AppSession, kind: "platform" | "or
       { id: "exports", title: "Export approvals", total: exportCount, owner: "Platform administrators", nextAction: "Review the request scope and approve or reject the export.", href: "/platform/data-management", nativePath: "/platform/data-management", items: exports.map(row => ({ id: row.id, title: row.org.name, detail: "Data export request", status: "PENDING", since: row.createdAt, href: "/platform/data-management" })) },
     ];
   }
-  if (!session.activeOrgId || !canAccessWorkspacePath(session, "/dashboard/org/service-providers")) return [];
-  const orgId = session.activeOrgId;
   const applicationWhere = { status: { in: ["PENDING", "REVIEWING"] as ("PENDING" | "REVIEWING")[] }, job: { orgId, status: "OPEN" as const } };
   const jobWhere = { orgId, status: "SUBMITTED" as const };
   const paymentWhere = { status: "DISPUTED" as const, job: { orgId, paymentTracking: true } };

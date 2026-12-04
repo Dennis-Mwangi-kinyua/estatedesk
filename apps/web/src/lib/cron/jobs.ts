@@ -7,6 +7,7 @@ import { dispatchNativePush } from "@/lib/mobile/push";
 import { sendSecurityAlert } from "@/lib/security/alerts";
 import { runScheduledOwnerStatementDelivery } from "@/lib/accounting/owner-statement-delivery";
 import { processLeaseSigningLifecycle } from "@/lib/leases/signing";
+import { dispatchDemoCommunications } from "@/lib/sales/demo-communications";
 import { prisma } from "@/lib/prisma";
 import { recordCronJobRun } from "./job-runs";
 
@@ -19,23 +20,29 @@ export async function runNotificationCron(input?: {
     endpoint: "/api/cron/notifications",
     triggerSource: input?.triggerSource ?? "cron",
     actorUserId: input?.actorUserId,
+    alertOnItemFailures: true,
     run: async () => {
       const reminders = await queueDuePaymentNotifications();
       const leaseSigning = await processLeaseSigningLifecycle();
       const dispatch = await dispatchQueuedNotifications();
-      const nativePush = await dispatchNativePush();
+      const [nativePush, demoCommunications] = await Promise.all([
+        dispatchNativePush(),
+        dispatchDemoCommunications(),
+      ]);
 
       return {
         remindersQueued: reminders.queued,
         leaseSigning,
         nativePush,
+        demoCommunications,
         ...dispatch,
       };
     },
     toCounts: (result) => ({
-      processedCount: result.processed,
-      successCount: result.sent,
-      failedCount: result.failed,
+      processedCount: result.processed + result.nativePush.accepted + result.nativePush.failed
+        + result.demoCommunications.sent + result.demoCommunications.failed + result.demoCommunications.skipped,
+      successCount: result.sent + result.nativePush.accepted + result.demoCommunications.sent,
+      failedCount: result.failed + result.nativePush.failed + result.demoCommunications.failed,
     }),
   });
 }

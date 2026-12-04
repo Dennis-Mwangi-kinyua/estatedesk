@@ -1,3 +1,4 @@
+import { canDiscoverWorkspaceHref } from "@/lib/permissions/workspace-access";
 import { requireOrgRole } from "@/lib/permissions/guards";
 import { VacancyInquiriesWorkspace } from "./_components/vacancy-inquiries-workspace";
 import { getVacancyInquiriesPageData } from "./_lib/queries";
@@ -19,6 +20,7 @@ export default async function VacancyInquiriesPage({
   );
 
   return (
-    <VacancyInquiriesWorkspace data={data} orgRole={session.activeOrgRole} />
+    <VacancyInquiriesWorkspace data={data} orgRole={session.activeOrgRole}
+      canConvert={canDiscoverWorkspaceHref(session, "/dashboard/org/tenants/new")} />
   );
 }

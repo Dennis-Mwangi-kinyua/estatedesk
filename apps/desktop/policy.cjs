@@ -24,4 +24,10 @@ function externalUrl(value) {
   } catch { return null; }
 }
 
-module.exports = { appOrigin, trustedNavigation, externalUrl };
+function publicRegistration(value, origin) {
+  if (!trustedNavigation(value, origin)) return false;
+  const path = new URL(value).pathname.replace(/\/$/, "");
+  return path === "/register" || path === "/service-providers/register";
+}
+
+module.exports = { appOrigin, trustedNavigation, externalUrl, publicRegistration };

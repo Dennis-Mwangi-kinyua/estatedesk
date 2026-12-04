@@ -3,6 +3,7 @@ import "server-only";
 import crypto from "node:crypto";
 import { OrganizationBlacklistedError } from "@/lib/organizations/blacklist-policy";
 import { assertUserNotBlacklisted } from "@/lib/organizations/blacklist";
+import { AuthenticatorRequiredError, consumeAuthenticatorCode } from "@/lib/auth/authenticator";
 import { recordAccountSecurityEvent } from "@/lib/security/account-events";
 import { Prisma } from "@prisma/client";
 import type {
@@ -66,6 +67,7 @@ type SetUserSessionInput = {
   userId: string;
   activeMembershipId?: string | null;
   replaceExistingSessions?: boolean;
+  authenticatorCode?: string;
 };
 
 export class ActiveSessionLimitError extends Error {
@@ -338,6 +340,7 @@ export async function setUserSession({
   userId,
   activeMembershipId,
   replaceExistingSessions = false,
+  authenticatorCode,
 }: SetUserSessionInput): Promise<void> {
   await assertUserNotBlacklisted(userId);
   const { cookieStore, token: currentToken } = await readSessionTokenFromCookies();
@@ -354,6 +357,18 @@ export async function setUserSession({
     await tx.$queryRaw<Array<{ locked: number }>>(
       Prisma.sql`select 1::int as locked from pg_advisory_xact_lock(hashtext(${userId}))`,
     );
+
+    const authenticator = await tx.userAuthenticator.findUnique({ where: { userId } });
+    if (authenticator) {
+      // Password sign-ins always supply the field, including when it is empty.
+      // Workspace switches may reuse a currently valid session for this user.
+      const currentSession = authenticatorCode === undefined && currentTokenHash
+        ? await tx.userSession.findFirst({ where: { userId, tokenHash: currentTokenHash, expiresAt: { gt: new Date() } }, select: { id: true } })
+        : null;
+      if (!currentSession && (!authenticatorCode || !await consumeAuthenticatorCode(tx, authenticator, authenticatorCode))) {
+        throw new AuthenticatorRequiredError(Boolean(authenticatorCode));
+      }
+    }
 
     await tx.userSession.deleteMany({
       where: {

@@ -28,7 +28,7 @@ Create one open promise per overdue lease, with amount, assigned active staff, d
 
 ## Renewals
 
-The centre lists fixed-term active leases expiring within 30, 60 or 90 days, including overdue expirations. Send proposed rent, new end date, and a written notice to the linked tenant's portal. The actual tenant accepts or declines; staff cannot manufacture a tenant acceptance. An administrator finalizes accepted terms if the source lease still matches. Changed rent is finalized when the old term ends; the accepted offer remains pending beforehand. Same-rent extensions can be finalized early. Issued bills and existing documents are preserved. This is renewal tracking and portal acceptance; it does not generate a new external e-signature envelope.
+The centre lists fixed-term active leases expiring within 30, 60 or 90 days, including overdue expirations. Send proposed rent, new end date, and a written notice to the linked tenant's portal. The actual tenant accepts or declines; staff cannot manufacture a tenant acceptance. An administrator finalizes accepted terms if the source lease still matches. Changed rent is finalized when the old term ends; the accepted offer remains pending beforehand. Same-rent extensions can be finalized early. Issued bills and existing documents are preserved. For accepted or applied offers, use **Download renewal signature package** to review the addendum, including the original and accepted terms and signature lines. Generating the PDF is read-only. Staff can route the reviewed PDF through the existing lease signing workflow.
 
 ## Coverage
 

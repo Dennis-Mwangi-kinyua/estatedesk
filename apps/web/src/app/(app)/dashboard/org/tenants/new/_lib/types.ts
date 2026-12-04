@@ -52,6 +52,7 @@ export type NewTenantFormProps = {
   currencyCode: string;
   availableUnits: AvailableUnit[];
   initialUnitId?: string;
+  inquiry?: { id: string; fullName: string; phone: string; email: string | null } | null;
 };
 
 export type StepItem = {

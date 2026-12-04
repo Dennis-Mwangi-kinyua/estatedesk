@@ -2,7 +2,7 @@
 
 Status: **BACKUP CAPTURED, CHECKSUM VERIFIED, AND RESTORED ON A DISPOSABLE LOCAL DATABASE**
 
-Last updated: 2026-10-13
+Last updated: 2026-12-04
 
 ## Purpose
 
@@ -44,7 +44,7 @@ The script in `scripts/restore-drill.sh` will:
 3. Restore the backup with `pg_restore --clean --if-exists --no-owner --no-privileges`
 4. Count `Organization`, `Payment`, `Tenant`, `Lease`, and `IssueTicket` rows
 5. Write JSON evidence under `backups/evidence/`
-6. Print restore duration and backup age (RTO/RPO observed)
+6. Print database restore duration and backup age
 
 ## Record the evidence after full restore
 
@@ -53,8 +53,9 @@ Complete every field below after the disposable restore:
 - Date and operator:
 - Source backup timestamp and checksum: `20260704T202552Z` / see `.sha256`
 - Disposable restore target:
-- Restore duration (RTO observed):
-- Backup age at restore time (RPO observed):
+- Database restore duration:
+- Backup age at restore time:
+- End-to-end recovery time and data loss measured against approved targets:
 - Organization row count:
 - Payment row count:
 - Login smoke check result:
@@ -89,3 +90,20 @@ Evidence: [restore-drill.json](audits/2026-10-17/restore-drill.json). This is a 
 ## 2026-10-17 pre-deployment production recovery check
 
 A fresh production backup was checksum-verified and restored into a separate private local PostgreSQL database before release. Restore duration was 1 second and backup age was 70 seconds. All five core table queries succeeded. Backup and detailed evidence remain private; no production records are included in the repository. This verifies database restore, not application disaster recovery or off-site retention.
+
+## 2026-12-04 fictional application and database exercise
+
+Restored a checksum-verified backup into a second disposable PostgreSQL 18 database. The restore took 2 seconds and the backup was 2 seconds old at completion. Schema and migration history matched. The restored dataset included 20 fictional organizations, 1,000 tenants, 1,000 leases and 1,000 rent charges. The production web build started against the restored database, served signed-in workspace routes and delivered realtime changes to the expected organization users.
+
+A second checksum-verified backup included password-backed fictional role accounts. The restore took 1 second and the backup was 2 seconds old at completion. Against that restored database, the rebuilt web app passed fresh Chromium sign-in for a platform administrator, organization administrator and tenant. Authenticated deep health returned 200 and the organization and tenant payment pages loaded. The fixture had no payments. Recovery of existing transaction records, receipts and stored documents remains open.
+
+## Production recovery evidence to record
+
+| Gate | Evidence required |
+| --- | --- |
+| Encrypted off-site retention | Backup timestamps and checksums, storage region and separate access boundary, encryption and key recovery evidence, restore access test and observed lifecycle expiry. Reconcile the retention schedule with approved policy. |
+| Object recovery | Restore a historical version of a fictional private attachment into isolated storage. Match the checksum and database reference, verify an authorized download and confirm that cross-organization access is denied. Record how deletion and backup expiry apply to versioned objects. |
+| Full application recovery | Restore the database, object store, secrets and selected deployment into an isolated environment. Exercise fresh sign-in, lease and payment history, receipt retrieval, permissions and job health using disposable recipients and accounts. |
+| Recovery objectives | Record approved maximum data loss and time to restore usable service. Measure data loss from the outage cutoff to the latest recoverable committed data. Measure recovery time through application smoke completion and compare both results with the approved targets. |
+
+Keep controlled evidence and sign-off in the operations record. The local restore durations measure database recovery only.

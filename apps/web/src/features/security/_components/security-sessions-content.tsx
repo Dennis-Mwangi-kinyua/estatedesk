@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { AccountProtection } from "./account-protection";
 import { Clock3, ShieldCheck } from "@/components/shared/colored-icons";
 import type { ManagedUserSession } from "@/lib/auth/session";
@@ -77,6 +78,8 @@ export function SecuritySessionsContent({
       </section>
 
       <a href="/account-deletion" className="inline-flex min-h-11 items-center text-sm underline">Request account deletion</a>
+      <Link href="/dashboard/security/authenticator" className="inline-flex min-h-11 items-center text-sm underline">Manage authenticator sign-in</Link>
+
       <AccountProtection />
       <DevicesPanel sessions={sessions} />
     </div>

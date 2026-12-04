@@ -1,7 +1,11 @@
+import "server-only";
 import { prisma } from "@/lib/prisma";
+import type { AppSession } from "@/lib/auth/session";
 
-export async function getGlobalSearchResults(q: string) {
-  const hasQuery = q.length >= 2;
+export async function getGlobalSearchResults(session: AppSession, q: string) {
+  q = q.trim().slice(0, 100);
+  const hasQuery = q.length >= 2 && !session.mustChangePassword && !session.requiresTermsAcceptance
+    && ["SUPER_ADMIN", "PLATFORM_ADMIN"].includes(session.platformRole);
   const textFilter = { contains: q, mode: "insensitive" as const };
 
   if (!hasQuery) {
@@ -12,10 +16,13 @@ export async function getGlobalSearchResults(q: string) {
       tenants: [],
       payments: [],
       units: [],
+      support: [],
+      subscriptions: [],
+      audit: [],
     };
   }
 
-  const [orgs, users, tenants, payments, units] = await Promise.all([
+  const [orgs, users, tenants, payments, units, support, subscriptions, audit] = await Promise.all([
     prisma.organization.findMany({
       where: {
         deletedAt: null,
@@ -126,6 +133,21 @@ export async function getGlobalSearchResults(q: string) {
         },
       },
     }),
+    prisma.supportTicket.findMany({
+      where: { OR: [{ id: q }, { subject: textFilter }, { owner: { fullName: textFilter } }] },
+      select: { id: true, subject: true, category: true, status: true, updatedAt: true },
+      orderBy: [{ updatedAt: "desc" }, { id: "asc" }], take: 10,
+    }),
+    prisma.subscription.findMany({
+      where: { org: { deletedAt: null }, OR: [{ id: q }, { billingEmail: textFilter }, { org: { OR: [{ name: textFilter }, { slug: textFilter }] } }] },
+      select: { id: true, plan: true, status: true, updatedAt: true, org: { select: { name: true, slug: true } } },
+      orderBy: [{ updatedAt: "desc" }, { id: "asc" }], take: 10,
+    }),
+    prisma.auditLog.findMany({
+      where: { OR: [{ id: q }, { action: textFilter }, { entityType: textFilter }, { entityId: q }] },
+      select: { id: true, action: true, entityType: true, createdAt: true },
+      orderBy: [{ createdAt: "desc" }, { id: "asc" }], take: 10,
+    }),
   ]);
 
   return {
@@ -135,5 +157,8 @@ export async function getGlobalSearchResults(q: string) {
     tenants,
     payments,
     units,
+    support,
+    subscriptions,
+    audit,
   };
 }

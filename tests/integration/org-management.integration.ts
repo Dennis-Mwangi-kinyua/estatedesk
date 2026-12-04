@@ -97,13 +97,21 @@ test("organization management workflows persist decisions, isolate customers and
       await service.resolvePromise(manager, promise.id, "FULFILLED", "Verified allocation received");
       await assert.rejects(service.resolvePromise(manager, promise.id, "CANCELLED", "Already finished"));
     });
-    await t.test("renewal responses belong to the tenant; accepted terms update the lease and preserve old bills", async () => {
+    await t.test("renewal responses belong to the tenant; accepted terms produce a scoped PDF and preserve old bills", async () => {
+      const { getRenewalSignaturePackage } = await import("../../apps/web/src/features/org-management/renewal-signature-package");
       const future = new Date(Date.now() + 365 * 86400000).toISOString().slice(0, 10);
       await service.offerRenewal(office, { leaseId: lease.id, proposedRent: "1300", proposedEndDate: future, notice: "Please review the offered renewal terms." });
       const offer = await prisma.leaseRenewal.findFirstOrThrow({ where: { orgId: org.id } });
       await assert.rejects(service.respondRenewal({ ...tenantActor, userId: strangerUser.id }, offer.id, "ACCEPTED", "Not my lease"));
       await assert.rejects(service.finishRenewal(admin, offer.id, "APPLY"));
+      assert.equal(await getRenewalSignaturePackage(office, offer.id), null);
       await service.respondRenewal(tenantActor, offer.id, "ACCEPTED", "I accept these terms");
+      assert.equal(await getRenewalSignaturePackage(actor(0, "ADMIN", other.id), offer.id), null);
+      await assert.rejects(getRenewalSignaturePackage(tenantActor, offer.id));
+      await assert.rejects(getRenewalSignaturePackage({ ...office, membershipScope: { scopeType: "PROPERTY", scopeId: property.id } }, offer.id));
+      const pdf = await getRenewalSignaturePackage(office, offer.id);
+      assert.equal(Buffer.from(pdf ?? []).subarray(0, 5).toString(), "%PDF-");
+      assert.equal((await prisma.lease.findUniqueOrThrow({ where: { id: lease.id } })).contractDocumentId, null);
       await service.finishRenewal(admin, offer.id, "APPLY");
       const updated = await prisma.lease.findUniqueOrThrow({ where: { id: lease.id } });
       assert.equal(Number(updated.monthlyRent), 1300); assert.equal(Number((await prisma.rentCharge.findUniqueOrThrow({ where: { id: charge.id } })).amountDue), 800);

@@ -1,7 +1,10 @@
 import "server-only";
 
+import { liveListener } from "@/lib/realtime/listener";
+import { getSharedWorkspaceRead } from "@/lib/realtime/shared-read";
+import { createReadCache } from "@/lib/realtime/read-cache";
 import { prisma } from "@/lib/prisma";
-import type { PrismaClient } from "@prisma/client";
+import type { Prisma, PrismaClient } from "@prisma/client";
 import { getIssueSlaState } from "@/lib/issues/sla";
 import { loadUnremindedArrears } from "@/lib/workflow/arrears-queue-query";
 
@@ -42,26 +45,24 @@ function money(amount: { toString(): string } | number, currency: string) {
 export async function getOperatingQueue(orgId: string, currency: string | Promise<string> = "KES", now = new Date(), db: PrismaClient = prisma): Promise<OperatingGroup[]> {
   const openIssueWhere = { orgId, status: { in: ["OPEN", "IN_PROGRESS"] as ("OPEN" | "IN_PROGRESS")[] } };
   const overdueIssues = { ...openIssueWhere, OR: ([ ["URGENT", 4], ["HIGH", 24], ["MEDIUM", 72], ["LOW", 168] ] as const).map(([priority, hours]) => ({ priority, createdAt: { lte: new Date(now.getTime() - hours * 3600000) } })) };
+  const proofWhere = { orgId, reversedAt: null, verificationStatus: "PENDING", method: { in: ["MPESA_MANUAL", "BANK", "CASH"] } } satisfies Prisma.PaymentWhereInput;
+  const readingWhere = { status: "SUBMITTED", unit: { deletedAt: null, property: { orgId, deletedAt: null } } } satisfies Prisma.MeterReadingWhereInput;
+  const envelopeWhere = { orgId, status: { in: ["PENDING", "PARTIALLY_SIGNED"] }, expiresAt: { gt: now }, cancelledAt: null } satisfies Prisma.LeaseSignatureEnvelopeWhereInput;
+  const moveOutWhere = { status: { notIn: ["CLOSED", "CANCELLED"] }, lease: { orgId, deletedAt: null } } satisfies Prisma.MoveOutNoticeWhereInput;
   const [
-    proofCount,
     proofs,
-    readingCount,
     readings,
-    envelopeCount,
     envelopes,
     unreminded,
-    oldIssueCount,
     oldIssues,
-    moveOutCount,
     moveOuts,
     subscription,
     currencyCode,
   ] = await Promise.all([
-    db.payment.count({ where: { orgId, reversedAt: null, verificationStatus: "PENDING", method: { in: ["MPESA_MANUAL", "BANK", "CASH"] } } }),
     db.payment.findMany({
-      where: { orgId, reversedAt: null, verificationStatus: "PENDING", method: { in: ["MPESA_MANUAL", "BANK", "CASH"] } },
+      where: proofWhere,
       orderBy: [{ createdAt: "asc" }, { id: "asc" }],
-      take: TAKE,
+      take: TAKE + 1,
       select: {
         id: true,
         amount: true,
@@ -73,11 +74,10 @@ export async function getOperatingQueue(orgId: string, currency: string | Promis
         waterBill: { select: { period: true, unit: { select: { houseNo: true } } } },
       },
     }),
-    db.meterReading.count({ where: { status: "SUBMITTED", unit: { deletedAt: null, property: { orgId, deletedAt: null } } } }),
     db.meterReading.findMany({
-      where: { status: "SUBMITTED", unit: { deletedAt: null, property: { orgId, deletedAt: null } } },
+      where: readingWhere,
       orderBy: [{ createdAt: "asc" }, { id: "asc" }],
-      take: TAKE,
+      take: TAKE + 1,
       select: {
         id: true,
         period: true,
@@ -94,33 +94,38 @@ export async function getOperatingQueue(orgId: string, currency: string | Promis
         },
       },
     }),
-    db.leaseSignatureEnvelope.count({ where: { orgId, status: { in: ["PENDING", "PARTIALLY_SIGNED"] }, expiresAt: { gt: now }, cancelledAt: null } }),
     db.leaseSignatureEnvelope.findMany({
-      where: { orgId, status: { in: ["PENDING", "PARTIALLY_SIGNED"] }, expiresAt: { gt: now }, cancelledAt: null },
+      where: envelopeWhere,
       orderBy: [{ createdAt: "asc" }, { id: "asc" }],
-      take: TAKE,
+      take: TAKE + 1,
       select: { id: true, leaseId: true, status: true, createdAt: true, lease: { select: { tenant: { select: { fullName: true } }, unit: { select: { houseNo: true } } } } },
     }),
     loadUnremindedArrears(db, orgId, now),
-    db.issueTicket.count({ where: overdueIssues }),
     db.issueTicket.findMany({
       where: overdueIssues,
       orderBy: [{ createdAt: "asc" }, { id: "asc" }],
-      take: TAKE,
+      take: TAKE + 1,
       select: { id: true, title: true, priority: true, status: true, createdAt: true, unit: { select: { houseNo: true } } },
     }),
-    db.moveOutNotice.count({ where: { status: { notIn: ["CLOSED", "CANCELLED"] }, lease: { orgId, deletedAt: null } } }),
     db.moveOutNotice.findMany({
-      where: { status: { notIn: ["CLOSED", "CANCELLED"] }, lease: { orgId, deletedAt: null } },
+      where: moveOutWhere,
       orderBy: [{ noticeDate: "asc" }, { id: "asc" }],
-      take: TAKE,
+      take: TAKE + 1,
       select: { id: true, status: true, noticeDate: true, tenant: { select: { fullName: true } }, lease: { select: { unit: { select: { houseNo: true } } } } },
     }),
     db.subscription.findUnique({ where: { orgId }, select: { plan: true } }),
     currency,
   ]);
 
-  const issueItems = oldIssues;
+  const [proofCount, readingCount, envelopeCount, oldIssueCount, moveOutCount] = await Promise.all([
+    proofs.length > TAKE ? db.payment.count({ where: proofWhere }) : proofs.length,
+    readings.length > TAKE ? db.meterReading.count({ where: readingWhere }) : readings.length,
+    envelopes.length > TAKE ? db.leaseSignatureEnvelope.count({ where: envelopeWhere }) : envelopes.length,
+    oldIssues.length > TAKE ? db.issueTicket.count({ where: overdueIssues }) : oldIssues.length,
+    moveOuts.length > TAKE ? db.moveOutNotice.count({ where: moveOutWhere }) : moveOuts.length,
+  ]);
+
+  const issueItems = oldIssues.slice(0, TAKE);
 
   const groups = [
     {
@@ -130,7 +135,7 @@ export async function getOperatingQueue(orgId: string, currency: string | Promis
       nextAction: "Allocate the payment or reject the proof.",
       href: "/dashboard/org/payments",
       total: proofCount,
-      items: proofs.map((payment) => {
+      items: proofs.slice(0, TAKE).map((payment) => {
         const leaseId = payment.rentCharge?.leaseId;
         const period = payment.rentCharge?.period ?? payment.waterBill?.period;
         const where = payment.rentCharge?.lease.unit.houseNo ?? payment.waterBill?.unit.houseNo ?? "No unit";
@@ -153,7 +158,7 @@ export async function getOperatingQueue(orgId: string, currency: string | Promis
       nextAction: "Approve the reading so water is on the period bill.",
       href: "/dashboard/org/water-bills",
       total: readingCount,
-      items: readings.map((reading) => {
+      items: readings.slice(0, TAKE).map((reading) => {
         const lease = reading.unit.leases[0];
         return {
           id: reading.id,
@@ -176,7 +181,7 @@ export async function getOperatingQueue(orgId: string, currency: string | Promis
       nextAction: "The tenant signs, or the envelope is withdrawn.",
       href: "/dashboard/org/leases",
       total: envelopeCount,
-      items: envelopes.map((envelope) => ({
+      items: envelopes.slice(0, TAKE).map((envelope) => ({
         id: envelope.id,
         who: envelope.lease.tenant.fullName,
         where: `Unit ${envelope.lease.unit.houseNo}`,
@@ -232,7 +237,7 @@ export async function getOperatingQueue(orgId: string, currency: string | Promis
       nextAction: "Finish the inspection, settlement, and unit readiness.",
       href: "/dashboard/org/move-outs",
       total: moveOutCount,
-      items: moveOuts.map((notice) => ({
+      items: moveOuts.slice(0, TAKE).map((notice) => ({
         id: notice.id,
         who: notice.tenant.fullName,
         where: `Unit ${notice.lease.unit.houseNo}`,
@@ -246,4 +251,16 @@ export async function getOperatingQueue(orgId: string, currency: string | Promis
   ];
   if (subscription?.plan === "FREE") return groups.filter((group) => group.id !== "issues" && group.id !== "move-outs");
   return groups;
+}
+
+const readQueue = createReadCache<OperatingGroup[]>(128, 10_000);
+
+/** Call after authorization, and apply the caller's section permissions to the returned groups. */
+export async function getCachedOperatingQueue(orgId: string, currency: string | Promise<string> = "KES") {
+  const code = await currency;
+  const key = JSON.stringify([orgId, code]);
+  const scopes = [`org:${orgId}`];
+  return readQueue(key, liveListener.checkpoint(scopes), () =>
+    getSharedWorkspaceRead("operating-queue", key, scopes, 10, () => getOperatingQueue(orgId, code)),
+  );
 }

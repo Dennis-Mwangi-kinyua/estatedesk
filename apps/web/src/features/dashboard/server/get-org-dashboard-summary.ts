@@ -1,4 +1,6 @@
-import { unstable_cache } from "next/cache";
+import { liveListener } from "@/lib/realtime/listener";
+import { getSharedWorkspaceRead } from "@/lib/realtime/shared-read";
+import { createReadCache } from "@/lib/realtime/read-cache";
 import { prisma } from "@/lib/prisma";
 import { countOnlineUsersForOrg } from "@/lib/auth/presence";
 import { retryTransientDatabaseOperation } from "@/lib/db/retry";
@@ -434,13 +436,10 @@ export async function getOrgDashboardSummary(
   };
 }
 
+const readSummary = createReadCache<OrgDashboardSummary>(128, 15_000);
+
 export function getCachedOrgDashboardSummary(orgId: string) {
-  return unstable_cache(
-    () => getOrgDashboardSummary(orgId),
-    ["org-dashboard-summary-no-audit-v2", orgId],
-    {
-      revalidate: 15,
-      tags: [`org-dashboard-summary:${orgId}`],
-    },
-  )();
+  return readSummary(orgId, liveListener.checkpoint([`org:${orgId}`]), () =>
+    getSharedWorkspaceRead("org-summary", orgId, [`org:${orgId}`], 15, () => getOrgDashboardSummary(orgId)),
+  );
 }

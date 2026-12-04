@@ -43,6 +43,7 @@ export function NewTenantForm({
   currencyCode,
   availableUnits,
   initialUnitId = "",
+  inquiry,
 }: NewTenantFormProps) {
   const formRef = useRef<HTMLFormElement | null>(null);
   const stepHeadingRef = useRef<HTMLHeadingElement | null>(null);
@@ -177,19 +178,20 @@ export function NewTenantForm({
               }}
               className="space-y-6 min-w-0"
             >
+              {inquiry && <input type="hidden" name="inquiryId" value={inquiry.id} />}
               <input type="hidden" name="unitId" value={selectedUnitId} />
               {existingLease ? <input type="hidden" name="existingLease" value="on" /> : null}
 
               <section className={step === 1 ? "block" : "hidden"}>
-                <TenantRegistrationTypeChoice
+                {!inquiry && <TenantRegistrationTypeChoice
                   value={existingLease}
                   disabled={isPending}
                   onChange={(value) => {
                     setExistingLease(value);
                     setStepError(null);
                   }}
-                />
-                <StepTenantDetails isPending={isPending} />
+                />}
+                <StepTenantDetails isPending={isPending} inquiry={inquiry} />
               </section>
 
               <section className={step === 2 ? "block" : "hidden"}>
@@ -204,7 +206,8 @@ export function NewTenantForm({
                   availableUnits={availableUnits}
                   selectedUnitId={selectedUnitId}
                   selectedUnit={selectedUnit}
-                  onSelectUnit={setSelectedUnitId}
+                  onSelectUnit={inquiry ? () => {} : setSelectedUnitId}
+                  fixedUnit={!!inquiry}
                 />
               </section>
 

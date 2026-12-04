@@ -197,7 +197,7 @@ undersampled. Reports include each route's p95, p99, errors and failing paths.
 Ten samples are a coverage floor, not sufficient evidence of stable tail latency;
 use longer runs and inspect the sample counts for a release decision.
 
-For the isolated local runner, `CAPACITY_SERVICE_SCOPE=all` selects this workload.
+For the isolated local runner, `CAPACITY_SERVICE_SCOPE=all` selects this workload. Set it when seeding so the fictional users receive the organization administrator role required by the tax route.
 The manual capacity workflow uses it automatically. Example after provisioning
 fictional local fixtures and building the production app:
 
@@ -300,3 +300,11 @@ Run `tests/e2e/authenticated-workspaces.spec.ts` against the local server first;
 Run `AUDIT_BASE_URL=http://127.0.0.1:3107 npm run audit:private` for anonymous and forged-cookie denial checks. A Next.js loading shell can return HTTP 200 followed by an explicit login/denial meta redirect; the audit recognizes only those precise framework redirects. API denials and private cache/crawl headers are checked separately. Role and organization boundaries still require the browser and database integration suites.
 
 These short, small-dataset samples establish reproducibility, not a production user-count limit. A release capacity decision needs representative staging data, realistic mixed reads/writes and think times, sustained peak testing, and pool/CPU/memory monitoring. Follow the production provider's database and instance limits; preserve backup/restore evidence before migration.
+
+### Realtime load and cross-instance reconnects
+
+Run `node scripts/qa/realtime-capacity.mjs` with `TEST_DATABASE_URL`, `LOAD_SESSIONS_FILE`, and `CAPACITY_BASE_URL` pointing to a disposable local database, fictional session file, and local app. Set `CAPACITY_REALTIME_USERS` to the number of streams. Set `CAPACITY_REALTIME_IDLE_MS` to sample quiet connections, `CAPACITY_REALTIME_WRITES` to exercise a burst, and `CAPACITY_REALTIME_REFRESH_TODAY=true` to model one authorized Today refresh per affected client.
+
+Set `CAPACITY_SECOND_BASE_URL` to a second app process using the same database and test signing secret. With shared revisions enabled, an unchanged checkpoint must resume on the second instance. Set `CAPACITY_REALTIME_REPORT` to a file outside the repository for aggregate counts and latency measurements. When `pg_stat_statements` is available, the probe records database statement deltas in addition to transaction and row counters. The database counters include the probe’s own statements. Run the same scenario against a warm application for comparisons, and keep unrelated activity out of the fixture database.
+
+On 4 December 2026, a local development-server probe opened 20 signed-in streams on a disposable database seeded with 1,000 fictional accounts. All 20 streams received the signal from a burst of 10 writes, and all 20 modeled Today refreshes succeeded. The observed p95 from burst start to first signal was 284 ms, with seven sampled database connections. The full run recorded 750 PostgreSQL statements, including authentication, writes, Today reads, and the probe’s own statements. A separate cross-process integration test batched 20 concurrent stream starts into one revision lookup and verified that billing changes leave inventory checkpoints valid. These measurements describe the local scenario. They are not production capacity or before-and-after results.

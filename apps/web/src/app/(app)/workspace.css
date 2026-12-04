@@ -177,3 +177,12 @@
 @layer base {
   .estate-workspace :is(.text-foreground\/50, .text-foreground\/60, .text-foreground\/70):not(.ed-invoice-paper *):not([data-workspace-action]):not(button *):not(.public-action *) { color: var(--muted-foreground) !important; }
 }
+
+@media (min-width: 64rem) {
+  [data-sidebar-layout]:has([data-desktop-sidebar-toggle][aria-expanded="false"]) {
+    & [data-desktop-sidebar] { display: none; }
+    & [data-sidebar-offset="padding"] { padding-inline-start: 0; }
+    & [data-sidebar-offset="margin"] { margin-inline-start: 0; }
+    & [data-sidebar-offset="inset"] { inset-inline-start: 0; }
+  }
+}

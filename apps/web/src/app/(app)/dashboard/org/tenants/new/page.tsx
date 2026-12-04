@@ -1,7 +1,10 @@
 import { cache } from "react";
 import { redirect } from "next/navigation";
 import { prisma } from "@/lib/prisma";
-import { requireManagementAccess } from "@/lib/permissions/guards";
+import { notFound } from "next/navigation";
+import { vacancyInquiryWhere } from "@/lib/vacancy-inquiry-workflow";
+import { scopedUnitWhere } from "@/lib/permissions/record-scope";
+import { requireOrgPermission, requireManagementAccess } from "@/lib/permissions/guards";
 import { NewTenantForm } from "./new-tenant-form";
 
 const getCurrentOrgContext = cache(async function getCurrentOrgContext() {
@@ -47,12 +50,22 @@ function formatUnitTypeLabel(type: string, bedrooms: number | null) {
     .join(" ");
 }
 
-export default async function NewTenantPage({ searchParams }: { searchParams: Promise<{ unitId?: string }> }) {
+export default async function NewTenantPage({ searchParams }: { searchParams: Promise<{ unitId?: string; inquiryId?: string }> }) {
   const org = await getCurrentOrgContext();
-  const { unitId } = await searchParams;
+  const { unitId, inquiryId } = await searchParams;
+  const conversionSession = inquiryId ? await requireOrgPermission("tenants.manage") : null;
+  const inquiry = inquiryId && conversionSession ? await prisma.vacancyInquiry.findFirst({
+    where: {
+      ...vacancyInquiryWhere(org.id, conversionSession.membershipScope, inquiryId),
+      status: { notIn: ["CLOSED", "CONVERTED"] },
+    },
+    select: { id: true, unitId: true, fullName: true, phone: true, email: true },
+  }) : null;
+  if (inquiryId && !inquiry) notFound();
 
   const availableUnits = await prisma.unit.findMany({
     where: {
+      ...(inquiry ? { ...scopedUnitWhere(org.id, conversionSession?.membershipScope), id: inquiry.unitId } : {}),
       deletedAt: null,
       isActive: true,
       status: "VACANT",
@@ -100,12 +113,15 @@ export default async function NewTenantPage({ searchParams }: { searchParams: Pr
     depositAmount: unit.depositAmount ? Number(unit.depositAmount) : null,
   }));
 
+  if (inquiry && !units.length) notFound();
+
   return (
     <NewTenantForm
       orgName={org.name}
       currencyCode={org.currencyCode}
       availableUnits={units}
-      initialUnitId={unitId}
+      initialUnitId={inquiry?.unitId ?? unitId}
+      inquiry={inquiry}
     />
   );
 }

@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { headers } from "next/headers";
 import type { CSSProperties } from "react";
 import { PublicAccessHeader } from "@/components/marketing/public-access-header";
 import { PublicAccessFooter } from "@/components/marketing/public-access-footer";
@@ -31,28 +32,31 @@ type LoginPageProps = {
 
 export default async function LoginPage({ searchParams }: LoginPageProps) {
   const params = await searchParams;
+  const desktop = params?.source === "desktop" || /\bElectron\//.test((await headers()).get("user-agent") ?? "");
+  // Desktop registration links use document navigation so Electron can open the browser.
+  const ProviderRegistrationLink = desktop ? "a" : Link;
   const returnTo = safeReturnTo(params?.returnTo) ?? undefined;
 
   return (
     <div className={styles.page} data-login-page>
-      <PublicAccessHeader />
-      <div className={styles.columns}>
+      {!desktop && <PublicAccessHeader />}
+      <div className={desktop ? styles.desktopLayout : styles.columns}>
         <main className={styles.main}>
           <div className={styles.formContent}>
             <div className={styles.intro}>
               <span className={styles.brandIcon}><Building2 aria-hidden="true" /></span>
               <p className={styles.eyebrow}>Your EstateDesk workspace</p>
               <h1 data-heading-icon="custom">Welcome back</h1>
-              <p>Sign in to stay on top of your properties, payments, and the work that needs your attention.</p>
+              {!desktop && <p>Sign in to stay on top of your properties, payments, and the work that needs your attention.</p>}
             </div>
             <section aria-label="Sign in" className={styles.formCard}>
-              <LoginForm returnTo={returnTo} loginAction={loginAction} />
+              <LoginForm returnTo={returnTo} loginAction={loginAction} desktop={desktop} />
             </section>
-            <p className={styles.caption}>For property teams, landlords, tenants, caretakers, and service providers.<br />Service providers sign in here with the email and password used to create their provider account.</p>
-            <p className={styles.caption}>New service provider? <Link href="/service-providers/register" className={styles.explore}>Create a provider account<ArrowRight aria-hidden="true" /></Link></p>
+            {!desktop && <p className={styles.caption}>For property teams, landlords, tenants, caretakers, and service providers.<br />Service providers sign in here with the email and password used to create their provider account.</p>}
+            <p className={styles.caption}>New service provider? <ProviderRegistrationLink href="/service-providers/register" className={styles.explore}>Create a provider account<ArrowRight aria-hidden="true" /></ProviderRegistrationLink></p>
           </div>
         </main>
-        <aside aria-labelledby="login-workflow-title" className={styles.services}>
+        {!desktop && <aside aria-labelledby="login-workflow-title" className={styles.services}>
           <div className={styles.overview}>
             <p className={styles.eyebrow}>Property management, connected</p>
             <h2 id="login-workflow-title">Your property operations. <span>Working together.</span></h2>
@@ -76,9 +80,9 @@ export default async function LoginPage({ searchParams }: LoginPageProps) {
             <ShieldCheck aria-hidden="true" />
             <p>One workspace for your team.<br />Access tailored to each person’s role.</p>
           </div>
-        </aside>
+        </aside>}
       </div>
-      <PublicAccessFooter compact />
+      {!desktop && <PublicAccessFooter compact />}
     </div>
   );
 }

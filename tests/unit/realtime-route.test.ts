@@ -2,17 +2,19 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { build } from "esbuild";
 import path from "node:path";
+import { createRequire } from "node:module";
 
 test("live stream authenticates, filters scopes, emits no record data and releases cancelled subscriptions", async () => {
-  const state = { session: null as null | Record<string, unknown>, subscriptions: 0, released: 0, change: (_scope: string) => {}, disconnected: () => {} };
-  const bundle = await build({ entryPoints: ["apps/web/src/app/api/realtime/route.ts"], bundle: true, write: false, platform: "node", format: "cjs", plugins: [{ name: "live-test", setup(builder) {
+  const state = { session: null as null | Record<string, unknown>, subscriptions: 0, released: 0, checkpoint: "cursor-a", change: (_scope: string, _topic?: string) => {}, disconnected: () => {} };
+  const bundle = await build({ entryPoints: ["apps/web/src/app/api/realtime/route.ts"], bundle: true, write: false, platform: "node", format: "cjs", tsconfig: "apps/web/tsconfig.json", plugins: [{ name: "live-test", setup(builder) {
+    builder.onResolve({ filter: /^server-only$/ }, () => ({ path: "server-only", namespace: "fixture" }));
     builder.onResolve({ filter: /^@\/lib\/prisma$/ }, () => ({ path: "prisma", namespace: "fixture" }));
     builder.onResolve({ filter: /^@\/lib\/auth\/session$|^@\/lib\/realtime\/listener$/ }, args => ({ path: args.path, namespace: "fixture" }));
     builder.onResolve({ filter: /^@\/lib\/realtime\/scope$/ }, () => ({ path: path.resolve("apps/web/src/lib/realtime/scope.ts") }));
-    builder.onLoad({ filter: /.*/, namespace: "fixture" }, args => ({ contents: args.path === "prisma" ? "export const prisma={serviceProvider:{findUnique:async()=>null}};" : args.path.endsWith("session") ? "export const getUserSession = async () => state.session;" : "export const liveListener = {subscribe: async subscriber => {state.subscriptions++;state.change=subscriber.change;state.disconnected=subscriber.disconnected;return () => {state.released++}}};", loader: "js" }));
+    builder.onLoad({ filter: /.*/, namespace: "fixture" }, args => ({ contents: args.path === "server-only" ? "" : args.path === "prisma" ? "export const prisma={serviceProvider:{findUnique:async()=>null}};" : args.path.endsWith("session") ? "export const getUserSession = async () => state.session;" : "export const liveListener = {checkpoint:()=>state.checkpoint,subscribe: async subscriber => {state.subscriptions++;state.change=subscriber.change;state.disconnected=subscriber.disconnected;return () => {state.released++}}};", loader: "js" }));
   } }] });
   const module = { exports: {} as { GET: (request: Request) => Promise<Response> } };
-  new Function("module", "exports", "state", bundle.outputFiles[0].text)(module, module.exports, state);
+  new Function("module", "exports", "state", "require", bundle.outputFiles[0].text)(module, module.exports, state, createRequire(import.meta.url));
   const get = (query = "", headers = {}) => module.exports.GET(new Request(`https://example.com/api/realtime${query}`, { headers }));
   assert.equal((await get()).status, 401);
   assert.equal(state.subscriptions, 0);
@@ -25,9 +27,25 @@ test("live stream authenticates, filters scopes, emits no record data and releas
   const reader = response.body!.getReader(); const decoder = new TextDecoder();
   assert.match(decoder.decode((await reader.read()).value), /event: ready/);
   state.change("org:other"); state.change("platform"); state.change("user:b");
+  state.checkpoint = "cursor-b";
   state.change("org:org-a");
-  assert.equal(decoder.decode((await reader.read()).value), "event: change\ndata: {}\n\n");
+  assert.equal(decoder.decode((await reader.read()).value), "event: change\nid: cursor-b\ndata: {}\n\n");
   await reader.cancel(); assert.equal(state.released, 1);
+  const resumed = (await get("?resume=cursor-b")).body!.getReader();
+  assert.match(decoder.decode((await resumed.read()).value), /^event: resumed/);
+  await resumed.cancel();
+  const stale = (await get("?resume=cursor-a")).body!.getReader();
+  assert.match(decoder.decode((await stale.read()).value), /^event: ready/);
+  await stale.cancel();
+  const inventory = (await get("?topics=inventory,leasing,unsupported")).body!.getReader();
+  assert.match(decoder.decode((await inventory.read()).value), /^event: ready/);
+  state.change("org:org-a", "billing");
+  const result = inventory.read();
+  const ignored = await Promise.race([result.then(() => false), new Promise<boolean>(resolve => setTimeout(() => resolve(true), 350))]);
+  assert.equal(ignored, true);
+  state.change("org:org-a", "inventory");
+  assert.match(decoder.decode((await result).value), /^event: change/);
+  await inventory.cancel();
   state.session.mustChangePassword = true;
   assert.equal((await get()).status, 403);
 });

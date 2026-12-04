@@ -16,6 +16,8 @@ The native view uses React Native controls and existing native destinations. It 
 
 ## Reliability and permissions
 
+Platform Today surfaces failures from each job’s latest completed run within the past seven days, unmatched recorded payments, unresolved support cases and pending reviews. An in-progress rerun keeps the last completed failure visible. A successful rerun clears it. Cards show an accountable team, waiting time and a link back to the source for the next action. Platform reviews enter Overdue after 24 hours as an operational triage threshold. This view leaves source records unchanged. Gateway notices that never created a payment record still require provider or integration-event reconciliation.
+
 The web and native transports share `features/today/service.ts` and the `TodaySummary` contract. `/api/mobile/today` requires a native request and a valid live session and returns `Cache-Control: no-store`. Account setup, organization status and maintenance gates remain enforced by the existing guards. Query parameters cannot select a different user or organization.
 
 Each category returns at most 25 records and indicates when more work is available in its source workspace. Refresh obtains current data. Native failures keep the last successfully loaded data visible with an explicit warning; authentication failures use the existing sign-in recovery. Native drafts remain managed by the existing user/workspace-scoped stores rather than a second Today storage mechanism.

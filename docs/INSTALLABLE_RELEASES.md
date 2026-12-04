@@ -28,7 +28,7 @@ Preview and production builds use `https://estatedesk.co.ke`. Deploy and verify 
 
 Run **Cross-platform artifacts**. Download the per-operating-system artifacts after each job succeeds. Current workflow artifacts are unsigned review builds. Public Windows releases require publisher signing; macOS releases require Developer ID signing/notarization and Gatekeeper acceptance. Configure publisher credentials through protected CI secrets before adding signing to release automation.
 
-On a target development OS, `npm run desktop:package` writes to `apps/desktop/release`. Desktop loads the hosted backend. It does not provide a local database or automatic binary updates.
+On a target development OS, `npm run desktop:package` writes to `apps/desktop/release`. Desktop loads the hosted backend. Windows and macOS use the hosted update feed after it is populated. Ubuntu package upgrades are manual.
 
 ## Acceptance before distribution
 
@@ -48,13 +48,31 @@ Select `signed=true` in **Cross-platform artifacts** to require signing rather t
 
 Vercel configurations keep daily schedules only, so Hobby deployments are accepted. Frequent notifications use the separate `.github/workflows/notifications.yml` scheduler (opt-in) or a VPS scheduler calling `/api/cron/notifications` with `CRON_SECRET`. This invokes reminder generation, lease-signing lifecycle processing, queued channel delivery and native push receipt reconciliation. Deployment must support this schedule and supply `CRON_SECRET` and the relevant provider credentials. Configure the scheduler URL/secret and explicitly enable it before relying on delivery. The source configuration does not establish that the deployed scheduler has run successfully.
 
+The notification scheduler also sends customer emails for public demo appointments and reminders for demo-linked trials ending within two days. Apply the workflow migration and configure `RESEND_API_KEY`, `EMAIL_FROM`, and the notification scheduler before relying on these emails. Platform Admin → Demo requests shows recent delivery statuses.
+
+### Verification on 4 December 2026
+
+- GitHub's 12 most recent notification dispatch runs were skipped. Record a successful scheduled run and its matching application job ID before trusting automatic delivery. An alternate scheduler still needs its own run evidence.
+- Use disposable recipients to test payment reminders, lease-signing reminders, demo scheduling or rescheduling, and trial expiry. Record the originating event, job run, provider acceptance, final receipt or observed arrival, any duplicate delivery, and the result of one controlled failure. Confirm the responsible operator receives the alert.
+- Email and WhatsApp queue failures can be retried by an authorized operator. Demo email retries use backoff. Native push reconciles Expo receipts and records uncertain submissions for review. An accepted push ticket alone does not establish device delivery. The scheduled dispatcher currently excludes browser web push, so web-push acceptance remains open.
+
+### Installed release evidence
+
+| Target | Evidence to record |
+| --- | --- |
+| Android and iOS | Signed binary and store submission or review IDs, install and upgrade from the prior distributed build, and results on physical devices. Exercise biometric enrollment, cancellation and fallback, push receipt and opening, camera and file pickers, signature submission, screen readers, and saved-draft recovery after an offline restart. |
+| Windows and macOS | Signed installer and upgrade versions, publisher verification, macOS Gatekeeper and notarization results, hosted update from an older version, and successful uninstall. Verify compact sign-in against the deployed backend revision. |
+| Ubuntu | Package checksum and install, manual upgrade and uninstall results. Verify compact sign-in against the deployed backend revision. |
+
+The cross-platform review run produced unsigned Windows, macOS and Ubuntu artifacts and Android/iOS JavaScript bundles. GitHub listed no Mobile installable builds runs or releases, and the public Windows and macOS update manifests returned HTTP 404. Hosted sign-in with `?source=desktop` still returned the standard workflow panel and lacked the compact layout marker. Record the approved download URLs and validate the deployed sign-in, manifests and signed payloads from packaged clients before distribution. [Cross-platform review run](https://github.com/Dennis-Mwangi-kinyua/estatedesk/actions/runs/47154846050)
+
 ## Outstanding acceptance and feature work
 
 - Native provider accept/decline/completion submission is now implemented in Today. Native inventory create/edit/delete was already present; focused authorization checks pass. Installed-device acceptance remains outstanding.
 - Desktop camera/notification consent and Windows/macOS update code are implemented. Protocol handling, remote push delivery and live signed update acceptance remain outstanding.
 - Windows/macOS and mobile signing builds need configured publisher accounts; all target binaries need installed-device acceptance.
 - The production dependency audit on 18 November reported 33 advisories: 28 high, 3 moderate and 2 low. Suggested fixes include incompatible major-version changes; no forced upgrade was applied. Review the affected dependency chains and provider compatibility before release.
-- Installer workflows currently exist locally and must be reviewed and pushed before GitHub can execute them. GitHub authentication was successfully verified with network access on 18 November.
+- The installer workflows are visible in GitHub Actions. Verify their runs against the selected release commit and signing configuration.
 
 ## Desktop permissions and updates — 18 November 2026
 

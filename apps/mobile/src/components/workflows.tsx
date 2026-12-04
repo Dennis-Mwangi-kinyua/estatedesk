@@ -1,3 +1,4 @@
+import { useWorkspaceRealtime } from "../use-workspace-realtime";
 import { TodayPanel } from "./today-panel";
 import { AccountPage } from "./account-page";
 import { IssueResolution, LeaseSigningPanel, RewardsPanel, SecurityPanel, TenantInspectionsPanel } from "./native-account-services";
@@ -13,13 +14,14 @@ import type { TenantTab } from "./tenant-navigation";
 import { DocumentsPanel, PaymentReviewPanel, VisitorsPanel, GatePanel } from "./service-panels";
 import { InspectionsPanel, DraftsPanel, syncDraft } from "./field-panels";
 import { PhotoField } from "./photo-field";
-import { draftScope, listDrafts, saveDraft, type Draft } from "../drafts";
+import { draftScope, listDrafts, saveDraft, type DraftRecovery } from "../drafts";
 import type { Photo } from "../photos";
 import { useCallback, useEffect, useRef, useState } from "react";
 import * as Notifications from "expo-notifications";
 import { enablePush } from "../notifications";
 import { ActivityIndicator, Alert, BackHandler, Image, Keyboard, Pressable, Text, View } from "react-native";
 import type { MobileSession, MobileBills, MobileIssues, MobileMeters } from "@estatedesk/contracts/mobile";
+import { workspaceTopicsForPath } from "@estatedesk/contracts/workspace-topics";
 import * as api from "../api";
 import { Button, Field, styles } from "./ui";
 import { LeasesPanel, MoveOutsPanel, WorkOrdersPanel, PortfolioPanel } from "./workspace-panels";
@@ -27,6 +29,26 @@ import { LeasesPanel, MoveOutsPanel, WorkOrdersPanel, PortfolioPanel } from "./w
 type Screen = "today" | "account" | "security" | "rewards" | "tenant-inspections" | "profile" | "community" | "expenditures" | "invoices" | "help" | "water-bills" | "native-workspace" | "platform-home" | "home" | "bills" | "issues" | "meters" | "notifications" | "payment" | "history" | "leases" | "move-outs" | "work-orders" | "portfolio" | "documents" | "payment-review" | "inspections" | "visitors" | "gate" | "drafts";
 const screenIcons: Partial<Record<Screen, AppIconName>> = { account: "user", security: "shield", rewards: "gift", "tenant-inspections": "clipboard", profile: "user", community: "volume-2", expenditures: "bar-chart-2", invoices: "file-text", help: "book-open", "water-bills": "droplet", bills: "credit-card", issues: "tool", meters: "droplet", notifications: "bell", payment: "credit-card", history: "clock", leases: "home", "move-outs": "package", "work-orders": "tool", portfolio: "briefcase", documents: "folder", "payment-review": "check-circle", inspections: "clipboard", visitors: "users", gate: "shield", drafts: "hard-drive" };
 type Bill = MobileBills["bills"][number];
+const notificationScreens: Partial<Record<string, Screen>> = {
+  "/dashboard/tenant/payments": "bills",
+  "/dashboard/tenant/water-bills": "water-bills",
+  "/dashboard/tenant/inspections": "tenant-inspections",
+  "/dashboard/tenant/notices": "move-outs",
+  "/dashboard/tenant/issues": "issues",
+  "/dashboard/caretaker/inspections": "inspections",
+  "/dashboard/caretaker/issues": "work-orders",
+  "/dashboard/caretaker/today": "today",
+  "/dashboard/org/payments": "payment-review",
+};
+
+const organizationNotificationTools: Record<string, string> = {
+  "/dashboard/org/issues": "Issues",
+  "/dashboard/org/issues/resolution-reports": "Issue resolution reports",
+  "/dashboard/org/inspections": "Inspections",
+  "/dashboard/org/accounting/requests": "Accounting requests",
+  "/dashboard/org/finance-requests": "Finance requests",
+};
+
 
 export function Workflows({ session, refreshSession, onError, logout, loggingOut, tenantTab, selectTenantTab, onNavigationChange }: {
   tenantTab: TenantTab; selectTenantTab: (tab: TenantTab) => void; onNavigationChange: (screen: string, busy: boolean) => void;
@@ -71,6 +93,7 @@ export function Workflows({ session, refreshSession, onError, logout, loggingOut
   const [issues, setIssues] = useState<MobileIssues | null>(null);
   const [meters, setMeters] = useState<MobileMeters | null>(null);
   const [notifications, setNotifications] = useState<Awaited<ReturnType<typeof api.getNotifications>>>([]);
+  const [focusedNotification, setFocusedNotification] = useState<string>();
   const [methods, setMethods] = useState<Awaited<ReturnType<typeof api.getPaymentMethods>>>([]);
   const [history, setHistory] = useState<Awaited<ReturnType<typeof api.getPaymentHistory>>>([]);
   const [rewards, setRewards] = useState<Awaited<ReturnType<typeof api.getRewards>> | null>(null);
@@ -85,7 +108,7 @@ export function Workflows({ session, refreshSession, onError, logout, loggingOut
   const [review, setReview] = useState<Awaited<ReturnType<typeof api.getReviewPayments>> | null>(null);
   const [inspections, setInspections] = useState<Awaited<ReturnType<typeof api.getInspections>>>([]);
   const [visitors, setVisitors] = useState<Awaited<ReturnType<typeof api.getVisitors>>>([]);
-  const [drafts, setDrafts] = useState<Draft[]>([]);
+  const [drafts, setDrafts] = useState<DraftRecovery>({ drafts: [], unreadable: [] });
   const [photo, setPhoto] = useState<Photo | null>(null);
   const [priority, setPriority] = useState("MEDIUM");
   const [bill, setBill] = useState<Bill | null>(null);
@@ -110,38 +133,76 @@ export function Workflows({ session, refreshSession, onError, logout, loggingOut
     busyRef.current = true; setBusy(true); setNotice("");
     try { await action(); if (refreshHome) setHomeRevision(value => value + 1); return true; } catch (error) { onError(error); return false; } finally { busyRef.current = false; setBusy(false); }
   }
-  async function load(target: Screen) {
+  const portfolioQuery = useRef<Parameters<typeof api.getPortfolio>>([]);
+  const liveRequest = useRef(false);
+  const visibleScreen = useRef(screen);
+  visibleScreen.current = screen;
+  async function readScreen(target: Screen, background: boolean, onNotifications?: (items: typeof notifications) => void) {
+    const apply = <T,>(value: T, update: (value: T) => void) => {
+      if (!background || (visibleScreen.current === target && !busyRef.current)) update(value);
+    };
+    if (target === "bills" || target === "water-bills" || target === "invoices") apply(await api.getBills(), setBills);
+    if (target === "issues") { apply(await api.getIssues(), setIssues); if (!background) setUnitId(""); }
+    if (target === "meters") { apply(await api.getMeters(), setMeters); if (!background) setUnitId(""); }
+    if (target === "notifications") {
+      const items = await api.getNotifications();
+      apply(items, setNotifications);
+      onNotifications?.(items);
+    }
+    if (target === "profile") apply(await api.getProfile(), setProfile);
+    if (target === "community") apply(await api.getCommunity(), setCommunity);
+    if (target === "expenditures") apply(await api.getExpenditures(background ? expenditures?.page : undefined), setExpenditures);
+    if (target === "history") apply(await api.getPaymentHistory(), setHistory);
+    if (target === "rewards") apply(await api.getRewards(), setRewards);
+    if (target === "security") apply(await api.getSecurity(), setSecurity);
+    if (target === "tenant-inspections") apply(await api.getTenantInspections(background ? tenantInspections?.page : undefined), setTenantInspections);
+    if (target === "leases") {
+      if (!background) setLeaseSigning([]);
+      apply(await api.getLeases(), setLeases);
+      try { apply(await api.getLeaseSigning(), setLeaseSigning); }
+      catch (cause) {
+        if (cause instanceof api.ApiError && cause.status === 401) throw cause;
+        apply("Your leases are loaded. Lease signing is unavailable right now; refresh to try again.", setNotice);
+      }
+    }
+    if (target === "move-outs") apply(await api.getMoveOuts(), setMoveOuts);
+    if (target === "work-orders") apply(await api.getWorkOrders(), setWorkOrders);
+    if (target === "portfolio") apply(await api.getPortfolio(...portfolioQuery.current), setPortfolio);
+    if (target === "documents") apply(await api.getDocuments(), setDocuments);
+    if (target === "payment-review") apply(await api.getReviewPayments(background ? review?.page : undefined), setReview);
+    if (target === "inspections") apply(await api.getInspections(), setInspections);
+    if (target === "visitors") apply(await api.getVisitors(), setVisitors);
+    if (target === "drafts") await refreshDrafts();
+  }
+
+  useWorkspaceRealtime(!session.requiresAccountSetup && !loggingOut, busy, () => {
+    if (busyRef.current || liveRequest.current) return false;
+    api.invalidateWorkspaceReads();
+    if (screen === "account" || screen === "home" && !managementAccount && !["TENANT", "LANDLORD"].includes(session.role ?? "")) {
+      liveRequest.current = true;
+      void refreshSession().catch(onError).finally(() => { liveRequest.current = false; });
+    } else if (["home", "platform-home", "native-workspace", "today"].includes(screen)) {
+      setHomeRevision(value => value + 1);
+    } else if (!["gate", "payment", "drafts", "help"].includes(screen)) {
+      liveRequest.current = true;
+      void readScreen(screen, true).catch(cause => {
+        if (!(cause instanceof api.ApiError)) return;
+        if (cause.status === 401) onError(cause);
+        if (cause.status === 403 && visibleScreen.current === screen) {
+          setLoadFailed(true);
+          setLoadError(cause.message);
+        }
+      }).finally(() => { liveRequest.current = false; });
+    }
+  }, () => { void refreshSession().catch(onError); }, screen === "today", workspaceTopicsForPath(screen === "notifications" ? "/dashboard/tenant/notifications" : screen === "native-workspace" ? workspaceTarget?.path ?? "" : "").join(","));
+
+  async function load(target: Screen, onNotifications?: (items: typeof notifications) => void) {
     Keyboard.dismiss();
-    await run(async () => {
+    return run(async () => {
+      if (target === "portfolio") portfolioQuery.current = [];
       setScreen(target); setLoadingScreen(true); setLoadFailed(false); setLoadError("");
       try {
-        if (target === "bills" || target === "water-bills" || target === "invoices") setBills(await api.getBills());
-        if (target === "issues") { setIssues(await api.getIssues()); setUnitId(""); }
-        if (target === "meters") { setMeters(await api.getMeters()); setUnitId(""); }
-        if (target === "notifications") setNotifications(await api.getNotifications());
-        if (target === "profile") setProfile(await api.getProfile());
-        if (target === "community") setCommunity(await api.getCommunity());
-        if (target === "expenditures") setExpenditures(await api.getExpenditures());
-        if (target === "history") setHistory(await api.getPaymentHistory());
-        if (target === "rewards") setRewards(await api.getRewards());
-        if (target === "security") setSecurity(await api.getSecurity());
-        if (target === "tenant-inspections") setTenantInspections(await api.getTenantInspections());
-        if (target === "leases") {
-          setLeaseSigning([]); setLeases(await api.getLeases());
-          try { setLeaseSigning(await api.getLeaseSigning()); }
-          catch (cause) {
-            if (cause instanceof api.ApiError && cause.status === 401) throw cause;
-            setNotice("Your leases are loaded. Lease signing is unavailable right now; refresh to try again.");
-          }
-        }
-        if (target === "move-outs") setMoveOuts(await api.getMoveOuts());
-        if (target === "work-orders") setWorkOrders(await api.getWorkOrders());
-        if (target === "portfolio") setPortfolio(await api.getPortfolio());
-        if (target === "documents") setDocuments(await api.getDocuments());
-        if (target === "payment-review") setReview(await api.getReviewPayments());
-        if (target === "inspections") setInspections(await api.getInspections());
-        if (target === "visitors") setVisitors(await api.getVisitors());
-        if (target === "drafts") await refreshDrafts();
+        await readScreen(target, false, onNotifications);
         setPhoto(null);
       } catch (cause) { setLoadFailed(true); setLoadError(cause instanceof Error ? cause.message : "Unable to load this service."); throw cause; }
       finally { setLoadingScreen(false); }
@@ -173,15 +234,46 @@ export function Workflows({ session, refreshSession, onError, logout, loggingOut
     ]);
   }
 
+  function notificationDestination(actionUrl?: string) {
+    if (!actionUrl) return;
+    const [path, query] = actionUrl.split(/[?#]/, 2);
+    if (Object.hasOwn(notificationScreens, path)) return { screen: notificationScreens[path] };
+    if (Object.hasOwn(organizationNotificationTools, path)) {
+      const issueId = path === "/dashboard/org/issues" ? new URLSearchParams(query).get("issueId") : null;
+      const recordId = issueId && /^[a-zA-Z0-9_-]{1,100}$/.test(issueId) ? issueId : undefined;
+      return { tool: { kind: "organization" as const, path, recordId, title: organizationNotificationTools[path], description: "", emoji: "bell" } };
+    }
+  }
+
+  const notificationResponse = useRef<(response: Notifications.NotificationResponse) => Promise<void>>(async () => {});
   useEffect(() => {
-    const listener = Notifications.addNotificationResponseReceivedListener(() => { void load("notifications"); });
+    notificationResponse.current = async response => {
+      if (session.requiresAccountSetup || busyRef.current) return;
+      const id = response.notification.request.content.data?.notificationId;
+      let actionUrl: string | undefined;
+      setFocusedNotification(typeof id === "string" ? id : undefined);
+      const loaded = await load("notifications", items => {
+        actionUrl = items.find(item => item.id === id)?.actionUrl;
+      });
+      if (!loaded) return;
+      const destination = notificationDestination(actionUrl);
+      if (destination?.screen) await load(destination.screen);
+      else if (destination?.tool) openTool(destination.tool);
+      await Notifications.clearLastNotificationResponseAsync();
+    };
+  });
+
+  useEffect(() => {
+    let active = true;
+    const openResponse = (response: Notifications.NotificationResponse) => {
+      if (active) void notificationResponse.current(response).catch(onError);
+    };
+    const listener = Notifications.addNotificationResponseReceivedListener(openResponse);
     void Notifications.getLastNotificationResponseAsync().then(response => {
-      if (response) { void load("notifications"); void Notifications.clearLastNotificationResponseAsync().catch(onError); }
+      if (response) openResponse(response);
     }).catch(onError);
-    return () => listener.remove();
-    // Register once per mounted organization workspace; opening a notification always fetches current authorized data.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+    return () => { active = false; listener.remove(); };
+  }, [onError]);
 
   useEffect(() => {
     const listener = BackHandler.addEventListener("hardwareBackPress", () => {
@@ -216,7 +308,7 @@ export function Workflows({ session, refreshSession, onError, logout, loggingOut
       <TenantHome refreshKey={homeRevision} active={screen === "home"} tab={tenantTab} selectTab={selectTenantTab} session={session} busy={busy} openNative={target => void load(target)} openPlatform={() => setScreen("platform-home")} onError={onError} />
     </View> : null}
     {managementAccount && !session.requiresAccountSetup ? <View style={{ display: managementVisible ? "flex" : "none" }}>
-      <ManagementHome session={session} busy={busy} active={managementVisible} initialKind={session.role === "TENANT" ? "platform" : undefined} openNative={target => void load(target)} openTool={openTool} onError={onError} />
+      <ManagementHome refreshKey={homeRevision} session={session} busy={busy} active={managementVisible} initialKind={session.role === "TENANT" ? "platform" : undefined} openNative={target => void load(target)} openTool={openTool} onError={onError} />
     </View> : null}
     {session.requiresAccountSetup ? <View style={styles.card}>
       <Text style={styles.cardTitle}>Complete account setup</Text>
@@ -233,18 +325,18 @@ export function Workflows({ session, refreshSession, onError, logout, loggingOut
         await api.completeSetup({ currentPassword, newPassword, confirmPassword, acceptedTerms: true });
         setCurrentPassword(""); setNewPassword(""); setConfirmPassword(""); await refreshSession();
       })} />
-    </View> : loadingScreen ? <View style={styles.card}><Text accessibilityRole="header" style={styles.cardTitle}>{screen.replaceAll("-", " ").replace(/^./, value => value.toUpperCase())}</Text><Text style={styles.subtitle}>Loading your latest information…</Text></View> : loadFailed ? <View style={styles.card}><Text accessibilityRole="header" style={styles.cardTitle}>{screen.replaceAll("-", " ").replace(/^./, value => value.toUpperCase())}</Text><Text accessibilityRole="alert" style={styles.subtitle}>{loadError || "This service could not load. Try again."}</Text><Button label="Try again" onPress={() => void load(screen)} disabled={busy} /></View> : screen === "today" ? <TodayPanel onError={onError} open={target => {
+    </View> : loadingScreen ? <View style={styles.card}><Text accessibilityRole="header" style={styles.cardTitle}>{screen.replaceAll("-", " ").replace(/^./, value => value.toUpperCase())}</Text><Text style={styles.subtitle}>Loading your latest information…</Text></View> : loadFailed ? <View style={styles.card}><Text accessibilityRole="header" style={styles.cardTitle}>{screen.replaceAll("-", " ").replace(/^./, value => value.toUpperCase())}</Text><Text accessibilityRole="alert" style={styles.subtitle}>{loadError || "This service could not load. Try again."}</Text><Button label="Try again" onPress={() => void load(screen)} disabled={busy} /></View> : screen === "today" ? <TodayPanel refreshKey={homeRevision} onError={onError} open={target => {
       if (target.screen === "workspace") { if (target.kind && target.path) openTool({ kind: target.kind, path: target.path, title: "Today item", emoji: "📋", description: "Continue your next action." }); }
       else void load(target.screen);
     }} /> : screen === "home" && session.role === "TENANT" ? null : (screen === "platform-home" || screen === "home" && managementAccount) ? null : screen === "home" && session.role === "LANDLORD" ? <>
       <LandlordHome session={session} busy={busy} refreshKey={homeRevision} active={screen === "home"} open={link => openTool({ kind: "landlord", ...link })} onError={onError} />
     </> : screen === "home" ? <>
       <FieldHome session={session} busy={busy} open={target => void load(target)} refresh={() => void run(refreshSession)} />
-    </> : screen === "native-workspace" && workspaceTarget ? <>{workspaceStack.map((target, index) => <View key={`${index}:${target.kind}:${target.path}:${target.recordId ?? ""}`} style={{ display: index === workspaceStack.length - 1 ? "flex" : "none" }}><NativeWorkspace onBack={back} target={target} onContextChange={refreshSession} open={openTool} onError={onError} onMutationBusy={working => { busyRef.current = working; setBusy(working); }} reviewPayments={session.features.includes("payment-review") ? () => void load("payment-review") : undefined} /></View>)}</> : screen === "account" ? <AccountPage session={session} busy={busy} loggingOut={loggingOut} logout={logout} open={target => void load(target)} refreshSession={refreshSession} /> : screen === "documents" ? <DocumentsPanel documents={documents} busy={busy} run={run} refresh={async () => setDocuments(await api.getDocuments())} />
+    </> : screen === "native-workspace" && workspaceTarget ? <>{workspaceStack.map((target, index) => <View key={`${index}:${target.kind}:${target.path}:${target.recordId ?? ""}`} style={{ display: index === workspaceStack.length - 1 ? "flex" : "none" }}><NativeWorkspace refreshKey={index === workspaceStack.length - 1 ? homeRevision : undefined} onBack={back} target={target} onContextChange={refreshSession} open={openTool} onError={onError} onMutationBusy={working => { busyRef.current = working; setBusy(working); }} reviewPayments={session.features.includes("payment-review") ? () => void load("payment-review") : undefined} /></View>)}</> : screen === "account" ? <AccountPage session={session} busy={busy} loggingOut={loggingOut} logout={logout} open={target => void load(target)} refreshSession={refreshSession} /> : screen === "documents" ? <DocumentsPanel documents={documents} busy={busy} run={run} refresh={async () => setDocuments(await api.getDocuments())} />
       : screen === "payment-review" ? <PaymentReviewPanel data={review} currency={session.currencyCode} busy={busy} run={run} load={async page => setReview(await api.getReviewPayments(page))} />
       : screen === "visitors" ? <VisitorsPanel visitors={visitors} busy={busy} run={run} refresh={async () => setVisitors(await api.getVisitors())} />
       : screen === "gate" ? <GatePanel busy={busy} run={run} />
-      : screen === "drafts" ? <DraftsPanel drafts={drafts} busy={busy} run={run} refresh={refreshDrafts} />
+      : screen === "drafts" ? <DraftsPanel recovery={drafts} busy={busy} run={run} refresh={refreshDrafts} />
       : screen === "inspections" ? <InspectionsPanel inspections={inspections} session={session} busy={busy} run={run} refresh={async () => setInspections(await api.getInspections())} saved={() => setNotice("Inspection draft saved. Open saved field drafts to review and sync.")} onError={onError} />
       : screen === "rewards" && rewards ? <RewardsPanel data={rewards} busy={busy} run={run} refresh={async () => setRewards(await api.getRewards())} />
       : screen === "security" ? <SecurityPanel sessions={security} busy={busy} run={run} refresh={async () => setSecurity(await api.getSecurity())} onError={onError} />
@@ -255,7 +347,7 @@ export function Workflows({ session, refreshSession, onError, logout, loggingOut
         await api.updateWorkOrder(input, evidence); setWorkOrders(await api.getWorkOrders());
         setNotice(input.action === "complete" ? "Completion report submitted for office review." : input.action === "note" ? "Progress note saved." : "Work started.");
       })} onError={onError} />
-      : screen === "portfolio" ? <PortfolioPanel data={portfolio} currency={session.currencyCode} busy={busy} onError={onError} onMutationBusy={working => { busyRef.current = working; setBusy(working); }} search={(query, status, page) => run(async () => { setPortfolio(await api.getPortfolio(query, status, page)); })} />
+      : screen === "portfolio" ? <PortfolioPanel data={portfolio} currency={session.currencyCode} busy={busy} onError={onError} onMutationBusy={working => { busyRef.current = working; setBusy(working); }} search={(query, status, page) => run(async () => { portfolioQuery.current = [query, status, page]; setPortfolio(await api.getPortfolio(query, status, page)); })} />
       : screen === "profile" && profile ? <ProfilePanel profile={profile} busy={busy} run={run} refresh={async () => { setProfile(await api.getProfile()); await refreshSession(); }} />
       : screen === "community" ? <CommunityPanel notices={community} busy={busy} run={run} refresh={async () => setCommunity(await api.getCommunity())} />
       : screen === "expenditures" ? <ExpendituresPanel data={expenditures} busy={busy} run={run} load={async page => setExpenditures(await api.getExpenditures(page))} />
@@ -355,7 +447,9 @@ export function Workflows({ session, refreshSession, onError, logout, loggingOut
         <IconTile name="inbox" />
         <Text style={styles.cardTitle}>You’re all caught up</Text>
         <Text style={styles.subtitle}>New workspace updates will appear here.</Text>
-      </View> : notifications.map(item => <View key={item.id} style={[styles.card, !item.readAt && { borderColor: "#9fcab0", backgroundColor: "#fbfefb" }]}>
+      </View> : [...notifications].sort((left, right) =>
+        Number(right.id === focusedNotification) - Number(left.id === focusedNotification),
+      ).map(item => <View key={item.id} style={[styles.card, !item.readAt && { borderColor: "#9fcab0", backgroundColor: "#fbfefb" }]}>
         <View style={{ flexDirection: "row", alignItems: "flex-start", gap: 12 }}>
           <IconTile name="bell" size={19} />
           <View style={{ flex: 1, minWidth: 0, gap: 5 }}>
@@ -365,6 +459,11 @@ export function Workflows({ session, refreshSession, onError, logout, loggingOut
           </View>
           {!item.readAt ? <Text style={{ color: "#14634e", fontSize: 12, fontWeight: "700" }}>NEW</Text> : null}
         </View>
+        {notificationDestination(item.actionUrl) ? <Button label="Open related work" disabled={busy} onPress={() => {
+          const destination = notificationDestination(item.actionUrl);
+          if (destination?.screen) void load(destination.screen);
+          else if (destination?.tool) openTool(destination.tool);
+        }} /> : null}
         {!item.readAt ? <Button label="Mark as read" icon="check" disabled={busy} onPress={() => void run(async () => { await api.readNotification(item.id); setNotifications(await api.getNotifications()); })} secondary /> : null}
       </View>)}
     </> : null}

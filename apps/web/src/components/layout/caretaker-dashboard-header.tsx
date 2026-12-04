@@ -1,5 +1,7 @@
 "use client";
 
+import { TODAY_PATHS } from "@/features/today/paths";
+import { DesktopSidebarToggle } from "@/components/layout/desktop-sidebar-toggle";
 import { TodayLink } from "@/components/shared/today-link";
 import { WorkspaceIdentity } from "@/components/shared/metric-sticker";
 import { Menu } from "lucide-react";
@@ -28,6 +30,7 @@ export function CaretakerDashboardHeader({
       <header className="ed-shell-panel sticky top-0 z-40 shrink-0 border-b shadow-sm">
         <div className="flex h-auto min-h-[72px] flex-col gap-3 px-3 py-3 sm:min-h-[68px] xl:h-[68px] xl:py-0 sm:flex-row sm:items-center sm:justify-between sm:px-6 xl:px-8">
           <div className="flex min-w-0 items-center gap-3">
+            <DesktopSidebarToggle sidebarId="caretaker-desktop-sidebar" breakpoint="xl" />
             <button data-workspace-action="true"
               ref={menuButtonRef}
               type="button"
@@ -62,7 +65,7 @@ export function CaretakerDashboardHeader({
             <DeferredLink href="/dashboard/gate" className="inline-flex min-h-11 items-center rounded-xl border px-3 text-sm">Gate access</DeferredLink>
             <CaretakerLocaleToggle />
             <OfflineQueuePanel compact />
-            <TodayLink compact />
+            <TodayLink href={TODAY_PATHS.caretaker} compact />
             <HeaderThemeToggle />
             <WorkspaceIdentity name={fullName} role="Caretaker" />
 

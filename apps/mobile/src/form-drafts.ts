@@ -34,17 +34,23 @@ export function safeFormDraft(definition: NativeActionDefinition, draft: FormDra
   return { version: formDraftVersion(definition), values: filter(draft.values, definition.groups.filter(group => !group.repeat).flatMap(group => group.fields)), rows: Object.fromEntries(definition.groups.filter(group => group.repeat).map(group => [group.id, (draft.rows[group.id] ?? []).map(row => ({ key: row.key, values: filter(row.values, group.fields) }))])) };
 }
 export async function loadFormDraft(key: string): Promise<FormDraft | null> {
-  const drafts = await store.list(key);
+  const { drafts, unreadable } = await store.list(key);
   const draft = drafts.at(-1);
+  if (!draft && unreadable.length) throw new Error("Unable to read the saved form draft. Try reopening it.");
   return draft ? JSON.parse(String(draft.body.state)) as FormDraft : null;
 }
-export function removeFormDraft(key: string) { return serial(async () => { for (const draft of await store.list(key)) await store.remove(draft.id, key); }); }
+export function removeFormDraft(key: string) {
+  return serial(async () => {
+    const { drafts, unreadable } = await store.list(key);
+    for (const draft of [...drafts, ...unreadable]) await store.remove(draft.id, key);
+  });
+}
 export function saveFormDraft(key: string, definition: NativeActionDefinition, input: FormDraft) {
   const generation = epoch;
   return serial(async () => {
     if (generation !== epoch || issued.get(key) !== epoch) throw new Error("Your account changed. Reopen the form.");
-    const previous = await store.list(key);
+    const { drafts, unreadable } = await store.list(key);
     await store.save({ scope: key, kind: "form", label: definition.id, body: { state: JSON.stringify(safeFormDraft(definition, input)) }, photos: {} });
-    for (const draft of previous) await store.remove(draft.id, key);
+    for (const draft of [...drafts, ...unreadable]) await store.remove(draft.id, key);
   });
 }

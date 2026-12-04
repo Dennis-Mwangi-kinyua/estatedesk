@@ -1,6 +1,7 @@
 "use server";
 
 import { z } from "zod";
+import { AuthenticatorRequiredError } from "@/lib/auth/authenticator";
 import { verifyLoginPassword } from "@/lib/auth/verify-login-password";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
@@ -29,11 +30,13 @@ const loginSchema = z.object({
     .max(254)
     .transform((value) => value.toLowerCase()),
   password: z.string().min(1, "Password is required").max(1024),
+  authenticatorCode: z.string().trim().max(32),
 });
 
 export type LoginActionState = {
   success: boolean;
   redirectTo?: string;
+  authenticatorRequired?: boolean;
   error?: string;
   fieldErrors?: {
     email?: string[];
@@ -152,6 +155,7 @@ export async function loginAction(
   const parsed = loginSchema.safeParse({
     email: formData.get("email"),
     password: formData.get("password"),
+    authenticatorCode: formData.get("authenticatorCode") ?? "",
   });
 
   if (!parsed.success) {
@@ -162,7 +166,7 @@ export async function loginAction(
     };
   }
 
-  const { email: identifier, password } = parsed.data;
+  const { email: identifier, password, authenticatorCode } = parsed.data;
   const headerStore = await headers();
   const ipAddress = trustedLoginIp(headerStore);
   const requestId = `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
@@ -241,6 +245,7 @@ export async function loginAction(
             userId: user.id,
             activeMembershipId: null,
             replaceExistingSessions: true,
+            authenticatorCode,
           }),
         );
       });
@@ -361,6 +366,7 @@ export async function loginAction(
           userId: user.id,
           activeMembershipId: primaryMembership?.id ?? null,
           replaceExistingSessions: true,
+          authenticatorCode,
         }),
       );
     });
@@ -399,6 +405,8 @@ export async function loginAction(
     if (isRedirectError(error)) {
       throw error;
     }
+
+    if (error instanceof AuthenticatorRequiredError) return { success: false, authenticatorRequired: true, error: error.message };
 
     if (error instanceof OrganizationBlacklistedError) return { success: false, error: error.message };
 

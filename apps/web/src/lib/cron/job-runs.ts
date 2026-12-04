@@ -20,6 +20,7 @@ type CronRunInput<T> = {
   run: () => Promise<T>;
   toCounts?: (result: T) => CronRunCounts;
   toMetadata?: (result: T) => Prisma.InputJsonValue;
+  alertOnItemFailures?: boolean;
 };
 
 export async function recordCronJobRun<T>({
@@ -30,6 +31,7 @@ export async function recordCronJobRun<T>({
   run,
   toCounts,
   toMetadata,
+  alertOnItemFailures,
 }: CronRunInput<T>) {
   const startedAt = new Date();
   const jobRun = await prisma.cronJobRun.create({
@@ -61,6 +63,18 @@ export async function recordCronJobRun<T>({
         metadata: toMetadata?.(result) ?? (result as Prisma.InputJsonValue),
       },
     });
+
+    if (alertOnItemFailures && counts.failedCount) {
+      await sendSecurityAlert({
+        event: "CRON_JOB_ITEM_FAILURES",
+        severity: "warning",
+        actorUserId,
+        entityType: "CronJobRun",
+        entityId: jobRun.id,
+        summary: `${jobName} cron job recorded failed items.`,
+        metadata: { endpoint, triggerSource, failedCount: counts.failedCount },
+      });
+    }
 
     return result;
   } catch (error) {

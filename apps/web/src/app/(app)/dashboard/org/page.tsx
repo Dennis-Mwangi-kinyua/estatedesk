@@ -15,7 +15,7 @@ import { mobileWorkspaceLinks } from "@/lib/mobile/workspace-menu";
 import { scopedIssueWhere, scopedUnitWhere } from "@/lib/permissions/record-scope";
 import { loadSetupProgress } from "@/lib/workflow/load-setup-progress";
 import { loadSaasMetrics } from "@/lib/workflow/load-saas-metrics";
-import { getOperatingQueue } from "@/lib/workflow/operating-queue";
+import { getCachedOperatingQueue } from "@/lib/workflow/operating-queue";
 import Link from "@/components/navigation/workspace-link";
 
 export const dynamic = "force-dynamic";
@@ -57,7 +57,7 @@ export default async function OrganizationDashboardPage({ searchParams }: { sear
       getVacancyInquiryAlerts(orgId),
       organization,
       loadSetupProgress(orgId),
-      getOperatingQueue(orgId, organization.then(org => org?.currencyCode ?? "KES")),
+      getCachedOperatingQueue(orgId, organization.then(org => org?.currencyCode ?? "KES")),
       canSetup ? loadSaasMetrics(orgId) : Promise.resolve(null),
       canSetup ? getOrgPlanUsage(orgId) : Promise.resolve(null),
     ]);
@@ -107,7 +107,6 @@ export default async function OrganizationDashboardPage({ searchParams }: { sear
       organizationName={organizationName}
       orgId={orgId}
       orgRole={session.activeOrgRole}
-      interval={30_000}
       workflow={
         <>
           {queueNotice ? <p role="status" className="rounded-xl border border-border bg-card px-4 py-3 text-sm">{queueNotice}</p> : null}

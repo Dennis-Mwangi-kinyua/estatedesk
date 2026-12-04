@@ -37,6 +37,7 @@ export async function createTenantAction(
     const nationalId = toOptionalString(formData.get("nationalId"));
     const kraPin = toOptionalString(formData.get("kraPin"));
     const notes = toOptionalString(formData.get("notes"));
+    const inquiryId = toOptionalString(formData.get("inquiryId"));
     const unitId = toOptionalString(formData.get("unitId"));
     const leaseStartDateRaw = toOptionalString(formData.get("leaseStartDate"));
     const dueDayRaw = toOptionalString(formData.get("dueDay"));
@@ -106,6 +107,10 @@ export async function createTenantAction(
     }
     const openingArrears = parseOpeningArrears(formData, { existingLease, unitId, leaseStartDate });
 
+    if (inquiryId && (!unitId || existingLease)) {
+      throw new Error("Choose the inquiry’s unit and register a new lease to convert this inquiry.");
+    }
+
     if (unitId && statusRaw !== "ACTIVE") {
       throw new Error(
         "A tenant must be Active if you want to assign a unit during creation.",
@@ -149,6 +154,8 @@ export async function createTenantAction(
       existingLease,
       openingArrears,
       actorUserId: session.userId,
+      inquiryId,
+      scope: session.membershipScope,
     });
 
     revalidatePath("/dashboard/org/tenants");
@@ -160,6 +167,8 @@ export async function createTenantAction(
     revalidatePath("/dashboard/tenant");
     revalidatePath("/dashboard/tenant/payments");
     revalidatePath("/dashboard/tenant/invoice");
+
+    if (inquiryId) revalidatePath("/dashboard/org/vacancy-inquiries");
 
     if (unitId) {
       revalidatePublicVacancies();

@@ -22,6 +22,11 @@ test("realtime signals commit atomically, deduplicate scopes, and ignore read-si
     await writer.query('CREATE TABLE "JobApplication" (id text, "jobId" text, "providerId" text)');
     await writer.query('CREATE VIEW "RegisteredIdentityOwners" AS SELECT id, "orgId" FROM "Unit"');
     await writer.query(await readFile("prisma/migrations/20261022140000_workspace_realtime_signals/migration.sql", "utf8"));
+    await writer.query('CREATE TABLE "SupportTicket" (id text PRIMARY KEY, "ownerId" text)');
+    await writer.query('CREATE TABLE "SupportReply" (id text, "ticketId" text)');
+    await writer.query('CREATE TABLE "CrmActivity" (id text, "scopeOrgId" text, "assigneeId" text)');
+    await writer.query('CREATE TABLE "DataExportRequest" (id text, "orgId" text)');
+    await writer.query(await readFile("prisma/migrations/20261204123000_realtime_workflow_scopes/migration.sql", "utf8"));
     listener.on("notification", message => { if (message.payload) events.push(message.payload); });
     await listener.query("LISTEN estatedesk_workspace");
     const settle = () => new Promise(resolve => setTimeout(resolve, 100));
@@ -49,6 +54,17 @@ test("realtime signals commit atomically, deduplicate scopes, and ignore read-si
     await writer.query('INSERT INTO "JobApplication" VALUES ($1, $2, $3)', ["application", "job", "provider"]);
     await settle();
     assert.deepEqual([...events].sort(), ["org:org-a", "platform", "user:provider-user"]);
+    events.length = 0;
+    await writer.query("BEGIN");
+    await writer.query('INSERT INTO "SupportTicket" VALUES ($1, $2)', ["ticket", "case-owner"]);
+    await writer.query('INSERT INTO "SupportReply" VALUES ($1, $2)', ["reply", "ticket"]);
+    await writer.query('INSERT INTO "CrmActivity" VALUES ($1, $2, $3)', ["task", "org-b", "assignee"]);
+    await writer.query('INSERT INTO "DataExportRequest" VALUES ($1, $2)', ["export", "org-b"]);
+    await settle();
+    assert.deepEqual(events, []);
+    await writer.query("COMMIT"); await settle();
+    assert.deepEqual([...events].sort(), ["org:org-b", "platform", "user:assignee", "user:case-owner"]);
+
   } finally {
     await writer.query(`DROP SCHEMA IF EXISTS ${schema} CASCADE`).catch(() => {});
     await Promise.allSettled([writer.end(), listener.end()]);

@@ -38,16 +38,21 @@ const InputShell = memo(function InputShell({
 export default function LoginForm({
   returnTo,
   loginAction,
+  desktop = false,
 }: {
   returnTo?: string;
   loginAction: LoginActionHandler;
+  desktop?: boolean;
 }) {
+  const CreateAccountLink = desktop ? "a" : Link;
   const [state, formAction, isPending] = useActionState(
     loginAction,
     initialState,
   );
 
   const [showPassword, setShowPassword] = useState(false);
+  const [password, setPassword] = useState("");
+  const [identifier, setIdentifier] = useState("");
   const isRedirecting = state.success && Boolean(state.redirectTo?.startsWith("/") && !state.redirectTo.startsWith("//"));
   const isBusy = isPending || isRedirecting;
   useEffect(() => {
@@ -117,6 +122,8 @@ export default function LoginForm({
               <input
                 id="email"
                 name="email"
+                value={identifier}
+                onChange={event => setIdentifier(event.currentTarget.value)}
                 type="text"
                 autoComplete="username"
                 placeholder="you@company.com or landlord01"
@@ -156,6 +163,8 @@ export default function LoginForm({
               <input
                 id="password"
                 name="password"
+                value={password}
+                onChange={event => setPassword(event.currentTarget.value)}
                 type={showPassword ? "text" : "password"}
                 autoComplete="current-password"
                 placeholder="Enter your password"
@@ -188,6 +197,18 @@ export default function LoginForm({
             ) : null}
           </div>
 
+          {state.authenticatorRequired ? (
+            <div className="flex flex-col gap-2">
+              <label htmlFor="authenticator-code">Authenticator or recovery code</label>
+              <InputShell>
+                <ShieldCheck className="h-4 w-4 shrink-0" aria-hidden="true" />
+                <input id="authenticator-code" name="authenticatorCode" maxLength={32}
+                  autoComplete="one-time-code" autoCapitalize="none" spellCheck={false}
+                  disabled={isBusy} className={styles.input} required />
+              </InputShell>
+            </div>
+          ) : null}
+
           {globalError ? (
             <div
               role="alert"
@@ -212,12 +233,12 @@ export default function LoginForm({
           <div className="flex items-center justify-between gap-3">
             <p className="text-sm text-slate-600">
               Need an account?
-              <Link
+              <CreateAccountLink
                 href="/register"
                 className="ml-1.5 inline-flex min-h-11 items-center font-semibold text-slate-950 underline-offset-4 transition hover:underline"
               >
                 Create one
-              </Link>
+              </CreateAccountLink>
             </p>
 
             <div className={styles.protected}>

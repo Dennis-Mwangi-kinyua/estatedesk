@@ -5,7 +5,7 @@ This runbook defines the minimum production operating standard for EstateDesk.
 ## Health Checks
 
 - `GET /api/health` is a cheap liveness check. It verifies the app process and required environment configuration without touching the database.
-- `GET /api/health?deep=1` is a readiness check. It also runs a lightweight database query.
+- `GET /api/health?deep=1` is a readiness check for signed-in platform or super administrators. It runs a database query and checks operational backlog counts.
 - Use the liveness check for frequent uptime monitoring.
 - Use the deep check during deployment, after database maintenance, and from lower-frequency platform monitors.
 
@@ -31,6 +31,7 @@ Expected responses:
 - Check notification queues and payment callbacks for backlogs.
 - Identify whether impact is public marketing, authentication, organization dashboard, tenant dashboard, caretaker dashboard, or platform admin.
 - Record incident start time, affected users, suspected cause, mitigation, and follow-up tasks.
+- For a suspected privacy incident, preserve the affected records and audit evidence in restricted storage. Record the decision owner, affected data categories and organizations, notification decision and timestamps in the incident record. Use the approved privacy procedure for recipients and deadlines.
 
 ## Backup And Recovery Standard
 
@@ -53,7 +54,7 @@ Expected responses:
 
 - Uptime: 99.9% for production once paid customers rely on the system.
 - Liveness check: every 1-5 minutes.
-- Deep readiness check: every 5-15 minutes.
+- Target deep readiness checks every 5-15 minutes through an authorized platform session or a separately configured private monitor.
 - Alert on two consecutive deep readiness failures.
 - Alert on failed notification cron runs, failed payment callbacks, and repeated database connection failures.
 - Configure `SENTRY_DSN` or an equivalent provider before production launch.
@@ -75,10 +76,17 @@ Expected responses:
 
 ## Scheduled Production Jobs
 
-- Notification processing has an optional GitHub workflow in `.github/workflows/notifications.yml`, disabled unless repository variable `NOTIFICATIONS_SCHEDULE_ENABLED=true`. Configure repository variable `ESTATEDESK_APP_URL` with the deployed HTTPS origin and repository secret `CRON_SECRET` matching the server. Deploy the endpoint and apply required migrations before enabling it. Retention remains externally scheduled.
+- Notification processing has an optional GitHub workflow in `.github/workflows/notifications.yml`, disabled unless repository variable `NOTIFICATIONS_SCHEDULE_ENABLED=true`. Configure repository variable `ESTATEDESK_APP_URL` with the deployed HTTPS origin and repository secret `CRON_SECRET` matching the server. Deploy the endpoint and apply required migrations before enabling it. Vercel schedules the organization retention endpoint daily.
 - Configure an external scheduler with the deployed app URL and a bearer token matching the application’s `CRON_SECRET`, if automated processing is needed.
 - Hosting-provider cron is preferred when it offers stronger delivery guarantees; do not enable two schedulers without accepting duplicate idempotent calls.
-- Cron failures are recorded in the jobs table and should alert through `SECURITY_ALERT_WEBHOOK_URL`.
+- A cron execution error records a failed job and emits `CRON_JOB_FAILED`. The notification job also records partial failures and emits `CRON_JOB_ITEM_FAILURES` with a job ID and aggregate failure count. Configure `SECURITY_ALERT_WEBHOOK_URL` and verify reception with the responsible operator. Match the scheduler invocation to the job row and review the per-channel results.
+
+## Deployment monitoring evidence on 4 December 2026
+
+- The deployed public liveness endpoint returned HTTP 200. Unauthenticated deep health returned 401. GitHub's latest inspected Uptime run passed. Authenticated deep probes and operator alert receipt remain open. [Uptime run](https://github.com/Dennis-Mwangi-kinyua/estatedesk/actions/runs/47265890906)
+- On the restored fictional dataset, 60 signed-in realtime clients connected and 50 clients in the affected organization received the update. The other ten received no event. A second connection round produced the same result. Browser tests covered reconnect behavior. Repeat against a staging deployment across an instance restart and track missed-event reconciliation.
+- The all-services capacity warmup initially failed because the fictional manager role cannot open taxes. With the corrected administrator fixture, warmup reached all 18 routes. The 50-session smoke failed on two local app processes, first with 20% errors and then with 12% errors on a standalone repeat. The repeat measured 15.0 seconds p95 response time and 27.3 seconds p95 scheduling delay. Failures occurred on charges, accounting and properties. The busiest fictional organization had 6,050 rent charges. The runner stopped before the 1,000-session stage. Profile the failing routes and repeat on a dedicated staging runner with hosting and database telemetry.
+- Three read-only connection checks against the configured database completed in 1.63–1.90 seconds, with probe queries taking 254–314 ms. Each reported the pending authenticator migration. This sample leaves intermittent timeout risk open. For deployment capacity, record the revision, route and role mix, data sizes, throughput, route p95s, scheduling delay, error rates, database retries and active connections under sustained signed-in traffic.
 
 ## Backup And Restore Commands
 
@@ -100,3 +108,14 @@ Expected responses:
 - Add ledger and permission integration tests.
 - Add M-Pesa callback replay/idempotency tests.
 - Add a public trust center with privacy, terms, security, and status pages.
+
+## Live eTIMS and WhatsApp acceptance
+
+Record environment, backend revision, UTC event time, masked correlation reference, provider status and EstateDesk outcome. Keep credentials, payloads and customer information out of release evidence.
+
+| Integration | Operator exercise | Evidence required |
+| --- | --- | --- |
+| eTIMS/KRA | With an onboarded control unit, submit an approved test transaction through the configured environment. Confirm token acquisition, accepted submission and associated receipt or control-unit reference. Exercise signed callback handling and reconcile an ambiguous result before resubmitting. | Matching provider and EstateDesk references, successful callback processing and confirmation that replay did not duplicate the transaction. |
+| WhatsApp | Verify the Meta webhook subscription, send an approved template to a controlled number, then send an inbound message from that number. Check the signed webhook, intended reply and delivery status. | Matching outbound message ID, inbound confirmation and delivered status. An unrelated number must receive no private account data. |
+
+Keep bank feeds, multi-currency accounting, UAE payments and tenancy integrations, and external screening as separate roadmap items. External provider verification or screening requires provider onboarding and approved data handling. Escrow and fractional investment are outside the core release.

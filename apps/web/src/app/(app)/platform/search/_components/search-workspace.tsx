@@ -29,7 +29,20 @@ export function SearchWorkspace({
     data.users.length +
     data.tenants.length +
     data.payments.length +
-    data.units.length;
+    data.units.length + data.support.length + data.subscriptions.length + data.audit.length;
+
+  const supportRows = data.support.map(ticket => ({
+    id: ticket.id, primary: ticket.subject, secondary: ticket.category, status: ticket.status,
+    href: `/dashboard/support/${encodeURIComponent(ticket.id)}`, date: ticket.updatedAt,
+  }));
+  const subscriptionRows = data.subscriptions.map(subscription => ({
+    id: subscription.id, primary: subscription.org.name, secondary: subscription.plan, status: subscription.status,
+    href: `/platform/organizations/${encodeURIComponent(subscription.org.slug)}`, date: subscription.updatedAt,
+  }));
+  const auditRows = data.audit.map(event => ({
+    id: event.id, primary: event.action, secondary: event.entityType, status: "Recorded",
+    href: `/platform/audit-logs?q=${encodeURIComponent(event.id)}`, date: event.createdAt,
+  }));
 
   const orgRows = data.orgs.map((org) => ({
     id: org.id,
@@ -85,7 +98,7 @@ export function SearchWorkspace({
       <PageHeader
         eyebrow="Global search"
         title="Search the platform"
-        description="Find organizations, users, tenants, payment references, phone numbers, and units from one place."
+        description="Find organizations, people, payments, units, support cases, subscriptions and audit events."
       />
 
       <div className="grid gap-5 xl:grid-cols-[minmax(280px,320px)_minmax(0,1fr)] xl:items-start">
@@ -107,11 +120,13 @@ export function SearchWorkspace({
         <div className="space-y-5">
           <section className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm dark:border-white/10 dark:bg-slate-950">
             <form className="flex flex-col gap-3 sm:flex-row sm:items-center">
-              <div className="flex min-w-0 flex-1 items-center gap-3 rounded-xl border border-slate-200 bg-slate-50 px-4 py-2.5 dark:border-white/10 dark:bg-slate-900">
-                <Search className="h-4 w-4 shrink-0 text-slate-400" />
+              <div className="flex min-w-0 flex-1 items-center gap-3 rounded-xl border border-slate-200 bg-slate-50 px-4 py-2.5 focus-within:ring-2 focus-within:ring-primary dark:border-white/10 dark:bg-slate-900">
+                <Search aria-hidden="true" className="h-4 w-4 shrink-0 text-slate-400" />
                 <input
                   id="q"
                   name="q"
+                  aria-label="Search the platform"
+                  maxLength={100}
                   defaultValue={q}
                   placeholder="Name, email, phone, receipt, unit, slug..."
                   className="min-w-0 flex-1 bg-transparent text-sm text-slate-900 outline-none placeholder:text-slate-400 dark:text-slate-100"
@@ -144,7 +159,7 @@ export function SearchWorkspace({
                 description={
                   totalMatches === 0
                     ? `No matches for “${q}”`
-                    : `${formatNumber(totalMatches)} matches for “${q}”`
+                    : `${formatNumber(totalMatches)} results shown for “${q}”`
                 }
               >
                 {totalMatches === 0 ? (
@@ -178,6 +193,9 @@ export function SearchWorkspace({
                       count={data.units.length}
                       rows={unitRows}
                     />
+                    <SearchResultsSection title="Support cases" count={supportRows.length} rows={supportRows} />
+                    <SearchResultsSection title="Subscriptions" count={subscriptionRows.length} rows={subscriptionRows} />
+                    <SearchResultsSection title="Audit events" count={auditRows.length} rows={auditRows} />
                   </div>
                 )}
               </Surface>

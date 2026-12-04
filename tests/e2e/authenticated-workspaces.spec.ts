@@ -48,6 +48,29 @@ for (const role of ["ADMIN", "MANAGER", "OFFICE", "ACCOUNTANT", "CARETAKER", "TE
     const statePath = `/tmp/estatedesk-role-state-${role}.json`;
     await page.context().storageState({ path: statePath });
     await chmod(statePath, 0o600);
+    if (role === "ADMIN") {
+      const sidebar = page.getByRole("navigation", { name: "Organisation navigation" });
+      await sidebar.getByRole("link", { name: "Today", exact: true }).click();
+      await expect(page).toHaveURL(/\/dashboard\/org\/today$/);
+      await expect(page.getByRole("heading", { name: "Today", exact: true })).toBeVisible();
+      await expect(sidebar.getByRole("link", { name: "Today", exact: true })).toHaveAttribute("aria-current", "page");
+      await page.getByRole("link", { name: "Messages", exact: true }).click();
+      await expect(page).toHaveURL(/\/dashboard\/org\/today\?view=messages$/);
+      await page.waitForLoadState("networkidle");
+      await expect(sidebar).toBeVisible();
+
+      const main = page.locator('[data-workspace="org"] main');
+      const expandedLeft = (await main.boundingBox())!.x;
+      await page.getByRole("button", { name: "Collapse sidebar" }).click();
+      await expect(sidebar).toBeHidden();
+      await expect.poll(async () => (await main.boundingBox())!.x).toBeLessThan(expandedLeft);
+      await page.getByRole("link", { name: "Overdue", exact: true }).click();
+      await expect(page).toHaveURL(/\/dashboard\/org\/today\?view=overdue$/);
+      await expect(sidebar).toBeHidden();
+      await page.getByRole("button", { name: "Expand sidebar" }).click();
+      await expect(sidebar).toBeVisible();
+      await expect.poll(async () => (await main.boundingBox())!.x).toBe(expandedLeft);
+    }
     if (["TENANT", "CARETAKER", "SECURITY", "PROVIDER"].includes(role)) {
       const forbidden = await page.request.get("/dashboard/org/tenants", { maxRedirects: 0 });
       if (forbidden.status() === 200) {

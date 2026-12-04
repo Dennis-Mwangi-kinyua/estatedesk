@@ -77,7 +77,7 @@ if (kind === "platform") {
         return { records: rows.map(row => card(row.key, row.key, "ACTIVE", { Requests: row.count, Reset: row.resetAt })), searchable: false };
       }
       case "search": {
-        const result = await getGlobalSearchResults(q);
+        const result = await getGlobalSearchResults(session, q);
         if (!result.hasQuery) return { records: [], notice: "Enter at least two characters to search organizations, accounts, tenants, units and payment references." };
         const records = [
           ...result.orgs.map(row => card(`org:${row.id}`, row.name, row.status, { Type: "Organization", Slug: row.slug, Updated: row.updatedAt })),
@@ -85,6 +85,9 @@ if (kind === "platform") {
           ...result.tenants.map(row => card(`tenant:${row.id}`, row.fullName, row.status, { Type: "Tenant", Organization: row.org.name, Phone: row.phone, Updated: row.updatedAt })),
           ...result.payments.map(row => card(`payment:${row.id}`, row.reference ?? row.externalReference ?? "Payment", row.gatewayStatus, { Type: "Payment", Organization: row.org.name, Amount: row.amount, Target: row.targetType, "External reference": row.externalReference, Checkout: row.checkoutRequestId, Created: row.createdAt })),
           ...result.units.map(row => card(`unit:${row.id}`, `${row.property.name} · ${row.houseNo}`, row.status, { Type: "Unit", Organization: row.property.org.name, Updated: row.updatedAt })),
+          ...result.support.map(row => card(`support:${row.id}`, row.subject, row.status, { Type: "Support case", Category: row.category, Updated: row.updatedAt })),
+          ...result.subscriptions.map(row => card(`subscription:${row.id}`, row.org.name, row.status, { Type: "Subscription", Plan: row.plan, Updated: row.updatedAt })),
+          ...result.audit.map(row => card(`audit:${row.id}`, row.action, undefined, { Type: "Audit event", Entity: row.entityType, Created: row.createdAt })),
         ];
         return { records: records.slice(limit.skip, limit.skip + limit.take), notice: "Up to 10 matches per resource type. Refine your search for more specific results." };
       }

@@ -1,5 +1,6 @@
 "use client";
 
+import { TODAY_PATHS } from "@/features/today/paths";
 import { TodayLink } from "@/components/shared/today-link";
 import { PlatformNavigation } from "./_components/platform-navigation";
 import { useNavigationDialog } from "@/components/navigation/use-navigation-dialog";
@@ -56,7 +57,7 @@ export default function PlatformMobileShell({
             <PlatformBrand />
 
             <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
-              <TodayLink />
+              <TodayLink href={TODAY_PATHS.platform} />
               <HeaderThemeToggle />
               <button data-workspace-action="true"
                 ref={menuButtonRef}

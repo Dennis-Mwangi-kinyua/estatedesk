@@ -13,6 +13,7 @@ export function StepUnitLease({
   selectedUnitId,
   selectedUnit,
   onSelectUnit,
+  fixedUnit = false,
 }: {
   existingLease: boolean;
   isPending: boolean;
@@ -20,17 +21,18 @@ export function StepUnitLease({
   availableUnits: AvailableUnit[];
   selectedUnitId: string;
   selectedUnit: AvailableUnit | null;
+  fixedUnit?: boolean;
   onSelectUnit: (unitId: string) => void;
 }) {
   return (
     <div className={stepPanelClassName}>
       <SectionTitle
         title={existingLease ? "Existing unit and lease" : "Unit mapping during creation"}
-        description={existingLease ? "Assign the tenant’s unit and enter their original lease start date." : "Assign a vacant unit now, or leave it blank and map the tenant later."}
+        description={fixedUnit ? "Confirm the lease terms for the unit from this inquiry." : existingLease ? "Assign the tenant’s unit and enter their original lease start date." : "Assign a vacant unit now, or leave it blank and map the tenant later."}
       />
 
       <div className="mt-5 grid grid-cols-1 gap-4 md:grid-cols-2">
-        <label className="block md:col-span-2">
+        {!fixedUnit && <label className="block md:col-span-2">
           <FieldLabel>Assign unit</FieldLabel>
 
           <UnitCombobox
@@ -39,7 +41,7 @@ export function StepUnitLease({
             onSelect={onSelectUnit}
             currencyCode={currencyCode}
           />
-        </label>
+        </label>}
 
         <div className="rounded-2xl border border-border bg-card p-4 md:col-span-2">
           {selectedUnit ? (

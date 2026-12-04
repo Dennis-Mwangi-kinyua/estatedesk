@@ -1,14 +1,17 @@
 "use client";
 
 import { useEffect, useTransition } from "react";
+import { workspaceTopicsForPath } from "@estatedesk/contracts/workspace-topics";
 import { usePathname, useRouter } from "next/navigation";
 import { isBackgroundRefreshEnabled } from "@/lib/dev/background-refresh";
 
 /** One stream for the workspace; full records still use existing authorized reads. */
 export function WorkspaceLiveUpdates() {
   const router = useRouter();
-  const platform = usePathname().startsWith("/platform");
-  const provider = usePathname().startsWith("/provider");
+  const pathname = usePathname();
+  const platform = pathname.startsWith("/platform");
+  const provider = pathname.startsWith("/provider");
+  const topics = workspaceTopicsForPath(pathname).join(",");
   const [pending, startTransition] = useTransition();
 
   useEffect(() => {
@@ -17,6 +20,7 @@ export function WorkspaceLiveUpdates() {
     let disposed = false;
     let connected = false;
     let attempts = 0;
+    let checkpoint = "";
     let dirty = false;
     let lastRefresh = 0;
     let refreshTimer: ReturnType<typeof setTimeout> | undefined;
@@ -47,13 +51,22 @@ export function WorkspaceLiveUpdates() {
     };
     const connect = () => {
       if (disposed || !active() || source || !("EventSource" in window)) return;
-      const stream = new EventSource(platform ? "/api/realtime?workspace=platform" : provider ? "/api/realtime?workspace=provider" : "/api/realtime"); source = stream;
-      stream.addEventListener("ready", () => {
-        connected = true; attempts = 0;
-        // Reconcile missed events on every new connection; NOTIFY is not a log.
-        changed();
-      });
-      stream.addEventListener("change", changed);
+      const params = new URLSearchParams();
+      if (platform || provider) params.set("workspace", platform ? "platform" : "provider");
+      if (checkpoint) params.set("resume", checkpoint);
+      if (topics) params.set("topics", topics);
+      const stream = new EventSource(`/api/realtime${params.size ? `?${params}` : ""}`);
+      source = stream;
+      const receive = (event: MessageEvent) => {
+        if (source !== stream) return;
+        checkpoint = event.lastEventId || "";
+        connected = true;
+        attempts = 0;
+        if (event.type !== "resumed") changed();
+      };
+      stream.addEventListener("ready", receive);
+      stream.addEventListener("resumed", receive);
+      stream.addEventListener("change", receive);
       stream.onerror = () => {
         if (source !== stream) return;
         stop();
@@ -68,7 +81,12 @@ export function WorkspaceLiveUpdates() {
     };
     // Only a degraded connection uses periodic refresh. Healthy idle streams
     // send heartbeats without database reads or page reloads.
-    const fallback = setInterval(() => { if (active() && !connected) changed(); }, 90000);
+    const fallback = setInterval(() => {
+      if (!active()) return;
+      if (!connected) { checkpoint = ""; changed(); }
+      // Today includes deadlines and ages that can change without a write.
+      else if (/(?:^|\/)today(?:\/|$)/.test(window.location.pathname) && Date.now() - lastRefresh >= 300_000) changed();
+    }, 90_000);
     document.addEventListener("visibilitychange", resume);
     window.addEventListener("online", resume);
     window.addEventListener("offline", resume);
@@ -79,7 +97,7 @@ export function WorkspaceLiveUpdates() {
       window.removeEventListener("online", resume);
       window.removeEventListener("offline", resume);
     };
-  }, [router, startTransition, platform, provider]);
+  }, [router, startTransition, platform, provider, topics]);
 
   // React retains component/form state during the server refresh.
   return pending ? <span className="sr-only" role="status">Updating workspace data…</span> : null;

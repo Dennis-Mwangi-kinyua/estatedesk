@@ -4,6 +4,7 @@ import { readFileSync } from "node:fs";
 import { tenantDocumentPath, tenantNavigation, tenantWorkspaceEntry, tenantWorkspaceLinks } from "../../packages/contracts/src/tenant-workspace";
 import { isTenantPortalRequest } from "../../apps/web/src/lib/mobile/portal-policy";
 import { TENANT_SIDEBAR_LINKS } from "../../apps/web/src/components/layout/tenant-sidebar-links";
+import { TODAY_PATHS } from "../../apps/web/src/features/today/paths";
 
 const origin = "https://estatedesk.test";
 test("every native-enabled tenant navigation entry has a native screen or workspace entry", () => {
@@ -12,7 +13,7 @@ test("every native-enabled tenant navigation entry has a native screen or worksp
   const mobilePaths = new Set<string>(tenantWorkspaceLinks.map(([, path]) => path));
   // Today is a dedicated native screen, not a legacy portal/menu destination.
   const workflows = readFileSync(new URL("../../apps/mobile/src/components/workflows.tsx", import.meta.url), "utf8");
-  if (workflows.includes('load("today")') && workflows.includes("<TodayPanel")) mobilePaths.add("/dashboard/today");
+  if (workflows.includes('load("today")') && workflows.includes("<TodayPanel")) mobilePaths.add(TODAY_PATHS.tenant);
   for (const path of paths) assert.ok(mobilePaths.has(path), `Add mobile entry for ${path}`);
 });
 

@@ -20,6 +20,7 @@ async function main() {
   ]);
   const run = randomUUID();
   const usersPerOrg = 50;
+  const role = process.env.CAPACITY_SERVICE_SCOPE === "all" ? "ADMIN" : "MANAGER";
   const sessions: { userId: string; cookieHeader: string }[] = [];
   const expiresAt = new Date(Date.now() + 86400000);
   try {
@@ -30,8 +31,8 @@ async function main() {
       await prisma.subscription.create({ data: { orgId, plan: "ENTERPRISE", status: "ACTIVE", currentPeriodStart: new Date(), currentPeriodEnd: expiresAt } });
       await prisma.property.create({ data: { id: propertyId, orgId, name: "Fictional capacity property", location: "Nairobi" } });
       const numbers = Array.from({ length: Math.min(usersPerOrg, count - start) }, (_, i) => start + i);
-      await prisma.user.createMany({ data: numbers.map(i => ({ id: `${orgId}-user-${i}`, email: `capacity-${run}-${i}@example.test`, fullName: `Fictional manager ${i}`, passwordHash: "capacity-fixture-no-password-login", termsAcceptedAt: new Date() })) });
-      await prisma.membership.createMany({ data: numbers.map(i => ({ id: `${orgId}-member-${i}`, orgId, userId: `${orgId}-user-${i}`, role: "MANAGER" as const })) });
+      await prisma.user.createMany({ data: numbers.map(i => ({ id: `${orgId}-user-${i}`, email: `capacity-${run}-${i}@example.test`, fullName: `Fictional capacity user ${i}`, passwordHash: "capacity-fixture-no-password-login", termsAcceptedAt: new Date() })) });
+      await prisma.membership.createMany({ data: numbers.map(i => ({ id: `${orgId}-member-${i}`, orgId, userId: `${orgId}-user-${i}`, role })) });
       await prisma.unit.createMany({ data: numbers.map(i => ({ id: `${orgId}-unit-${i}`, propertyId, houseNo: `TEST-${i}`, rentAmount: 10000, status: "OCCUPIED" as const })) });
       await prisma.tenant.createMany({ data: numbers.map(i => ({ id: `${orgId}-tenant-${i}`, orgId, fullName: `Fictional tenant ${i}`, phone: `test-${run}-${i}` })) });
       await prisma.lease.createMany({ data: numbers.map(i => ({ id: `${orgId}-lease-${i}`, orgId, unitId: `${orgId}-unit-${i}`, tenantId: `${orgId}-tenant-${i}`, monthlyRent: 10000, deposit: 10000, startDate: new Date(Date.now() - 86400000 * 30) })) });

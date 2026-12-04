@@ -18,6 +18,7 @@ import { clearFormDrafts } from "./form-drafts";
 import { attachmentForm, clearEvidenceCache, type Photo } from "./photos";
 import { tenantDocumentPath, mobileDocumentsSchema, mobilePaymentReviewSchema, mobileInspectionsSchema, mobileVisitorsSchema, mobileVisitorResultSchema, type MobileVisitorInput } from "@estatedesk/contracts/mobile";
 import * as SecureStore from "expo-secure-store";
+import { clearSessionCookie, readSessionCookie, saveSessionCookie } from "./session-storage";
 import { createRequestCoalescer } from "./request-coalescer";
 import {
   mobileWorkspaceDashboardSchema, type MobileWorkspaceKind,
@@ -34,10 +35,11 @@ import {
 const SUPPORT_KEY = "estatedesk.support";
 const VAULT_KEY = "estatedesk.vault";
 const PROFILE_KEY = "estatedesk.profile";
-const SESSION_KEY = "estatedesk.session";
 const GUEST_KEY = "estatedesk.guest-stay";
 const configuredUrl = process.env.EXPO_PUBLIC_API_URL;
 const reads = createRequestCoalescer();
+
+export function invalidateWorkspaceReads() { reads.clear(); }
 
 function baseUrl() {
   if (!configuredUrl) throw new Error("Set EXPO_PUBLIC_API_URL before starting the app.");
@@ -54,7 +56,7 @@ function baseUrl() {
 
 async function request(path: string, options: { method?: string; body?: unknown; form?: FormData; anonymous?: boolean; guestToken?: string } = {}) {
   const origin = baseUrl();
-  const sessionCookie = options.anonymous ? null : await SecureStore.getItemAsync(SESSION_KEY);
+  const sessionCookie = options.anonymous ? null : await readSessionCookie();
   const vaultCookie = sessionCookie && /^\/workspace\/(screen|action)(\?|$)/.test(path) ? await SecureStore.getItemAsync(VAULT_KEY) : null;
   const supportCookie = sessionCookie ? await SecureStore.getItemAsync(SUPPORT_KEY) : null;
   const cookie = [sessionCookie, vaultCookie, supportCookie].filter(Boolean).join("; ") || null;
@@ -91,7 +93,7 @@ async function sendRequest(origin: string, cookie: string | null, path: string, 
     if (error instanceof ApiError) {
       if (error.status === 401 && !options.anonymous) {
         reads.clear();
-        await clearDrafts(); await clearDocumentCache(); await SecureStore.deleteItemAsync(SUPPORT_KEY); await SecureStore.deleteItemAsync(VAULT_KEY); await SecureStore.deleteItemAsync(PROFILE_KEY); await SecureStore.deleteItemAsync(SESSION_KEY);
+        await clearDrafts(); await clearDocumentCache(); await SecureStore.deleteItemAsync(SUPPORT_KEY); await SecureStore.deleteItemAsync(VAULT_KEY); await SecureStore.deleteItemAsync(PROFILE_KEY); await clearSessionCookie();
       }
       throw error;
     }
@@ -99,14 +101,13 @@ async function sendRequest(origin: string, cookie: string | null, path: string, 
   } finally { clearTimeout(timeout); }
 }
 
-export async function signIn(email: string, password: string) {
+export async function signIn(email: string, password: string, authenticatorCode?: string) {
   const result = mobileLoginResponseSchema.parse(await request("/login", {
-    method: "POST", body: { email, password }, anonymous: true,
+    method: "POST", body: { email, password, authenticatorCode }, anonymous: true,
   }));
   await clearDrafts(); await clearDocumentCache(); await SecureStore.deleteItemAsync(SUPPORT_KEY); await SecureStore.deleteItemAsync(VAULT_KEY); await SecureStore.deleteItemAsync(PROFILE_KEY);
-  await SecureStore.setItemAsync(SESSION_KEY, result.sessionCookie, {
-    keychainAccessible: SecureStore.WHEN_UNLOCKED_THIS_DEVICE_ONLY,
-  });
+  await clearSessionCookie();
+  await saveSessionCookie(result.sessionCookie);
 }
 export async function requestPasswordReset(email: string) {
   return request("/account/recovery", { method: "POST", body: { action: "request", email }, anonymous: true }) as Promise<{ ok: true; message: string }>;
@@ -120,7 +121,7 @@ export async function resetPassword(linkOrToken: string, password: string, confi
 }
 
 export async function hasSavedSession() {
-  return Boolean(await SecureStore.getItemAsync(SESSION_KEY));
+  return Boolean(await readSessionCookie());
 }
 export async function getSession() {
   const session = mobileSessionSchema.parse(await request("/session"));
@@ -195,7 +196,7 @@ export async function submitNativeAction(input: NativeActionRequest) {
   const result = nativeActionResultSchema.parse(await request("/workspace/action", { method: "POST", body: input }));
   if (result.contextChanged) {
     reads.clear(); await clearDrafts(); await clearDocumentCache(); await SecureStore.deleteItemAsync(PROFILE_KEY);
-    if (result.sessionCookie) await SecureStore.setItemAsync(SESSION_KEY, result.sessionCookie, { keychainAccessible: SecureStore.WHEN_UNLOCKED_THIS_DEVICE_ONLY });
+    if (result.sessionCookie) await saveSessionCookie(result.sessionCookie);
     if (result.supportCookie) await SecureStore.setItemAsync(SUPPORT_KEY, result.supportCookie, { keychainAccessible: SecureStore.WHEN_UNLOCKED_THIS_DEVICE_ONLY });
     else await SecureStore.deleteItemAsync(SUPPORT_KEY);
   }
@@ -261,7 +262,7 @@ export async function signOut() {
   await clearDrafts();
   await clearDocumentCache();
   await SecureStore.deleteItemAsync(SUPPORT_KEY); await SecureStore.deleteItemAsync(VAULT_KEY); await SecureStore.deleteItemAsync(PROFILE_KEY);
-  await SecureStore.deleteItemAsync(SESSION_KEY);
+  await clearSessionCookie();
 }
 
 export function backendOrigin() { return baseUrl(); }
@@ -272,8 +273,8 @@ export async function getSecurity() { return mobileSecuritySchema.parse(await re
 async function saveSecuritySession(result: unknown, failureMessage?: string) {
   reads.clear();
   await storeRenewedSession(result, {
-    save: cookie => SecureStore.setItemAsync(SESSION_KEY, cookie, { keychainAccessible: SecureStore.WHEN_UNLOCKED_THIS_DEVICE_ONLY }),
-    clear: async () => { await Promise.allSettled([clearDrafts(), clearDocumentCache(), ...[SUPPORT_KEY, VAULT_KEY, PROFILE_KEY, SESSION_KEY].map(key => SecureStore.deleteItemAsync(key))]); },
+    save: saveSessionCookie,
+    clear: async () => { await Promise.allSettled([clearDrafts(), clearDocumentCache(), clearSessionCookie(), ...[SUPPORT_KEY, VAULT_KEY, PROFILE_KEY].map(key => SecureStore.deleteItemAsync(key))]); },
   }, failureMessage);
 }
 export async function updateSecurity(body: MobileSecurityInput) {
@@ -307,12 +308,12 @@ export async function shareTenantDocument(url: string) {
   return downloadPdf(path, "tenant-document", true);
 }
 async function downloadPdf(path: string, filename: string, share: boolean) {
-  const cookie = await SecureStore.getItemAsync(SESSION_KEY);
+  const cookie = await readSessionCookie();
   const controller = new AbortController(); const timeout = setTimeout(() => controller.abort(), 30000);
   try {
     const response = await fetch(`${baseUrl()}${path}`, { credentials: "omit", redirect: "error", headers: { "X-EstateDesk-Client": "native", ...(cookie ? { Cookie: cookie } : {}) }, signal: controller.signal });
     if (!response.ok) {
-      if (response.status === 401) { await clearDrafts(); await clearDocumentCache(); await SecureStore.deleteItemAsync(SUPPORT_KEY); await SecureStore.deleteItemAsync(VAULT_KEY); await SecureStore.deleteItemAsync(PROFILE_KEY); await SecureStore.deleteItemAsync(SESSION_KEY); }
+      if (response.status === 401) { await clearDrafts(); await clearDocumentCache(); await SecureStore.deleteItemAsync(SUPPORT_KEY); await SecureStore.deleteItemAsync(VAULT_KEY); await SecureStore.deleteItemAsync(PROFILE_KEY); await clearSessionCookie(); }
       throw new ApiError("Unable to download this document. Refresh and try again.", response.status);
     }
     if (!response.headers.get("content-type")?.includes("application/pdf")) throw new Error("The server did not return a PDF.");

@@ -6,7 +6,6 @@ import { FeatureCard } from "./feature-card";
 import { useCardGrid, cardGridStyles as grid } from "./card-grid";
 import { DashboardSection, dashboardStyles } from "./dashboard-ui";
 import { styles, Button } from "./ui";
-import { useDashboardResume } from "./use-dashboard-resume";
 
 export function LandlordHome({ session, busy, refreshKey, active, open, onError }: {
   session: MobileSession; busy: boolean; refreshKey: number; active: boolean;
@@ -17,7 +16,6 @@ export function LandlordHome({ session, busy, refreshKey, active, open, onError 
   const [loading, setLoading] = useState(true);
   const [revision, setRevision] = useState(0);
   const layout = useCardGrid();
-  useDashboardResume(() => setRevision(value => value + 1), active);
   useEffect(() => {
     if (!active) return;
     let mounted = true;

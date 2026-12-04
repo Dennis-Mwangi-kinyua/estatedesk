@@ -49,7 +49,7 @@ export async function dispatchNativePush() {
       attempted++;
       const where = { deviceId_notificationId: { deviceId: device.id, notificationId: notification.id } };
       try {
-        const result = await expoRequest("send", { to: device.token, sound: "default", title: "EstateDesk", body: "You have a new workspace notification.", data: { screen: "notifications" } });
+        const result = await expoRequest("send", { to: device.token, sound: "default", title: "EstateDesk", body: "You have a new workspace notification.", data: { notificationId: notification.id } });
         const ticket = result.data;
         if (ticket?.status === "ok" && typeof ticket.id === "string") {
           await prisma.nativePushDelivery.update({ where, data: { status: "ACCEPTED", ticketId: ticket.id } }); accepted++;
@@ -69,8 +69,10 @@ export async function dispatchNativePush() {
     for (const item of pending) {
       const receipt = receipts.data?.[item.ticketId!];
       if (!receipt && item.createdAt.getTime() > Date.now() - 86400_000) continue;
-      await prisma.nativePushDelivery.updateMany({ where: { id: item.id }, data: { status: receipt?.status === "ok" ? "DELIVERED" : "FAILED" } });
-      if (receipt?.details?.error === "DeviceNotRegistered") await prisma.nativePushDevice.deleteMany({ where: { id: item.deviceId } });
+      const status = receipt?.status === "ok" ? "DELIVERED" : "FAILED";
+      const updated = await prisma.nativePushDelivery.updateMany({ where: { id: item.id, status: "ACCEPTED" }, data: { status } });
+      if (updated.count && status === "FAILED") failed++;
+      if (updated.count && receipt?.details?.error === "DeviceNotRegistered") await prisma.nativePushDevice.deleteMany({ where: { id: item.deviceId } });
     }
   }
   return { accepted, failed };

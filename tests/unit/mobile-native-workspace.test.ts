@@ -52,6 +52,7 @@ test("native record queries are bounded, scoped, and never serialize private col
         "@/features/identity/service": "export const identityOwners=async()=>[];",
         "@/lib/guides": "export const guideArticles=[];",
         "@/lib/help/in-app-guides": "export const canAccessGuideSlug=()=>false;",
+    "@/lib/realtime/listener": "export const liveListener = { checkpoint: () => null };",
         "@/lib/config/env": "export const getRuntimeEnvReport=()=>({checks:[]});",
         "@/lib/integrations": "export const getIntegrationReadinessReport=()=>({integrations:[]});",
         "@/app/(app)/platform/api-keys/actions": "export const isPlatformApiKeysUnlocked=async()=>false;",

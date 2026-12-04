@@ -1,3 +1,5 @@
+import { scopedUnitWhere, type RecordScope } from "@/lib/permissions/record-scope";
+import { vacancyInquiryWhere } from "@/lib/vacancy-inquiry-workflow";
 import { createAccountSetupUrl } from "@/lib/auth/account-setup";
 import { hash } from "bcryptjs";
 import { Prisma, TenantStatus } from "@prisma/client";
@@ -31,12 +33,26 @@ type CreateTenantTransactionInput = {
   existingLease?: boolean;
   openingArrears?: OpeningArrearsEntry[];
   actorUserId?: string;
+  inquiryId?: string | null;
+  scope?: RecordScope;
 };
 
 export async function executeCreateTenantTransaction(
   input: CreateTenantTransactionInput,
 ) {
   return prisma.$transaction(async (tx) => {
+    if (input.inquiryId) {
+      const claimed = await tx.vacancyInquiry.updateMany({
+        where: {
+          ...vacancyInquiryWhere(input.orgId, input.scope, input.inquiryId),
+          unitId: input.unitId ?? "",
+          status: { notIn: ["CLOSED", "CONVERTED"] },
+        },
+        data: { status: "CONVERTED" },
+      });
+      if (!claimed.count) throw new Error("This inquiry is closed, already converted, or belongs to a different unit.");
+    }
+
     const duplicateTenant = await tx.tenant.findFirst({
       where: {
         orgId: input.orgId,
@@ -159,10 +175,12 @@ export async function executeCreateTenantTransaction(
     if (input.unitId) {
       const unit = await tx.unit.findFirst({
         where: {
+          ...(input.inquiryId ? scopedUnitWhere(input.orgId, input.scope) : {}),
           id: input.unitId,
           deletedAt: null,
           isActive: true,
           status: "VACANT",
+          leases: { none: { status: "ACTIVE", deletedAt: null } },
           property: {
             orgId: input.orgId,
             deletedAt: null,
@@ -185,6 +203,12 @@ export async function executeCreateTenantTransaction(
 
       const effectiveMonthlyRent = input.monthlyRent ?? unit.rentAmount;
       const effectiveDeposit = input.deposit ?? unit.depositAmount ?? null;
+
+      const reserved = await tx.unit.updateMany({
+        where: { id: unit.id, status: "VACANT", isActive: true, deletedAt: null },
+        data: { status: "OCCUPIED", vacantSince: null },
+      });
+      if (!reserved.count) throw new Error("The selected unit is no longer available for mapping.");
 
       const lease = await tx.lease.create({
         data: {
@@ -220,15 +244,17 @@ export async function executeCreateTenantTransaction(
           total: input.openingArrears.reduce((sum, entry) => sum.add(entry.amount), new Prisma.Decimal(0)).toFixed(2) },
       } });
 
-      await tx.unit.update({
-        where: {
-          id: unit.id,
-        },
-        data: {
-          status: "OCCUPIED",
-          vacantSince: null,
-        },
-      });
+      if (input.inquiryId) {
+        await tx.vacancyInquiry.update({
+          where: { id: input.inquiryId },
+          data: { convertedTenantId: tenant.id, convertedLeaseId: lease.id },
+        });
+        if (input.actorUserId) await tx.auditLog.create({ data: {
+          orgId: input.orgId, actorUserId: input.actorUserId, action: "VACANCY_INQUIRY_CONVERTED",
+          entityType: "VacancyInquiry", entityId: input.inquiryId,
+          metadata: { tenantId: tenant.id, leaseId: lease.id, unitId: unit.id },
+        } });
+      }
     }
 
     return {

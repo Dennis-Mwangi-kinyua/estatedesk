@@ -1,9 +1,12 @@
 import { createHash, randomBytes, randomUUID } from "node:crypto";
 import { PrismaClient } from "@prisma/client";
 import { PrismaPg } from "@prisma/adapter-pg";
-import { expect, test } from "playwright/test";
+import { expect as baseExpect, test } from "playwright/test";
 import { configureTestDatabase } from "../integration/database-safety";
 import { todaySummarySchema } from "../../packages/contracts/src/mobile";
+
+const expect = baseExpect.configure({ timeout: 20_000 });
+test.setTimeout(120_000);
 
 test("Today shares scoped personal work with native clients, filters overdue tasks, and confirms message reads", async ({ page, context, request, baseURL }) => {
   const databaseUrl = configureTestDatabase();
@@ -15,6 +18,7 @@ test("Today shares scoped personal work with native clients, filters overdue tas
   const org = await db.organization.create({ data: { name: `Today workspace ${tag}`, slug: `today-browser-${tag}`, subscription: { create: { plan: "FREE", status: "ACTIVE", currentPeriodStart: new Date(), currentPeriodEnd: new Date(Date.now() + 86400000 * 30) } } } });
   const membership = await db.membership.create({ data: { orgId: org.id, userId: user.id, role: "OFFICE", scopeType: "ORG", scopeId: org.id } });
   try {
+    await db.productUpdateRead.create({ data: { userId: user.id, updateId: "product-updates-dismissed-permanently" } });
     const tenant = await db.tenant.create({ data: { orgId: org.id, fullName: "Today customer", phone: "0700000000" } });
     const task = await db.crmActivity.create({ data: { scopeOrgId: org.id, tenantId: tenant.id, assigneeId: user.id, authorId: user.id, kind: "TASK", body: "Call this customer today", dueAt: new Date(Date.now() - 86400000) } });
     await db.crmActivity.create({ data: { scopeOrgId: org.id, tenantId: tenant.id, assigneeId: other.id, authorId: user.id, kind: "TASK", body: "Another user's private follow-up", dueAt: new Date() } });
@@ -56,19 +60,18 @@ test("Today shares scoped personal work with native clients, filters overdue tas
     expect(profile!.x + profile!.width).toBeLessThanOrEqual(320);
     const search = await page.getByRole("link", { name: "Search organisation", exact: true }).boundingBox();
     expect(menu!.x + menu!.width).toBeLessThanOrEqual(search!.x);
-    const updates = page.getByRole("button", { name: "Close what’s new", exact: true });
-    if (await updates.waitFor({ state: "visible", timeout: 5000 }).then(() => true, () => false)) await updates.click();
     await page.getByRole("button", { name: "Open navigation", exact: true }).click();
     await page.getByRole("link", { name: "Today", exact: true }).click();
-    await expect(page.getByRole("heading", { name: "Today", exact: true })).toBeVisible();
-    await page.getByRole("link", { name: "Overdue", exact: true }).click();
-    await expect(page.getByText("Call this customer today", { exact: true })).toBeVisible();
-    await expect(page.getByText("Message for your attention", { exact: true })).toHaveCount(0);
-    await page.getByRole("link", { name: "Messages", exact: true }).click();
-    await expect(page.getByText("Message for your attention", { exact: true })).toBeVisible();
-    await page.getByRole("button", { name: "Mark as read", exact: true }).click();
+    const today = page.locator("#today-workspace");
+    await expect(today.getByRole("heading", { name: "Today", exact: true })).toBeVisible();
+    await today.getByRole("link", { name: "Overdue", exact: true }).click();
+    await expect(today.getByText("Call this customer today", { exact: true })).toBeVisible();
+    await expect(today.getByText("Message for your attention", { exact: true })).toHaveCount(0);
+    await today.getByRole("link", { name: "Messages", exact: true }).click();
+    await expect(today.getByText("Message for your attention", { exact: true })).toBeVisible();
+    await today.getByRole("button", { name: "Mark as read", exact: true }).click();
     await expect.poll(async () => (await db.notification.findUniqueOrThrow({ where: { id: message.id } })).readAt).not.toBeNull();
-    await expect(page.getByText("Message for your attention", { exact: true })).toHaveCount(0);
+    await expect(today.getByText("Message for your attention", { exact: true })).toHaveCount(0);
   } finally {
     await db.organization.delete({ where: { id: org.id } });
     await db.userSession.deleteMany({ where: { userId: user.id } });

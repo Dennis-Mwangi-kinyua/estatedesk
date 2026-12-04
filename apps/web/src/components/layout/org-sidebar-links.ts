@@ -1,3 +1,4 @@
+import { TODAY_PATHS } from "@/features/today/paths";
 import { workspaceIconFor } from "@/components/shared/workspace-icon";
 import { ORG_WORKSPACE_ROLES } from "@/lib/permissions/workspace-access";
 
@@ -27,7 +28,7 @@ export const SIDEBAR_LINKS: readonly SidebarLink[] = [
   { label: "Organization activity", href: "/dashboard/org/activity", icon: workspaceIconFor("/dashboard/org/security"), roles: ["ADMIN", "MANAGER"], native: false },
   { label: "Staff handovers", href: "/dashboard/org/handovers", icon: workspaceIconFor("/dashboard/org/staff"), roles: ["ADMIN", "MANAGER"], native: false },
   { label: "Property performance", href: "/dashboard/org/performance", icon: workspaceIconFor("/dashboard/org/reports"), roles: ["ADMIN", "MANAGER", "ACCOUNTANT"], native: false },
-  { label: "Today", href: "/dashboard/today", icon: workspaceIconFor("/dashboard/org"), roles: ["ADMIN", "MANAGER", "OFFICE", "ACCOUNTANT", "CARETAKER", "SECURITY"] },
+  { label: "Today", href: TODAY_PATHS.org, icon: workspaceIconFor("/dashboard/org"), roles: ["ADMIN", "MANAGER", "OFFICE", "ACCOUNTANT", "CARETAKER", "SECURITY"] },
   { label: "Customer CRM", href: "/dashboard/org/crm", icon: workspaceIconFor("/dashboard/org/tenants"), roles: ["ADMIN", "MANAGER", "OFFICE"] },
   { label: "Landlords", href: "/dashboard/org/landlords", icon: workspaceIconFor("/dashboard/org/properties"), roles: ["ADMIN", "MANAGER"] },
   { label: "Identity verification", href: "/dashboard/org/identity-verification", icon: workspaceIconFor("/dashboard/org/security"), roles: ["ADMIN", "MANAGER", "OFFICE"] },

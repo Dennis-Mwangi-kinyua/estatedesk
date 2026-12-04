@@ -1,6 +1,6 @@
 const { app, BrowserWindow, dialog, Menu, shell } = require("electron");
 const { installPermissions } = require("./permissions.cjs");
-const { appOrigin, trustedNavigation, externalUrl } = require("./policy.cjs");
+const { appOrigin, trustedNavigation, externalUrl, publicRegistration } = require("./policy.cjs");
 
 app.enableSandbox();
 const origin = appOrigin(app.isPackaged ? undefined : process.env.ESTATEDESK_DESKTOP_URL, app.isPackaged);
@@ -36,13 +36,13 @@ function createWindow() {
   const revokePermissions = installPermissions(session, contents, window, origin, dialog);
   contents.on("did-navigate", (_event, url) => { if (new URL(url).pathname.startsWith("/login")) revokePermissions(); });
   contents.setWindowOpenHandler(({ url }) => {
-    if (trustedNavigation(url, origin)) void contents.loadURL(url).catch(() => {});
+    if (trustedNavigation(url, origin) && !publicRegistration(url, origin)) void contents.loadURL(url).catch(() => {});
     else void openExternal(url);
     return { action: "deny" };
   });
   for (const eventName of ["will-navigate", "will-redirect"]) {
     contents.on(eventName, (event, url) => {
-      if (!trustedNavigation(url, origin)) { event.preventDefault(); void openExternal(url); }
+      if (!trustedNavigation(url, origin) || publicRegistration(url, origin)) { event.preventDefault(); void openExternal(url); }
     });
   }
   contents.on("will-attach-webview", event => event.preventDefault());

@@ -4,7 +4,9 @@ import Link from "@/components/navigation/workspace-link";
 import { inputClassName, stepPanelClassName, textareaClassName } from "../_lib/constants";
 import { FieldLabel, SectionTitle } from "./ui-primitives";
 
-export function StepTenantDetails({ isPending }: { isPending: boolean }) {
+import type { NewTenantFormProps } from "../_lib/types";
+
+export function StepTenantDetails({ isPending, inquiry }: { isPending: boolean; inquiry?: NewTenantFormProps["inquiry"] }) {
   return (
     <div className={stepPanelClassName}>
       <SectionTitle
@@ -18,6 +20,7 @@ export function StepTenantDetails({ isPending }: { isPending: boolean }) {
           <FieldLabel required>Full name</FieldLabel>
           <input
             name="fullName"
+            defaultValue={inquiry?.fullName ?? ""}
             type="text"
             maxLength={120}
             placeholder="Jane Wanjiku"
@@ -32,6 +35,7 @@ export function StepTenantDetails({ isPending }: { isPending: boolean }) {
           <FieldLabel required>Phone</FieldLabel>
           <input
             name="phone"
+            defaultValue={inquiry?.phone ?? ""}
             type="text"
             maxLength={30}
             placeholder="0712345678"
@@ -47,6 +51,7 @@ export function StepTenantDetails({ isPending }: { isPending: boolean }) {
           <FieldLabel>Email</FieldLabel>
           <input
             name="email"
+            defaultValue={inquiry?.email ?? ""}
             type="email"
             maxLength={120}
             placeholder="tenant@example.com"

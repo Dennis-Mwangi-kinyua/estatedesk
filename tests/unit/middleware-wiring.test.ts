@@ -64,6 +64,14 @@ describe("middleware wiring", () => {
       assert.equal(proxy(new NextRequest(url, { headers: { accept: "text/html" } })).status, 401);
     }
   });
+  it("allows only the authenticated renewal package download to open in a browser", () => {
+    const cookie = `${getSessionCookieName()}=v1.${"a".repeat(64)}.${"b".repeat(32)}`;
+    const url = "https://example.test/api/org/renewals/renewal-id/signature-package";
+    const headers = { accept: "text/html", "sec-fetch-dest": "document", cookie };
+    assert.equal(proxy(new NextRequest(url, { headers })).status, 200);
+    assert.equal(proxy(new NextRequest(url, { headers: { accept: "text/html" } })).status, 401);
+    assert.equal(proxy(new NextRequest(`${url}/extra`, { headers })).status, 307);
+  });
   it("allows authenticated move-out downloads while guarding other browser API navigation", () => {
     const cookie = `${getSessionCookieName()}=v1.${"a".repeat(64)}.${"b".repeat(32)}`;
     for (const suffix of ["report", "refund-proof"]) {

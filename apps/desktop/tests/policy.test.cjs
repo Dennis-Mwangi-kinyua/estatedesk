@@ -1,6 +1,6 @@
 const { test } = require("node:test");
 const assert = require("node:assert/strict");
-const { appOrigin, trustedNavigation, externalUrl } = require("../policy.cjs");
+const { appOrigin, trustedNavigation, externalUrl, publicRegistration } = require("../policy.cjs");
 
 test("packaged apps only use the production origin", () => {
   assert.equal(appOrigin(), "https://estatedesk.co.ke");
@@ -23,4 +23,13 @@ test("navigation rejects lookalike hosts, credentials and non-web protocols", ()
 test("external browser launches accept only credential-free HTTPS URLs", () => {
   assert.equal(externalUrl("https://example.com/document.pdf"), "https://example.com/document.pdf");
   for (const url of ["file:///etc/passwd", "javascript:alert(1)", "http://example.com", "https://secret@example.com", "ms-settings:privacy"]) assert.equal(externalUrl(url), null);
+});
+
+test("account creation opens on the website while sign-in and recovery stay in the desktop app", () => {
+  const origin = appOrigin();
+  assert.equal(publicRegistration(`${origin}/register?ref=example`, origin), true);
+  assert.equal(publicRegistration(`${origin}/service-providers/register/`, origin), true);
+  assert.equal(publicRegistration(`${origin}/login`, origin), false);
+  assert.equal(publicRegistration(`${origin}/forgot-password`, origin), false);
+  assert.equal(publicRegistration("https://example.com/register", origin), false);
 });

@@ -13,6 +13,7 @@ export const integrationProviders = [
       { key: "KRA_ETIMS_BASE_URL", label: "Base URL", requiredForLive: true },
       { key: "KRA_ETIMS_CLIENT_ID", label: "Client ID", requiredForLive: true },
       { key: "KRA_ETIMS_CLIENT_SECRET", label: "Client secret", requiredForLive: true },
+      { key: "KRA_ETIMS_CU_SERIAL", label: "Control unit serial", requiredForLive: true },
       { key: "KRA_ETIMS_WEBHOOK_SECRET", label: "Webhook secret", requiredForLive: true },
     ],
     localFoundation:
@@ -151,13 +152,13 @@ export const integrationProviders = [
     env: [
       { key: "WHATSAPP_PHONE_NUMBER_ID", label: "Phone number ID", requiredForLive: true },
       { key: "WHATSAPP_ACCESS_TOKEN", label: "Access token", requiredForLive: true },
-      { key: "WHATSAPP_VERIFY_TOKEN", label: "Verify token", requiredForLive: false },
+      { key: "WHATSAPP_VERIFY_TOKEN", label: "Verify token", requiredForLive: true },
       { key: "WHATSAPP_APP_SECRET", label: "Webhook signature secret", requiredForLive: true },
       { key: "AI_ASSISTANT_PROVIDER", label: "AI provider", requiredForLive: false },
       { key: "AI_ASSISTANT_API_KEY", label: "AI API key", requiredForLive: false },
     ],
-    localFoundation: "Notification queue, WhatsApp sender, tenant issues and payments.",
-    nextAction: "Add inbound webhook routing and policy-controlled assistant actions.",
+    localFoundation: "Notification queue, WhatsApp sender, signed inbound webhook and tenant billing replies.",
+    nextAction: "Verify provider subscription, outbound delivery, signed inbound messages and delivery receipts with an approved test number.",
   },
   {
     id: "vendor-escrow-marketplace",

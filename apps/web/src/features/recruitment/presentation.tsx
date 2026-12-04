@@ -1,11 +1,11 @@
 import type { ReactNode } from "react";
 import Link from "@/components/navigation/workspace-link";
-import { ArrowUpRight, BriefcaseBusiness, CalendarDays, MapPin } from "lucide-react";
+import { ArrowRight, BriefcaseBusiness, CalendarDays, MapPin } from "lucide-react";
 import { label } from "./policy";
 
 export const hiringInput = "min-h-11 min-w-0 w-full rounded-xl border border-border bg-background px-3 py-2 text-base";
-export const hiringButton = "inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-indigo-700 px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-indigo-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-500 dark:bg-indigo-500 dark:hover:bg-indigo-600";
-export const hiringSecondary = "inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-border bg-card px-4 py-2 text-sm font-semibold transition hover:bg-muted focus-visible:outline-2 focus-visible:outline-indigo-500";
+export const hiringButton = "inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-primary px-5 py-2.5 text-sm font-semibold text-primary-foreground transition hover:bg-[var(--ed-brandHover)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring";
+export const hiringSecondary = "inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-border bg-card px-4 py-2 text-sm font-semibold transition hover:bg-muted focus-visible:outline-2 focus-visible:outline-ring";
 export const hiringDate = (value: Date) => new Intl.DateTimeFormat("en-KE", { dateStyle: "medium", timeZone: "Africa/Nairobi" }).format(value);
 
 export function HiringHero({ eyebrow, title, description, children }: { eyebrow: string; title: string; description: string; children?: ReactNode }) {
@@ -37,12 +37,39 @@ export function HiringSteps() {
   ].map(([number, title, body]) => <li key={number} className="flex gap-3 rounded-2xl border border-border bg-card p-4"><span className="text-sm font-bold tabular-nums text-indigo-600 dark:text-indigo-300">{number}</span><div className="min-w-0"><p className="text-sm font-semibold">{title}</p><p className="mt-1 text-xs leading-5 text-muted-foreground">{body}</p></div></li>)}</ol>;
 }
 
-type PublicJobCardData = { slug: string; title: string; location: string; employmentType: string; workplace: string; description: string; closesAt: Date; postedByName: string; org: { name: string } | null };
+type PublicJobCardData = {
+  slug: string;
+  title: string;
+  location: string;
+  employmentType: string;
+  workplace: string;
+  description: string;
+  closesAt: Date;
+  org: { name: string } | null;
+};
+
 export function CareerJobCard({ job }: { job: PublicJobCardData }) {
   const employer = job.org?.name ?? "EstateDesk";
-  return <article className="group grid min-w-0 gap-5 rounded-2xl border border-border bg-card p-5 transition hover:border-indigo-300 dark:hover:border-indigo-700 sm:grid-cols-[auto_minmax(0,1fr)] sm:p-6 lg:grid-cols-[auto_minmax(0,1fr)_auto]">
-    <div aria-hidden="true" className="grid size-12 place-items-center rounded-xl bg-indigo-100 text-lg font-bold text-indigo-800 dark:bg-indigo-950 dark:text-indigo-200">{employer.slice(0, 1).toUpperCase()}</div>
-    <div className="min-w-0"><p className="text-xs font-bold uppercase tracking-wide text-indigo-700 dark:text-indigo-300">{employer}</p><h3 className="mt-2 break-words text-xl font-semibold"><Link href={`/careers/${job.slug}`} className="hover:underline">{job.title}</Link></h3><div className="mt-3 flex flex-wrap gap-2 text-xs text-muted-foreground"><span className="inline-flex items-center gap-1"><MapPin aria-hidden="true" className="size-3.5" />{job.location}</span><span>· {label(job.employmentType)}</span><span>· {label(job.workplace)}</span></div><p className="mt-3 max-w-3xl text-sm leading-6 text-muted-foreground">{job.description.slice(0, 220)}{job.description.length > 220 ? "…" : ""}</p><p className="mt-3 text-xs leading-5 text-muted-foreground">Posted by {job.postedByName}</p></div>
-    <div className="flex flex-wrap items-center justify-between gap-3 sm:col-start-2 lg:col-start-auto lg:flex-col lg:items-end"><p className="inline-flex items-center gap-1.5 text-xs text-muted-foreground"><CalendarDays aria-hidden="true" className="size-4" />Closes {hiringDate(job.closesAt)}</p><Link href={`/careers/${job.slug}`} className={hiringSecondary}>View role & apply<ArrowUpRight aria-hidden="true" className="size-4" /></Link></div>
-  </article>;
+  return (
+    <article className="grid min-w-0 gap-4 rounded-2xl border border-border bg-card p-4 transition-colors hover:border-primary/50 sm:grid-cols-[auto_minmax(0,1fr)_auto] sm:items-start sm:p-5">
+      <span aria-hidden="true" className="hidden size-11 shrink-0 place-items-center rounded-xl bg-accent font-semibold text-accent-foreground sm:grid">{employer.slice(0, 1).toUpperCase()}</span>
+      <div className="min-w-0 [overflow-wrap:anywhere]">
+        <p className="text-sm font-medium text-muted-foreground">{employer}</p>
+        <h3 className="mt-1 text-lg font-semibold leading-tight sm:text-xl">
+          <Link href={`/careers/${job.slug}`} className="rounded-sm hover:text-primary hover:underline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring">{job.title}</Link>
+        </h3>
+        <ul aria-label="Role details" className="mt-3 flex flex-wrap items-center gap-2 text-xs font-medium text-muted-foreground">
+          <li className="inline-flex items-center gap-1.5"><MapPin aria-hidden="true" className="size-4 shrink-0" />{job.location}</li>
+          {[label(job.employmentType), label(job.workplace)].map(detail => <li key={detail} className="rounded-md bg-muted px-2 py-1">{detail}</li>)}
+        </ul>
+        <p className="mt-3 line-clamp-2 text-sm leading-6 text-muted-foreground">{job.description}</p>
+      </div>
+      <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border pt-3 sm:flex-col sm:items-end sm:border-0 sm:pt-0">
+        <p className="inline-flex items-center gap-1.5 text-sm text-muted-foreground"><CalendarDays aria-hidden="true" className="size-4 shrink-0" />Closes <time dateTime={job.closesAt.toISOString()}>{hiringDate(job.closesAt)}</time></p>
+        <Link href={`/careers/${job.slug}`} aria-label={`View role: ${job.title}`} className="inline-flex min-h-11 items-center gap-2 rounded-md text-sm font-semibold text-primary hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring">
+          View role <ArrowRight aria-hidden="true" className="size-4" />
+        </Link>
+      </div>
+    </article>
+  );
 }

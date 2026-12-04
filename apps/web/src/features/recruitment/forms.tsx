@@ -1,5 +1,5 @@
 "use client";
-import { hiringButton } from "./presentation";
+import { hiringButton, hiringInput, hiringSecondary } from "./presentation";
 import { useActionState, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { applyForJob, hiringAction } from "./actions";
@@ -27,6 +27,83 @@ export function DeleteApplicationForm({ scope, id, jobId }: { scope: HiringScope
 }
 export function PublicApplicationForm({ slug, employer }: { slug: string; employer: string }) {
   const [state, action, pending] = useActionState(applyForJob, {});
-  if (state.message) return <div role="status" className="rounded-2xl border border-emerald-300 bg-emerald-50 p-6 text-emerald-950 dark:border-emerald-700 dark:bg-emerald-950 dark:text-emerald-100"><h2 className="text-xl font-semibold">Application received</h2><p className="mt-2">{state.message}</p></div>;
-  return <form action={action} className="space-y-4 rounded-2xl border border-indigo-200 bg-card p-4 dark:border-indigo-800 sm:p-6"><h2 className="text-xl font-semibold">Apply for this job</h2><p className="text-sm text-muted-foreground">Your application goes to {employer}. No EstateDesk account is needed. Submit once per job. An email receipt with your application reference will be queued after submission.</p><input type="hidden" name="slug" value={slug} /><div className="hidden" aria-hidden="true"><label>Website<input name="website" tabIndex={-1} autoComplete="off" /></label></div><Field title="Full name"><input name="fullName" className={field} required minLength={2} maxLength={120} autoComplete="name" /></Field><Field title="Email address"><input name="email" className={field} type="email" required maxLength={160} autoComplete="email" /></Field><Field title="Phone number"><input name="phone" className={field} type="tel" required minLength={6} maxLength={40} autoComplete="tel" /></Field><Field title="Tell us about your experience and interest"><textarea name="coverLetter" className={field} required rows={6} minLength={30} maxLength={6000} /></Field><Field title="How did you hear about this role?"><select name="source" className={field} defaultValue="UNSPECIFIED">{applicationSources.map(source => <option key={source} value={source}>{source === "UNSPECIFIED" ? "Prefer not to say" : label(source)}</option>)}</select></Field><Field title="Portfolio or professional profile URL (optional)"><input name="portfolioUrl" className={field} type="url" maxLength={500} /></Field><Field title="CV (optional · PDF, up to 1MB)"><input name="resume" className={field} type="file" accept="application/pdf,.pdf" /></Field><label className="flex items-start gap-3 text-sm"><input name="consent" type="checkbox" required className="mt-1 size-4 shrink-0" /><span>I agree to share my application and optional CV with {employer} for recruitment. I have read the <Link href="/privacy" className="underline">privacy notice</Link>. I can contact the employer about my application or request removal.</span></label>{state.error && <p role="alert" className="text-sm text-destructive">{state.error}</p>}<button disabled={pending} className={`${hiringButton} disabled:opacity-60`}>{pending ? "Submitting…" : "Submit application"}</button></form>;
+  const [values, setValues] = useState({
+    fullName: "", email: "", phone: "", coverLetter: "", source: "UNSPECIFIED", portfolioUrl: "",
+  });
+  const [hasResume, setHasResume] = useState(false);
+
+  function input(name: keyof typeof values) {
+    return {
+      name,
+      value: values[name],
+      onChange: (event: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>) => {
+        const value = event.currentTarget.value;
+        setValues(previous => ({ ...previous, [name]: value }));
+      },
+    };
+  }
+
+  if (state.message) {
+    return (
+      <div role="status" className="rounded-2xl border border-emerald-300 bg-emerald-50 p-5 text-emerald-950 dark:border-emerald-700 dark:bg-emerald-950 dark:text-emerald-100 sm:p-7">
+        <h2 className="text-xl font-semibold">Application received</h2>
+        <p className="mt-2 text-sm leading-6">{state.message}</p>
+        <Link href="/careers" className={`${hiringSecondary} mt-4 text-foreground`}>Browse open roles</Link>
+      </div>
+    );
+  }
+
+  return (
+    <form action={action} className="min-w-0 space-y-6 rounded-2xl border border-border bg-card p-5 [overflow-wrap:anywhere] sm:p-7">
+      <header>
+        <h2 className="text-xl font-semibold tracking-tight">Apply for this job</h2>
+        <p className="mt-2 text-sm leading-6 text-muted-foreground">Your application goes directly to {employer}. No EstateDesk account is needed. We’ll queue an email receipt with your application reference.</p>
+        <p className="mt-2 text-sm text-muted-foreground">All fields are required unless marked optional.</p>
+      </header>
+      <input type="hidden" name="slug" value={slug} />
+      <div className="hidden" aria-hidden="true"><label>Website<input name="website" tabIndex={-1} autoComplete="off" /></label></div>
+
+      <fieldset className="min-w-0 space-y-3 border-t border-border">
+        <legend className="pr-3 text-sm font-semibold">Contact details</legend>
+        <Field title="Full name"><input {...input("fullName")} className={hiringInput} required minLength={2} maxLength={120} autoComplete="name" /></Field>
+        <div className="grid gap-3 sm:grid-cols-2">
+          <Field title="Email address"><input {...input("email")} className={hiringInput} type="email" required maxLength={160} autoComplete="email" /></Field>
+          <Field title="Phone number"><input {...input("phone")} className={hiringInput} type="tel" required minLength={6} maxLength={40} autoComplete="tel" /></Field>
+        </div>
+      </fieldset>
+
+      <fieldset className="min-w-0 space-y-3 border-t border-border">
+        <legend className="pr-3 text-sm font-semibold">Your application</legend>
+        <Field title="Tell us about your experience and interest">
+          <textarea {...input("coverLetter")} className={hiringInput} required rows={5} minLength={30} maxLength={6000} aria-describedby="career-experience-hint" />
+        </Field>
+        <p id="career-experience-hint" className="text-xs leading-5 text-muted-foreground">Summarize your relevant experience and what interests you about this role. Enter at least 30 characters.</p>
+        <Field title="Portfolio or professional profile URL (optional)"><input {...input("portfolioUrl")} className={hiringInput} type="url" maxLength={500} placeholder="https://" /></Field>
+        <Field title="CV (optional · PDF, up to 1MB)">
+          <input name="resume" className={`${hiringInput} text-sm file:mr-3 file:rounded-md file:border-0 file:bg-muted file:px-3 file:py-1.5 file:font-medium file:text-foreground`} type="file" accept="application/pdf,.pdf" onChange={event => setHasResume(Boolean(event.currentTarget.files?.length))} />
+        </Field>
+        <Field title="How did you hear about this role? (optional)">
+          <select {...input("source")} className={hiringInput}>
+            {applicationSources.map(source => <option key={source} value={source}>{source === "UNSPECIFIED" ? "Prefer not to say" : label(source)}</option>)}
+          </select>
+        </Field>
+      </fieldset>
+
+      <div className="space-y-4 border-t border-border pt-5">
+        <label className="flex items-start gap-3 text-sm leading-6">
+          <input name="consent" type="checkbox" required className="mt-1 size-4 shrink-0" />
+          <span>I agree to share my application and optional CV with {employer} for recruitment. I have read the <Link href="/privacy" className="font-medium underline underline-offset-2">privacy notice</Link>. I can contact the employer about my application or request removal.</span>
+        </label>
+
+        {state.error && (
+          <div role="alert" className="rounded-xl border border-destructive/30 bg-destructive/5 p-3 text-sm leading-6 text-destructive">
+            <p>{state.error}</p>
+            <p>Confirm your consent again before resubmitting.</p>
+            {hasResume && <p>Reattach your CV if the file field was cleared.</p>}
+          </div>
+        )}
+        <button disabled={pending} className={`${hiringButton} w-full disabled:opacity-60 sm:w-auto`}>{pending ? "Submitting…" : "Submit application"}</button>
+      </div>
+    </form>
+  );
 }

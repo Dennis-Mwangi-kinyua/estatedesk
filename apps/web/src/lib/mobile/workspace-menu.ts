@@ -1,3 +1,4 @@
+import { TODAY_PATHS } from "@/features/today/paths";
 import type { AppSession } from "@/lib/auth/session";
 import type { MobileWorkspaceKind, MobileWorkspaceLink } from "@estatedesk/contracts/mobile";
 import { SIDEBAR_LINKS } from "@/components/layout/org-sidebar-links";
@@ -73,7 +74,7 @@ export function mobileWorkspaceLinks(session: AppSession, kind: MobileWorkspaceK
   }
   const navigation = kind === "organization" ? WORKSPACE_NAVIGATION.org : kind === "landlord" ? WORKSPACE_NAVIGATION.landlord : WORKSPACE_NAVIGATION["platform-admin"];
   return [...new Map(candidates.map(item => [item.path, item])).values()]
-    .filter(item => item.path !== "/dashboard/today" && canAccessWorkspacePath(session, item.path))
+    .filter(item => item.path !== TODAY_PATHS.org && canAccessWorkspacePath(session, item.path))
     .map(item => {
       const key = item.path.split("/")[kind === "organization" ? 3 : 2] ?? "";
       const [emoji, description] = presentation[key] ?? ["🗂️", `Open ${item.title.toLowerCase()} and manage your workspace.`];

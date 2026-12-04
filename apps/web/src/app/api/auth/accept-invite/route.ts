@@ -5,7 +5,7 @@ import type { OrgRole, PlatformRole } from "@prisma/client";
 import { logServerError } from "@/lib/errors/server-error-log";
 import { prisma } from "@/lib/prisma";
 import { checkRateLimit } from "@/lib/rate-limit";
-import { setUserSession } from "@/lib/auth/session";
+import { getUserSession, setUserSession } from "@/lib/auth/session";
 import { getRedirectAfterLogin } from "@/lib/auth/redirect-after-login";
 import { sendAccountCredentials } from "@/lib/notifications/account-credentials";
 import { retryTransientDatabaseOperation } from "@/lib/db/retry";
@@ -257,11 +257,15 @@ export async function POST(request: Request) {
     );
   }
 
-  await setUserSession({
-    userId: result.user.id,
-    activeMembershipId: result.membership.id,
-    replaceExistingSessions: true,
-  });
+  const currentSession = result.createdUser ? null : await getUserSession();
+  const mayStartSession = result.createdUser || currentSession?.userId === result.user.id;
+  if (mayStartSession) {
+    await setUserSession({
+      userId: result.user.id,
+      activeMembershipId: result.membership.id,
+      replaceExistingSessions: true,
+    });
+  }
 
   if (result.createdUser) {
     await sendAccountCredentials({
@@ -286,7 +290,7 @@ export async function POST(request: Request) {
     },
   });
 
-  const redirectTo = result.user.mustChangePassword
+  const redirectTo = !mayStartSession ? "/login" : result.user.mustChangePassword
     ? "/change-password"
     : getRedirectAfterLogin({
         platformRole: result.user.platformRole,

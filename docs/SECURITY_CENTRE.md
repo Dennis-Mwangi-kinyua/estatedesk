@@ -12,6 +12,14 @@ The browser receives a fresh signed, hardened cookie. The native security endpoi
 
 Forms retain entered values while the current password is corrected, clear password fields after success, disable duplicate submissions while pending, and provide accessible errors and confirmation. The existing tenant password page delegates to the same protected operation. Initial setup commits password protection and terms acceptance together; accepting terms without changing a password does not overwrite its hash or last-change timestamp.
 
+## Authenticator sign-in
+
+Open **Security Centre → Manage authenticator sign-in** in the web or desktop workspace. Enter your current password, add the setup key to a time-based authenticator, then verify its six-digit code. Save the one-time recovery codes before leaving the page. Disabling the authenticator requires your password and a fresh authenticator or recovery code. Enabling or disabling it revokes other sessions and records an account security event.
+
+After enrollment, web, desktop and updated mobile sign-ins require an authenticator or recovery code. The server checks it before issuing a session and consumes the code in the same transaction. The factor is optional per account until an organization-wide rollout policy is defined. The older mobile binaries cannot answer the challenge, so distribute updated mobile clients before requiring enrollment for their users.
+
+Apply `20261204104000_user_authenticators` before deploying the sign-in changes. Keep the production `AUTH_SECRET` stable because it protects enrolled authenticator secrets.
+
 ## Private security history
 
 The Security Centre and `/api/mobile/security/activity` show the owner's latest 25 allowed account events, password-change timestamp, device hints and recorded IPs. Successful sign-ins, sign-outs and resets use account-scoped events; unsuccessful password verification and self-service session revocations are also represented. Login/logout/reset logging is best effort; the successful password-change event is part of its transaction.
@@ -28,6 +36,6 @@ The shared database limiter now creates, compares and reports reset windows usin
 
 Organization security screens now reuse the common Security Centre instead of maintaining duplicate device UI. Shared session labels recognize native app/tablet agents, touch controls meet a 44 px minimum, and the public security overview describes implemented protections in clear language with a usable contact action.
 
-The existing native security GET response remains compatible. Password-change and account-setup callers must save the renewed session cookie or sign in again. This pass adds the activity endpoint and uses existing tables; no schema migration is required. Current development artifacts include 52 native API handlers, including Today and security activity. Deploy the matching backend before distributing a matching native client.
+The existing native security GET response remains compatible. Password-change and account-setup callers must save the renewed session cookie or sign in again. The activity endpoint uses existing audit tables. Authenticator enrollment uses its own migration. Current development artifacts include 52 native API handlers, including Today and security activity. Deploy the matching backend before distributing a matching native client.
 
 See the development audit for verification results. JavaScript exports and browser/native-HTTP tests leave installed-device, keychain and accessibility-service acceptance to the device checks.

@@ -4,7 +4,8 @@ import { EmojiSticker as VisualSticker } from "@/components/shared/emoji-sticker
 import { ResponsiveDataList, DataCardRow } from "@/components/ui/responsive-data-list";
 import { DeferredLink } from "@/components/navigation/app-links";
 import { InAppGuideHint } from "@/components/help/in-app-guide-hint";
-import { updateVacancyInquiryStatusAction } from "../actions";
+import { InquiryStatusForm } from "./inquiry-status-form";
+import { formatViewingDate, viewingDateInput } from "@/lib/vacancy-inquiry-workflow";
 import {
   buildVacancyInquiriesPageHref,
   formatInquiryDate,
@@ -24,9 +25,11 @@ type VacancyInquiriesPageData = Awaited<
 export function VacancyInquiriesWorkspace({
   data,
   orgRole,
+  canConvert,
 }: {
   data: VacancyInquiriesPageData;
   orgRole?: OrgRole | null;
+  canConvert: boolean;
 }) {
   return (
     <div className="org-theme-content uniform-page-actions mx-auto w-full min-w-0 max-w-7xl space-y-5 px-0 pb-24 pt-2 sm:px-2">
@@ -105,15 +108,7 @@ export function VacancyInquiriesWorkspace({
                     {inquiry.unit.property.location && <DataCardRow label="Location" value={inquiry.unit.property.location} />}
                   </dl>
                   <p className="break-words text-sm leading-6 text-muted-foreground">{inquiry.message || "No message provided."}</p>
-                  <form action={updateVacancyInquiryStatusAction} className="mt-auto grid gap-3 border-t border-border pt-4 min-[480px]:grid-cols-[1fr_auto]">
-                    <input type="hidden" name="inquiryId" value={inquiry.id} />
-                    <label className="min-w-0 text-xs font-medium text-muted-foreground">Inquiry status
-                      <select name="status" defaultValue={inquiry.status} className="mt-1 min-h-11 w-full rounded-xl border border-border bg-background px-3 text-base text-foreground sm:text-sm">
-                        {INQUIRY_STATUSES.map((status) => <option key={status} value={status}>{formatInquiryStatus(status)}</option>)}
-                      </select>
-                    </label>
-                    <button type="submit" data-workspace-action="true" className="self-end">Save status</button>
-                  </form>
+                  <InquiryFollowUp inquiry={inquiry} staff={data.staff} canConvert={canConvert} />
                 </li>
               ))}
             </ul>
@@ -185,29 +180,7 @@ export function VacancyInquiriesWorkspace({
                       </span>
                     </td>
                     <td className="px-4 py-3">
-                      <form
-                        action={updateVacancyInquiryStatusAction}
-                        className="flex min-w-[10rem] flex-col gap-2"
-                      >
-                        <input type="hidden" name="inquiryId" value={inquiry.id} />
-                        <select
-                          name="status"
-                          defaultValue={inquiry.status}
-                          className="rounded-xl border border-border bg-background px-3 py-2 text-xs text-foreground outline-none focus:border-ring focus:ring-2 focus:ring-ring/20"
-                        >
-                          {INQUIRY_STATUSES.map((status) => (
-                            <option key={status} value={status}>
-                              {formatInquiryStatus(status)}
-                            </option>
-                          ))}
-                        </select>
-                        <button data-workspace-action="true"
-                          type="submit"
-                          className="rounded-xl bg-primary px-3 py-2 text-xs font-semibold text-primary-foreground transition hover:bg-primary/90"
-                        >
-                          Save status
-                        </button>
-                      </form>
+                      <InquiryFollowUp inquiry={inquiry} staff={data.staff} canConvert={canConvert} />
                     </td>
                   </tr>
                 ))}
@@ -301,4 +274,29 @@ function FilterLink({
       {label}
     </Link>
   );
+}
+function InquiryFollowUp({ inquiry, staff, canConvert }: {
+  inquiry: VacancyInquiriesPageData["inquiries"][number];
+  staff: VacancyInquiriesPageData["staff"];
+  canConvert: boolean;
+}) {
+  const scopeIds = { PROPERTY: inquiry.unit.property.id, BUILDING: inquiry.unit.buildingId, UNIT: inquiry.unitId };
+  const eligible = staff.filter(member => member.scopeType === "ORG" || scopeIds[member.scopeType] === member.scopeId);
+  const options = [...new Map(eligible.map(member => [member.userId, { id: member.userId, name: member.user.fullName }])).values()];
+
+  return <div className="grid gap-3">
+    {inquiry.viewingAt && <p className="text-sm text-muted-foreground">
+      {formatViewingDate(inquiry.viewingAt)}
+      {inquiry.viewingAssignee && ` · ${inquiry.viewingAssignee.fullName}`}
+    </p>}
+    {inquiry.status === "CONVERTED" ? <>
+      {inquiry.convertedTenant && <Link href={`/dashboard/org/tenants/${inquiry.convertedTenant.slug ?? inquiry.convertedTenant.id}`} className="text-primary underline">Open tenant</Link>}
+      {inquiry.convertedLeaseId && <Link href={`/dashboard/org/leases/${inquiry.convertedLeaseId}`} className="text-primary underline">Open lease</Link>}
+    </> : <>
+      <InquiryStatusForm key={`${inquiry.id}:${inquiry.status}:${inquiry.viewingAt?.getTime()}:${inquiry.viewingAssigneeId}`} id={inquiry.id} status={inquiry.status}
+        viewingAt={viewingDateInput(inquiry.viewingAt)} assigneeId={inquiry.viewingAssigneeId} staff={options} />
+      {canConvert && inquiry.status !== "CLOSED" && inquiry.unit.isActive && inquiry.unit.status === "VACANT" &&
+        <a href={`/dashboard/org/tenants/new?inquiryId=${encodeURIComponent(inquiry.id)}`} className="text-sm font-semibold text-primary underline">Convert to tenant and lease</a>}
+    </>}
+  </div>;
 }

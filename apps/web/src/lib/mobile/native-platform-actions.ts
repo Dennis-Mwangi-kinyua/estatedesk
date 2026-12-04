@@ -9,7 +9,7 @@ import { SUPPORTED_CURRENCIES } from "@/lib/currencies";
 import { getPlatformControl } from "@/lib/platform/control";
 import { PLATFORM_FEATURE_FLAG_KEYS } from "@/app/(app)/platform/_lib/nav";
 import * as controls from "@/app/(app)/platform/control/actions";
-import * as jobs from "@/app/(app)/platform/jobs/actions";
+import * as jobs from "@/lib/cron/platform-job-actions";
 import { createPlatformExpenditureAction } from "@/app/(app)/platform/expenditures/actions";
 import { approveDataExportRequestAction, rejectDataExportRequestAction } from "@/app/(app)/platform/data-management/actions";
 import { applyUpgradeRequestAction, rejectUpgradeRequestAction } from "@/app/(app)/platform/billing/actions";

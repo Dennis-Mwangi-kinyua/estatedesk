@@ -20,7 +20,6 @@
   "lib-to-route: apps/web/src/lib/mobile/native-platform-actions.ts -> apps/web/src/app/(app)/platform/control/actions.ts",
   "lib-to-route: apps/web/src/lib/mobile/native-platform-actions.ts -> apps/web/src/app/(app)/platform/data-management/actions.ts",
   "lib-to-route: apps/web/src/lib/mobile/native-platform-actions.ts -> apps/web/src/app/(app)/platform/expenditures/actions.ts",
-  "lib-to-route: apps/web/src/lib/mobile/native-platform-actions.ts -> apps/web/src/app/(app)/platform/jobs/actions.ts",
   "lib-to-route: apps/web/src/lib/mobile/native-platform-actions.ts -> apps/web/src/app/(app)/platform/organizations/[slug]/actions.ts",
   "lib-to-route: apps/web/src/lib/mobile/native-platform-actions.ts -> apps/web/src/app/(app)/platform/organizations/[slug]/billing-actions.ts",
   "lib-to-route: apps/web/src/lib/mobile/native-platform-actions.ts -> apps/web/src/app/(app)/platform/organizations/new/actions.ts",

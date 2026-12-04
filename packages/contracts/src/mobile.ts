@@ -24,6 +24,7 @@ export type MobileSession = z.infer<typeof mobileSessionSchema>;
 export const mobileLoginSchema = z.object({
   email: z.string().trim().min(1).max(254),
   password: z.string().min(1).max(1024),
+  authenticatorCode: z.string().trim().max(32).optional(),
 });
 export const mobileLoginResponseSchema = z.object({
   // A signed session cookie, transported explicitly by the native client only.
@@ -80,7 +81,7 @@ export const mobilePaymentInputSchema = z.object({
 });
 export const mobilePaymentMethodsSchema = z.array(z.object({ id: z.string(), name: z.string(), instructions: z.string() }));
 export const mobileNotificationsSchema = z.array(z.object({
-  id: z.string(), title: z.string(), message: z.string(), createdAt: z.string(), readAt: z.string().nullable(),
+  id: z.string(), title: z.string(), message: z.string(), createdAt: z.string(), readAt: z.string().nullable(), actionUrl: z.string().optional(),
 }));
 export type MobileIssues = z.infer<typeof mobileIssuesSchema>;
 export type MobileMeters = z.infer<typeof mobileMetersSchema>;

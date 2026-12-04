@@ -26,6 +26,7 @@ import { memberHasOrgPermission } from "@/lib/permissions/role-matrix";
 
 
 
+import { formatViewingDate } from "@/lib/vacancy-inquiry-workflow";
 import { card } from "./native-records-display";
 export async function nativeOrganizationRecords(session: AppSession, kind: MobileWorkspaceKind, path: string, q: string, page: number, recordId?: string): Promise<{ records: NativeWorkspaceRecord[]; notice?: string; searchable?: boolean; hasMore?: boolean } | undefined> {
   const orgId = session.activeOrgId!;
@@ -61,7 +62,7 @@ if (kind === "organization") {
         return { records: rows.map(row => card(row.id, row.tenant.fullName, row.status, { Property: row.unit.property.name, Unit: row.unit.houseNo, "Monthly rent": row.monthlyRent, Deposit: row.deposit, "Due day": row.dueDay, Start: row.startDate, End: row.endDate })) };
       }
       case "issues": {
-        const rows = await prisma.issueTicket.findMany({ where: { orgId, ...(wide ? {} : { unit }), ...(q ? { title: contains } : {}) }, ...limit, orderBy: newest,
+        const rows = await prisma.issueTicket.findMany({ where: { orgId, ...(recordId ? { id: recordId } : {}), ...(wide ? {} : { unit }), ...(q ? { title: contains } : {}) }, ...limit, orderBy: newest,
           select: { id: true, title: true, status: true, priority: true, description: true, createdAt: true, assignedTo: { select: { fullName: true } } } });
         return { records: rows.map(row => card(row.id, row.title, row.status, { Priority: row.priority, Description: row.description, Assigned: row.assignedTo?.fullName, Reported: row.createdAt })) };
       }
@@ -93,8 +94,12 @@ if (kind === "organization") {
       }
       case "vacancy-inquiries": {
         const rows = await prisma.vacancyInquiry.findMany({ where: { orgId, unit, ...(q ? { fullName: contains } : {}) }, ...limit, orderBy: newest,
-          select: { id: true, fullName: true, status: true, phone: true, email: true, message: true, createdAt: true } });
-        return { records: rows.map(row => ({ ...card(row.id, row.fullName, row.status, { Phone: row.phone, Email: row.email, Message: row.message, Received: row.createdAt }), actions: ["ADMIN", "MANAGER", "OFFICE"].includes(session.activeOrgRole ?? "") ? [{ id: "vacancy-inquiry.status", title: "Update status" }] : [] })) };
+          select: { id: true, fullName: true, status: true, phone: true, email: true, message: true, createdAt: true, viewingAt: true, viewingAssignee: { select: { fullName: true } }, unit: { select: { status: true, isActive: true } } } });
+        return { records: rows.map(row => ({ ...card(row.id, row.fullName, row.status, { Phone: row.phone, Email: row.email, Message: row.message, Received: row.createdAt, Viewing: row.viewingAt ? formatViewingDate(row.viewingAt) : null, "Assigned staff": row.viewingAssignee?.fullName }), actions: [
+          ...(row.status !== "CONVERTED" && ["ADMIN", "MANAGER", "OFFICE"].includes(session.activeOrgRole ?? "") ? [{ id: "vacancy-inquiry.status", title: "Update status" }] : []),
+          ...(row.status !== "CONVERTED" && row.status !== "CLOSED" && row.unit.isActive && row.unit.status === "VACANT" && memberHasOrgPermission(session, "tenants.manage")
+            ? [{ id: "vacancy-inquiry.convert", title: "Convert to tenant and lease" }] : []),
+        ] })) };
       }
       case "profile": {
         const row = await prisma.user.findUnique({ where: { id: session.userId }, select: { id: true, fullName: true, email: true, phone: true, username: true, status: true } });

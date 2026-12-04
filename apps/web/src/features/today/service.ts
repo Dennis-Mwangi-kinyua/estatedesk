@@ -5,9 +5,10 @@ import type { AppSession } from "@/lib/auth/session";
 import { prisma } from "@/lib/prisma";
 import { canAccessWorkspacePath } from "@/lib/permissions/workspace-access";
 import { rolePolicyBlocksPath } from "@/lib/permissions/org-role-policy";
-import { notificationScopeForSession } from "@/lib/notifications/read";
-import { getOperatingQueue } from "@/lib/workflow/operating-queue";
-import { getReviewQueue } from "@/lib/workflow/review-queue";
+import { personalNotificationScope } from "@/lib/notifications/recipient-scope";
+import { getCachedOperatingQueue, getOperatingQueue } from "@/lib/workflow/operating-queue";
+import { getReviewQueue, waitingAge } from "@/lib/workflow/review-queue";
+import { getPlatformExceptions } from "./platform-exceptions";
 import { tenantCrmWhere } from "@/features/crm/policy";
 import { getTenantInvoiceData } from "@/app/(app)/dashboard/tenant/invoice/_lib/queries";
 import { nativeTenantSection } from "@/lib/mobile/tenant-section";
@@ -15,7 +16,8 @@ import { nativeUnitScope } from "@/lib/mobile/native-workspace-policy";
 import { billUrgency, todayUrgency } from "./policy";
 
 const LIMIT = 25;
-export async function getTodaySummary(session: AppSession, now = new Date()): Promise<TodaySummary> {
+export async function getTodaySummary(session: AppSession, asOf?: Date): Promise<TodaySummary> {
+  const now = asOf ?? new Date();
   const orgId = session.activeOrgId;
   const platform = ["SUPER_ADMIN", "PLATFORM_ADMIN"].includes(session.platformRole);
   const role = session.activeOrgRole;
@@ -39,10 +41,10 @@ export async function getTodaySummary(session: AppSession, now = new Date()): Pr
     const tasks = await prisma.crmActivity.findMany({ where, take: LIMIT + 1, orderBy: [{ dueAt: { sort: "asc", nulls: "last" } }, { createdAt: "asc" }, { id: "asc" }], select: { id: true, body: true, dueAt: true, priority: true, kind: true } });
     add("tasks", "Assigned follow-ups and demos", tasks.map(task => ({ id: `crm:${task.id}`, title: task.body, detail: `${task.kind === "DEMO" ? "Demo" : "Follow-up"} · ${task.priority.toLowerCase()} priority · assigned to you`, action: "Review task", href: `${crmPath}/tasks?mine=yes`, urgency: todayUrgency(task.dueAt, now), dueAt: task.dueAt?.toISOString() ?? null, native: destination(`${crmPath}/tasks`) })));
   }
-  if (orgId && (role !== "TENANT" || await nativeTenantSection(session, "/dashboard/tenant/notifications")) && !rolePolicyBlocksPath(session.orgRolePolicy, "/api/mobile/notifications")) {
+  if (orgId && role && (role !== "TENANT" || await nativeTenantSection(session, "/dashboard/tenant/notifications")) && !rolePolicyBlocksPath(session.orgRolePolicy, "/api/mobile/notifications")) {
     const tenant = role === "TENANT" ? await prisma.tenant.findFirst({ where: { orgId, userId: session.userId, deletedAt: null }, select: { id: true } }) : null;
     if (role !== "TENANT" || tenant) {
-      const scope = await notificationScopeForSession(session);
+      const scope = { orgId, ...personalNotificationScope({ userId: session.userId, tenantId: tenant?.id }) };
       const rows = await prisma.notification.findMany({ where: { ...scope, channel: "IN_APP", status: "SENT", readAt: null }, orderBy: [{ createdAt: "desc" }, { id: "desc" }], take: LIMIT + 1, select: { id: true, title: true, message: true } });
       const href = role === "TENANT" ? "/dashboard/tenant/notifications" : role === "CARETAKER" ? "/dashboard/caretaker/notifications" : "/dashboard/org/notifications";
       if (!rolePolicyBlocksPath(session.orgRolePolicy, href)) add("messages", "Unread messages", rows.map(row => ({ id: `message:${row.id}`, title: row.title, detail: row.message, href: canAccessWorkspacePath(session, href) ? href : "/dashboard/today#messages", action: "Read message", urgency: "normal", dueAt: null, native: { screen: "notifications" } })));
@@ -66,7 +68,8 @@ export async function getTodaySummary(session: AppSession, now = new Date()): Pr
     }
   }
   if (orgId && session.membershipScope?.scopeType === "ORG" && canAccessWorkspacePath(session, "/dashboard/org/operating-queue")) {
-    const groups = await getOperatingQueue(orgId, organization?.currencyCode ?? "KES");
+    const currency = organization?.currencyCode ?? "KES";
+    const groups = await (asOf ? getOperatingQueue(orgId, currency, now) : getCachedOperatingQueue(orgId, currency));
     for (const group of groups) {
       if (!canAccessWorkspacePath(session, group.href)) continue;
       const items = group.items.filter(item => canAccessWorkspacePath(session, item.href));
@@ -74,8 +77,24 @@ export async function getTodaySummary(session: AppSession, now = new Date()): Pr
     }
   }
   if (platform && !orgId || orgId && session.membershipScope?.scopeType === "ORG") {
-    const groups = await getReviewQueue(session, orgId ? "organization" : "platform");
-    for (const group of groups) if (canAccessWorkspacePath(session, group.href)) add(`review:${group.id}`, `Team · ${group.title}`, group.items.map(item => ({ id: `${group.id}:${item.id}`, title: item.title, detail: item.detail, href: item.href, action: group.nextAction, urgency: "normal", dueAt: null, native: destination(group.nativePath) })), group.total > group.items.length);
+    const [groups, exceptions] = await Promise.all([
+      getReviewQueue(session, orgId ? "organization" : "platform"),
+      orgId ? [] : getPlatformExceptions(session, now),
+    ]);
+    for (const group of groups) if (canAccessWorkspacePath(session, group.href)) {
+      const items = group.items.map(item => {
+        const dueAt = orgId ? null : new Date(item.since.getTime() + 86_400_000);
+        return { id: `${group.id}:${item.id}`, title: item.title, detail: `${item.detail} · ${group.owner} · waiting ${waitingAge(item.since, now)}`, href: item.href, action: group.nextAction, urgency: todayUrgency(dueAt, now), dueAt: dueAt?.toISOString() ?? null, native: destination(group.nativePath) };
+      });
+      const groupsToShow = orgId ? [{ id: group.id, title: group.title, items }] : [
+        { id: `${group.id}:overdue`, title: `Overdue · ${group.title}`, items: items.filter(item => item.urgency === "overdue") },
+        { id: group.id, title: group.title, items: items.filter(item => item.urgency !== "overdue") },
+      ];
+      for (const section of groupsToShow) {
+        if (section.items.length) add(`review:${section.id}`, `Team · ${section.title}`, section.items, group.total > group.items.length);
+      }
+    }
+    for (const group of exceptions) add(group.id, group.title, group.items);
   }
   if (!orgId && !platform) {
     const provider = await prisma.serviceProvider.findFirst({ where: { userId: session.userId, status: "ACTIVE" }, select: { id: true } });

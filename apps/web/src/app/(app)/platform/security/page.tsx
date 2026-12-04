@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { prisma } from "@/lib/prisma";
 import { countOnlineUsers } from "@/lib/auth/presence";
 import {
@@ -24,6 +25,7 @@ const SECURITY_ACTION_HINTS = [
   "LOGOUT",
   "DENIED",
   "PASSWORD",
+  "AUTHENTICATOR",
   "ADMIN",
   "PERMISSION",
   "SESSION",
@@ -216,6 +218,8 @@ export default async function SecurityCenterPage() {
         title="Access and risk signals"
         description="Active sessions, admin footprint, password reset exposure, and security-relevant audit events."
       />
+
+      <Link href="/dashboard/security/authenticator" className="inline-flex min-h-11 items-center text-sm underline">Manage authenticator sign-in</Link>
 
       <section className="ed-keep-cols grid grid-cols-2 gap-2.5 sm:gap-3 xl:grid-cols-5">
         <StatCard label="Online now" value={onlineUsers} />

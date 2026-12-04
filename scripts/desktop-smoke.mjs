@@ -29,6 +29,7 @@ try {
   });
   const page = await application.firstWindow();
   await page.waitForURL(`${origin}/login?source=desktop`);
+  assert.match(await page.evaluate(() => navigator.userAgent), /\bElectron\//);
   await page.getByRole("heading", { name: "Desktop workspace" }).waitFor();
   assert.deepEqual(await page.evaluate(() => ({ node: typeof window.require, process: typeof window.process })),
     { node: "undefined", process: "undefined" });

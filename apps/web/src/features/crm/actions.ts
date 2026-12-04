@@ -3,6 +3,7 @@
 import { requireOrgCrmAccess } from "@/features/crm/access";
 
 import { revalidatePath } from "next/cache";
+import { queueDemoAppointmentEmail } from "@/lib/sales/demo-communications";
 import { prisma } from "@/lib/prisma";
 import { requirePlatformRole } from "@/lib/permissions/guards";
 import { safeServerActionError } from "@/lib/errors/server-error-log";
@@ -16,6 +17,7 @@ function refresh() {
   revalidatePath("/dashboard/org/crm", "layout");
   revalidatePath("/platform/marketing");
   revalidatePath("/platform/onboarding");
+  revalidatePath("/platform/demos");
 }
 async function validPlatformOwner(id: string) {
   return !id || !!await prisma.user.findFirst({ where: { id, status: "ACTIVE", deletedAt: null, platformRole: { in: ["SUPER_ADMIN", "PLATFORM_ADMIN"] } }, select: { id: true } });
@@ -42,10 +44,11 @@ export async function updateSalesLead(_state: CrmState, form: FormData): Promise
     if (!await validPlatformOwner(data.salesOwnerId)) return { ok: false, message: "Choose an active platform administrator." };
     if (data.customerOrgId && !await prisma.organization.findFirst({ where: { id: data.customerOrgId, deletedAt: null }, select: { id: true } })) return { ok: false, message: "Customer organization is unavailable." };
     await prisma.$transaction(async tx => {
-      const previous = await tx.onboardingRequest.findUniqueOrThrow({ where: { id }, select: { demoAt: true } });
+      const previous = await tx.onboardingRequest.findUniqueOrThrow({ where: { id }, select: { id: true, source: true, workEmail: true, demoAt: true } });
+      const version = new Date(Math.max(Date.now(), new Date(data.updatedAt).getTime() + 1));
       const result = await tx.onboardingRequest.updateMany({
         where: { id, updatedAt: new Date(data.updatedAt) }, data: {
-          salesStage: data.salesStage, salesOwnerId: data.salesOwnerId || null, customerOrgId: data.customerOrgId || null,
+          updatedAt: version, salesStage: data.salesStage, salesOwnerId: data.salesOwnerId || null, customerOrgId: data.customerOrgId || null,
           expectedMonthlyValue: data.expectedMonthlyValue === "" ? null : data.expectedMonthlyValue,
           currencyCode: data.currencyCode, targetPlan: data.targetPlan || null, demoAt: data.demoAt ? new Date(data.demoAt) : null,
           lostReason: data.salesStage === "LOST" ? data.lostReason : null,
@@ -54,6 +57,11 @@ export async function updateSalesLead(_state: CrmState, form: FormData): Promise
       if (result.count !== 1) throw new Error("CRM_CONFLICT");
       const demoAt = data.demoAt ? new Date(data.demoAt) : null;
       if (demoAt?.getTime() !== previous.demoAt?.getTime()) {
+        await tx.demoCommunication.updateMany({
+          where: { leadId: id, trialOrgId: null, status: "QUEUED" },
+          data: { status: "SKIPPED" },
+        });
+        await queueDemoAppointmentEmail(tx, previous, demoAt, version);
         await tx.crmActivity.updateMany({ where: { leadId: id, kind: "DEMO", subject: "Sales demo", completedAt: null }, data: { dueAt: null, body: `Demo appointment replaced or cancelled (previously ${previous.demoAt?.toISOString() ?? "unscheduled"}).` } });
         if (demoAt) await tx.crmActivity.create({ data: { leadId: id, authorId: session.userId, assigneeId: data.salesOwnerId || null, kind: "DEMO", subject: "Sales demo", body: "Scheduled sales demonstration", dueAt: demoAt } });
       }

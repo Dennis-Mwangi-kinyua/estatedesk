@@ -19,11 +19,13 @@ export async function getCaretakerSearchResults({
   caretakerUserId,
   membershipScope,
   q,
+  canSearch,
 }: {
   orgId: string;
   caretakerUserId: string;
   membershipScope: MembershipScope;
   q: string;
+  canSearch: (section: string) => boolean;
 }) {
   const hasQuery = q.length >= 2;
 
@@ -45,7 +47,7 @@ export async function getCaretakerSearchResults({
       { label: "caretaker search allowed units" },
     );
 
-    if (allowedUnitIds.length === 0) {
+    if (allowedUnitIds.length === 0 && !canSearch("issues")) {
       return {
         ok: true as const,
         hasQuery: true,
@@ -62,7 +64,7 @@ export async function getCaretakerSearchResults({
       await retryTransientDatabaseOperation(
         () =>
           Promise.all([
-            prisma.unit.findMany({
+            canSearch("units") ? prisma.unit.findMany({
               where: {
                 id: { in: allowedUnitIds },
                 deletedAt: null,
@@ -78,8 +80,8 @@ export async function getCaretakerSearchResults({
                 property: { select: { name: true } },
                 building: { select: { name: true } },
               },
-            }),
-            prisma.tenant.findMany({
+            }) : [],
+            canSearch("tenants") ? prisma.tenant.findMany({
               where: {
                 orgId,
                 deletedAt: null,
@@ -101,8 +103,8 @@ export async function getCaretakerSearchResults({
                 status: true,
                 updatedAt: true,
               },
-            }),
-            prisma.issueTicket.findMany({
+            }) : [],
+            canSearch("issues") ? prisma.issueTicket.findMany({
               where: {
                 orgId,
                 title: textFilter,
@@ -126,8 +128,8 @@ export async function getCaretakerSearchResults({
                   },
                 },
               },
-            }),
-            prisma.inspection.findMany({
+            }) : [],
+            canSearch("inspections") ? prisma.inspection.findMany({
               where: {
                 notice: {
                   tenant: { fullName: textFilter },
@@ -161,7 +163,7 @@ export async function getCaretakerSearchResults({
                   },
                 },
               },
-            }),
+            }) : [],
           ]),
         { label: "caretaker search results" },
       );

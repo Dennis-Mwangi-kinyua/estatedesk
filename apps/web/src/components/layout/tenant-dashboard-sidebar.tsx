@@ -141,7 +141,7 @@ export function TenantDashboardSidebar({
 
   return (
     <>
-      <aside className="ed-shell-panel fixed inset-y-0 left-0 z-30 hidden w-72 flex-col border-r lg:flex">
+      <aside id="tenant-desktop-sidebar" data-desktop-sidebar className="ed-shell-panel fixed inset-y-0 left-0 z-30 hidden w-72 flex-col border-r lg:flex">
         <div className="flex h-[65px] shrink-0 items-center border-b border-border px-5">
           <TenantSidebarBrand organizationName={organizationName} />
         </div>

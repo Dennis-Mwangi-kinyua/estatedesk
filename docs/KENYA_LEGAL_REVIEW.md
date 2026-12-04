@@ -1,8 +1,8 @@
 # Kenya Legal And Privacy Review Handoff
 
-Status: **TECHNICAL ALIGNMENT COMPLETE — QUALIFIED KENYAN COUNSEL SIGN-OFF STILL REQUIRED**
+Status: **QUALIFIED KENYAN COUNSEL SIGN-OFF REQUIRED**
 
-Last updated: 2026-10-17 (technical handoff only; no counsel approval)
+Last updated: 2026-12-04 (technical handoff)
 
 This is a review checklist, not legal advice or legal approval.
 
@@ -45,6 +45,17 @@ This is a review checklist, not legal advice or legal approval.
 - Final approval evidence:
 
 When complete, update `docs/PRE_LAUNCH_STATUS.md`.
+
+## Technical verification on 4 December 2026
+
+| Procedure | Repository behavior | Approval evidence required |
+| --- | --- | --- |
+| Record retention | The manual retention report lists soft-deleted records beyond the organization’s configured period. The scheduled retention endpoint also performs a separate organization purge. | A signed schedule for live records, exports, backups and stored files, with a policy version, accountable owner and exceptions. |
+| Organization deletion | A disabled organization becomes eligible after 30 days when its deletion-request audit entry also meets the cutoff. The job cleans referenced files in batches before purging organization data and preserves shared accounts. Disposable tests exercised organization isolation and resumable cleanup. | Confirm the approved deletion period and how authorized staff apply and verify legal holds before purge. No legal-hold check was found in the purge eligibility query. Confirm how object versions and backups age out and how deletions are reapplied after restoration. |
+| Data export and other rights requests | Platform operators can approve, reject and retry delivery of organization export requests. The public notice directs individuals to their organization privacy contact. | Approve requester verification, eligible scope, secure delivery, correction and restriction handling, response timelines and an auditable closure process. Record a scoped test export and its expiry. |
+| Incident response | The published notice describes containment, evidence preservation, impact assessment and notification. The operations runbook records incident scope and mitigation. | Record the approved notification decision process, people responsible, contact paths, response deadlines and a completed incident tabletop with timestamps. |
+
+Reconcile these findings with the signed policy set before closing the gate. The handoff has no recorded counsel approval.
 
 ## Mobile implementation review addendum
 

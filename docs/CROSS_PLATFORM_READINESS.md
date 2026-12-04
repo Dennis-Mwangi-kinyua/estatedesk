@@ -64,6 +64,23 @@ The current requested stage is development. Signing, production deployment and s
 
 ## External gates still open
 
+### Role acceptance for the next signed release
+
+Record device, OS, app and backend revisions for each result. Use two distinct accounts or assignments when checking record isolation. Each cell is an installed-client acceptance scenario. Record pass, fail, unavailable, or access denied with a reproduction note and evidence. Run the equivalent web workflow to identify parity gaps.
+
+| Role | Browse | Create | Edit | Approve | Export | Recover from failure |
+| --- | --- | --- | --- | --- | --- | --- |
+| Tenant | Own bills, receipts, lease and requests | Report an issue | Add evidence where supported | Sign own lease | Share an available receipt | Check payment status after a lost response before retrying |
+| Landlord | Assigned properties and statements | Check access to any offered creation forms | Edit own profile and confirm tenant edits are denied | Check access to any offered decisions | Download an assigned statement where enabled | Reconnect after assignment changes and confirm stale access ends |
+| Caretaker | Assigned units, inspections and work | Save meter and inspection drafts | Update an assigned work item where permitted | Confirm office approvals are denied | Confirm finance exports are denied | Reopen offline after a force-close and sync after reconnecting |
+| Gate staff | Assigned gate and pass validity | Record an authorized visitor admission | Exercise allowed pass controls | Admit a valid visitor online and reject an expired pass | Confirm other gates’ records cannot be exported | After connection loss, check the admission result before retrying |
+| Provider | Own offers and jobs | Submit completion notes | Accept or decline an offer and update work status | Confirm organization approval is restricted to reviewers | Check any offered downloads against a different provider’s job | After an uncertain submit, refresh and verify one result |
+| Organization management | Scoped inventory, leases and issues | Create an authorized record | Edit scoped inventory | Exercise authorized approvals and scope denial | Export scoped inventory CSV where enabled | Check import history before retrying an uncertain commit |
+| Organization finance | Scoped payments, ledger and statements | Record a disposable payment | Correct a payment where granted | Verify, reject or reconcile within scope | Export a permitted statement and deny an out-of-scope export | Confirm an interrupted verification cannot double-post |
+| Platform administrator | Authorized organizations, billing, jobs and reviews | Record a disposable operator case where supported | Edit a disposable operator record | Review an export request | Download an approved export and confirm authorization | Retry a failed delivery and verify the job and audit outcome |
+
+Run the matrix on the oldest supported installed client against the candidate backend as well as the new build. Confirm ordinary reads, client capability negotiation, update-required responses for unsupported form schemas, and denial before access to protected actions. Receipt, approval and export checks require the same permissions on older clients.
+
 1. **Android development toolchain:** Java/SDK/platform-tools and an Android virtual device are still missing on the inspected Linux workstation. A portable, administrator-free Linux x64 installer, SDK package installer, private AVD setup and VS Code tasks are now provided. Download attempts from the coding session timed out, so installation and native execution remain unverified. Run the setup tasks in [VS Code emulator setup](VS_CODE_EMULATORS.md), then `npm run mobile:doctor`. The inspected environment also lacks `/dev/kvm`; a connected authorized Android phone can be used for development.
 2. **iOS execution:** this host is Linux. iOS simulator compilation and execution need a Mac with Xcode. The earlier [22 October record](audits/2026-10-22/native-release.md) is historical evidence, not validation of today's source.
 3. **Signed distribution:** Expo/EAS project/account access, Apple and Google credentials, signing/provisioning and APNs/FCM need the owner's configuration. Backend deployment does not update installed binaries.

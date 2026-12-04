@@ -3,76 +3,68 @@
 import { revalidatePath } from "next/cache";
 import { requireOrgRole } from "@/lib/permissions/guards";
 import { prisma } from "@/lib/prisma";
-import { writeAuditLog } from "@/lib/audit/security";
+import { safeServerActionError } from "@/lib/errors/server-error-log";
+import { editableInquiryStatuses, vacancyInquiryWhere, vacancyStaffRoles, viewingDate, viewingStaffWhere } from "@/lib/vacancy-inquiry-workflow";
 import { scopedUnitWhere } from "@/lib/permissions/record-scope";
 
-const INQUIRIES_PATH = "/dashboard/org/vacancy-inquiries";
-
-const ALLOWED_STATUSES = new Set([
-  "NEW",
-  "CONTACTED",
-  "VIEWING_SCHEDULED",
-  "CONVERTED",
-  "CLOSED",
-]);
-
-export async function updateVacancyInquiryStatusAction(formData: FormData) {
-  const session = await requireOrgRole(["ADMIN", "MANAGER", "OFFICE"], {
-    redirectTo: "/dashboard",
-  });
-
+export async function updateVacancyInquiryStatusAction(formData: FormData): Promise<{ ok: true; error?: never } | { error: string; ok?: never }> {
+  const session = await requireOrgRole([...vacancyStaffRoles], { redirectTo: "/dashboard" });
   const inquiryId = String(formData.get("inquiryId") ?? "");
-  const status = String(formData.get("status") ?? "").toUpperCase();
-
-  if (!session.activeOrgId || !inquiryId || !ALLOWED_STATUSES.has(status)) {
-    return;
+  const status = String(formData.get("status") ?? "");
+  const orgId = session.activeOrgId;
+  if (!orgId || !inquiryId || !editableInquiryStatuses.some(value => value === status)) {
+    return { error: "Choose a valid inquiry status." };
   }
 
-  const inquiry = await prisma.vacancyInquiry.findFirst({
-    where: {
-      id: inquiryId,
-      orgId: session.activeOrgId,
-      unit: scopedUnitWhere(session.activeOrgId, session.membershipScope),
-    },
-    select: {
-      id: true,
-      status: true,
-      unitId: true,
-      fullName: true,
-    },
-  });
+  try {
+    const result = await prisma.$transaction(async tx => {
+      const where = vacancyInquiryWhere(orgId, session.membershipScope, inquiryId);
+      const inquiry = await tx.vacancyInquiry.findFirst({
+        where,
+        select: { status: true, unitId: true, viewingAt: true, viewingAssigneeId: true, updatedAt: true },
+      });
+      if (!inquiry || inquiry.status === "CONVERTED") return { error: "This inquiry is unavailable for editing." };
 
-  if (!inquiry || inquiry.status === status) {
-    return;
+      let viewingAt = inquiry.viewingAt;
+      let viewingAssigneeId = inquiry.viewingAssigneeId;
+      if (status === "VIEWING_SCHEDULED") {
+        const date = String(formData.get("viewingAt") ?? "");
+        const owner = String(formData.get("viewingAssigneeId") ?? "");
+        if (date) viewingAt = viewingDate(date);
+        if (owner) viewingAssigneeId = owner;
+        if (!viewingAt || (viewingAt.getTime() !== inquiry.viewingAt?.getTime() && viewingAt <= new Date())) {
+          return { error: "Enter a future viewing date and time (EAT)." };
+        }
+        const memberships = viewingAssigneeId && await tx.membership.findMany({
+          where: { ...viewingStaffWhere(orgId), userId: viewingAssigneeId },
+          select: { scopeId: true, scopeType: true },
+        });
+        if (!memberships || !memberships.length || !await tx.unit.findFirst({
+          where: { id: inquiry.unitId, OR: memberships.map(scope => scopedUnitWhere(orgId, scope)) },
+          select: { id: true },
+        })) return { error: "Choose an active staff member with access to this unit." };
+      } else if (status === "NEW" || status === "CONTACTED") {
+        viewingAt = null;
+        viewingAssigneeId = null;
+      }
+      const updated = await tx.vacancyInquiry.updateMany({
+        where: { ...where, updatedAt: inquiry.updatedAt, status: { not: "CONVERTED" } },
+        data: { status, viewingAt, viewingAssigneeId },
+      });
+      if (!updated.count) return { error: "This inquiry changed. Refresh it and try again." };
+      await tx.auditLog.create({ data: {
+        orgId, actorUserId: session.userId, entityType: "VacancyInquiry", entityId: inquiryId,
+        action: "VACANCY_INQUIRY_STATUS_UPDATED",
+        beforeState: { status: inquiry.status, viewingAt: inquiry.viewingAt?.toISOString() ?? null, viewingAssigneeId: inquiry.viewingAssigneeId },
+        afterState: { status, viewingAt: viewingAt?.toISOString() ?? null, viewingAssigneeId },
+      } });
+      return { ok: true as const };
+    });
+    if (!result.ok) return { error: result.error ?? "Could not save the inquiry." };
+    revalidatePath("/dashboard/org/vacancy-inquiries");
+    revalidatePath("/dashboard/org");
+    return result;
+  } catch (error) {
+    return { error: safeServerActionError("vacancyInquiry.update", error, "Could not save the inquiry.") };
   }
-
-  await prisma.vacancyInquiry.update({
-    where: {
-      id: inquiry.id,
-    },
-    data: {
-      status,
-    },
-  });
-
-  await writeAuditLog({
-    orgId: session.activeOrgId,
-    actorUserId: session.userId,
-    action: "VACANCY_INQUIRY_STATUS_UPDATED",
-    entityType: "VacancyInquiry",
-    entityId: inquiry.id,
-    beforeState: {
-      status: inquiry.status,
-    },
-    afterState: {
-      status,
-    },
-    metadata: {
-      unitId: inquiry.unitId,
-      fullName: inquiry.fullName,
-    },
-  });
-
-  revalidatePath(INQUIRIES_PATH);
-  revalidatePath("/dashboard/org");
 }
