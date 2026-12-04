@@ -100,11 +100,13 @@
 .loadingCard p { color: var(--login-muted) !important; }
 .loadingCard p:first-of-type { color: var(--login-accent) !important; }
 
-.desktopLayout { flex: 1; display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, .85fr); width: 100%; }
+.desktopLayout { position: relative; isolation: isolate; overflow: hidden; flex: 1; display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, .85fr); width: 100%; background: var(--login-canvas); }
+.desktopLayout::before { content: ""; position: absolute; z-index: 0; inset: -72px; pointer-events: none; background: radial-gradient(ellipse at 15% 18%, rgb(38 133 104 / 24%), transparent 38%), radial-gradient(ellipse at 79% 76%, rgb(69 139 166 / 20%), transparent 38%), radial-gradient(ellipse at 52% 46%, rgb(232 190 126 / 14%), transparent 47%); filter: blur(38px); }
+.desktopLayout > .services, .desktopLayout > .main { position: relative; z-index: 1; }
 .desktopLayout > .services { grid-area: 1 / 1; }
 .desktopLayout > .main { grid-area: 1 / 2; }
 .desktopLayout .formContent { display: block; max-width: 560px; }
-.desktopLayout .formCard { margin-top: 18px; }
+.desktopLayout .formCard { margin-top: 18px; border-color: color-mix(in srgb, var(--login-border) 78%, transparent); background: color-mix(in srgb, var(--login-surface) 82%, transparent); box-shadow: 0 24px 70px rgb(22 51 42 / 12%); -webkit-backdrop-filter: blur(18px); backdrop-filter: blur(18px); }
 .columns { flex: 1; display: grid; grid-template-columns: minmax(0, 1fr); width: 100%; max-width: 1536px; margin-inline: auto; }
 @media (min-width: 1024px) {
   .columns { grid-template-columns: minmax(0, 1.15fr) minmax(0, .85fr); }
