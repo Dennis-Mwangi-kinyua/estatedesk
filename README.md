@@ -2,7 +2,7 @@
 
 EstateDesk is a property operations platform for landlords, property managers, finance teams, caretakers, and tenants. It brings rental billing, payments, maintenance, inspections, and owner reporting into one workspace. It is built for Kenyan rental operations, including M-Pesa payments and metered water billing.
 
-[EstateDesk website](https://estatedesk.co.ke) · [Documentation](docs/README.md) · [Developer onboarding](docs/DEVELOPER_ONBOARDING.md)
+[Website](https://estatedesk.co.ke) · [Open the web app](https://estatedesk.co.ke/login) · [Get EstateDesk apps](https://estatedesk.co.ke/downloads) · [Documentation](docs/README.md) · [Developer onboarding](docs/DEVELOPER_ONBOARDING.md)
 
 ## What EstateDesk does
 
@@ -20,23 +20,29 @@ See the [feature catalogue](docs/FEATURE_CATALOGUE.md) and [cross-platform cover
 
 | Client | Source | Technology |
 | --- | --- | --- |
-| Web and installable PWA | [`apps/web`](apps/web) | Next.js, React, and TypeScript |
-| iOS and Android | [Mobile app](apps/mobile/README.md) | Expo and React Native |
-| Desktop | [Desktop app](apps/desktop/README.md) | Electron and JavaScript |
+| Web app | [Open EstateDesk](https://estatedesk.co.ke) · [Sign in](https://estatedesk.co.ke/login) · [`apps/web`](apps/web) | Next.js, React, and TypeScript |
+| Installable web app (PWA) | [Open the web app](https://estatedesk.co.ke) · [Installation and release info](docs/INSTALLABLE_RELEASES.md) | Install from a supported browser |
+| Android | [Download options](https://estatedesk.co.ke/downloads#android) · [Mobile app source](apps/mobile/README.md) | Expo and React Native |
+| iOS | [Download options](https://estatedesk.co.ke/downloads#ios) · [Mobile app source](apps/mobile/README.md) | Expo and React Native |
+| Windows desktop | [Download options](https://estatedesk.co.ke/downloads#windows) · [Desktop app source](apps/desktop/README.md) | Electron and JavaScript |
+| macOS and Linux desktop | [Desktop release instructions](docs/INSTALLABLE_RELEASES.md) · [Desktop app source](apps/desktop/README.md) | Electron and JavaScript |
 
 The Next.js application serves the website, signed-in workspaces, and APIs. The mobile clients use the authenticated APIs. The desktop app loads the hosted workspace in an Electron window. All clients use the same backend for permissions and business operations.
 
-## Download EstateDesk
+## Get EstateDesk
 
-Open **Product → Downloads** on the EstateDesk website to find the installer or store listing for your device. The page shows a download link when a public release is available.
+Use the public download page to choose an app for your device:
 
-| Platform | Public download |
+| App | Download page |
 | --- | --- |
-| Windows desktop | Coming soon |
-| iOS | Coming soon |
-| Android | Coming soon |
+| Web app | [Open EstateDesk](https://estatedesk.co.ke) or [sign in](https://estatedesk.co.ke/login) |
+| Installable web app (PWA) | [Open EstateDesk in a supported browser](https://estatedesk.co.ke) and use the browser’s install option |
+| Android | [Android download](https://estatedesk.co.ke/downloads#android) |
+| iPhone and iPad | [iOS download](https://estatedesk.co.ke/downloads#ios) |
+| Windows desktop | [Windows download](https://estatedesk.co.ke/downloads#windows) |
+| macOS and Linux desktop | [Build and release instructions](docs/INSTALLABLE_RELEASES.md) |
 
-[Sign in from your browser](https://estatedesk.co.ke/login) · [Installable release instructions](docs/INSTALLABLE_RELEASES.md)
+The Windows and mobile links open the matching section of the download page. A direct installer or store button appears there only after a public release URL has been configured. If a section says **Coming soon**, that app does not yet have a public download; preview build artifacts are not public downloads. macOS and Linux desktop packages are currently documented for build and review, but are not listed as public downloads. See [installable release instructions](docs/INSTALLABLE_RELEASES.md) for artifact types, signing, and distribution requirements.
 
 ## Get started
 

@@ -53,10 +53,10 @@ export default async function LoginPage({ searchParams }: LoginPageProps) {
               <LoginForm returnTo={returnTo} loginAction={loginAction} desktop={desktop} />
             </section>
             {!desktop && <p className={styles.caption}>For property teams, landlords, tenants, caretakers, and service providers.<br />Service providers sign in here with the email and password used to create their provider account.</p>}
-            <p className={styles.caption}>New service provider? <ProviderRegistrationLink href="/service-providers/register" className={styles.explore}>Create a provider account<ArrowRight aria-hidden="true" /></ProviderRegistrationLink></p>
+            <p className={`${styles.caption} ${styles.phoneHidden}`}>New service provider? <ProviderRegistrationLink href="/service-providers/register" className={styles.explore}>Create a provider account<ArrowRight aria-hidden="true" /></ProviderRegistrationLink></p>
           </div>
         </main>
-        {!desktop && <aside aria-labelledby="login-workflow-title" className={styles.services}>
+        <aside aria-labelledby="login-workflow-title" className={styles.services}>
           <div className={styles.overview}>
             <p className={styles.eyebrow}>Property management, connected</p>
             <h2 id="login-workflow-title">Your property operations. <span>Working together.</span></h2>
@@ -80,7 +80,7 @@ export default async function LoginPage({ searchParams }: LoginPageProps) {
             <ShieldCheck aria-hidden="true" />
             <p>One workspace for your team.<br />Access tailored to each person’s role.</p>
           </div>
-        </aside>}
+        </aside>
       </div>
       {!desktop && <PublicAccessFooter compact />}
     </div>

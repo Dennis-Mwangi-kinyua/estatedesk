@@ -90,6 +90,7 @@
 .protected { display: inline-flex; align-items: center; gap: 5px; font-size: 11px; color: var(--login-muted) !important; }
 .protected svg { width: 14px; height: 14px; color: var(--login-accent) !important; }
 .caption { margin: 18px 0 0; text-align: center; font-size: 11px; line-height: 1.7; color: var(--login-muted); }
+.phoneHidden {}
 .footer { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px; font-size: 11px; color: var(--login-muted); }
 .footer span:last-child { display: inline-flex; align-items: center; gap: 5px; }
 .footer svg { width: 14px; height: 14px; }
@@ -99,8 +100,10 @@
 .loadingCard p { color: var(--login-muted) !important; }
 .loadingCard p:first-of-type { color: var(--login-accent) !important; }
 
-.desktopLayout { flex: 1; display: grid; }
-.desktopLayout .formContent { display: block; max-width: 440px; }
+.desktopLayout { flex: 1; display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, .85fr); width: 100%; }
+.desktopLayout > .services { grid-area: 1 / 1; }
+.desktopLayout > .main { grid-area: 1 / 2; }
+.desktopLayout .formContent { display: block; max-width: 560px; }
 .desktopLayout .formCard { margin-top: 18px; }
 .columns { flex: 1; display: grid; grid-template-columns: minmax(0, 1fr); width: 100%; max-width: 1536px; margin-inline: auto; }
 @media (min-width: 1024px) {
@@ -142,6 +145,13 @@
   .caption { margin-top: 14px; overflow-wrap: anywhere; }
   .page > :global(footer) > div { justify-content: center; gap: 0 16px; padding-block: 4px; }
   .page > :global(footer) nav { gap: 16px; }
+}
+@media (max-width: 767px), (max-width: 900px) and (max-height: 500px) {
+  .page > :global(header), .page > :global(footer), .services, .phoneHidden { display: none !important; }
+  .desktopLayout, .columns { grid-template-columns: minmax(0, 1fr); }
+  .desktopLayout > .main, .columns > .main { grid-area: 1 / 1; }
+  .main { min-height: 100dvh; justify-content: center; }
+  .formContent { margin-block: auto; }
 }
 @media (max-width: 1023px) and (max-height: 740px) {
   .main { padding-block: 10px; }
