@@ -12,6 +12,8 @@ import { StatusBar } from "expo-status-bar";
 import { OfflineWorkspace } from "./src/components/offline-workspace";
 import { Workflows } from "./src/components/workflows";
 import { TenantNavigation, type TenantTab } from "./src/components/tenant-navigation";
+import { NativeGuestStay } from "./src/components/native-guest-stay";
+import { NativeVacancies } from "./src/components/native-vacancies";
 import { NativePasswordRecovery } from "./src/components/native-password-recovery";
 import type { MobileSession } from "@estatedesk/contracts/mobile";
 import { biometricsEnabled, unlockSavedSession } from "./src/session-storage";
@@ -59,6 +61,9 @@ function Workspace() {
   const [loggingOut, setLoggingOut] = useState(false);
   const [biometricLocked, setBiometricLocked] = useState(false);
   const [retrySession, setRetrySession] = useState(false);
+  const [accountHelp, setAccountHelp] = useState(false);
+  const [guestMode, setGuestMode] = useState(false);
+  const [vacancyMode, setVacancyMode] = useState(false);
   const [passwordRecoveryMode, setPasswordRecoveryMode] = useState(false);
   const canRefreshTenant = session?.role === "TENANT" && tenantHome.visible && !offline && !session.requiresAccountSetup && !tenantHome.busy;
 
@@ -166,7 +171,7 @@ function Workspace() {
         {error ? <Text accessibilityRole="alert" style={styles.error}>{error}</Text> : null}
         {busy ? <ActivityIndicator accessibilityLabel="Loading" color={mobileTheme.color.brand} style={{ marginVertical: 12 }} /> : null}
 
-      {!session && passwordRecoveryMode ? <NativePasswordRecovery back={() => { setPasswordRecoveryMode(false); setError(""); }} /> : !session ? <>
+      {!session && guestMode ? <NativeGuestStay back={() => { setGuestMode(false); setError(""); }} /> : !session && vacancyMode ? <NativeVacancies back={() => { setVacancyMode(false); setError(""); }} /> : !session && passwordRecoveryMode ? <NativePasswordRecovery back={() => { setPasswordRecoveryMode(false); setError(""); }} /> : !session ? <>
           <Text accessibilityRole="header" style={styles.title}>{retrySession ? "Reconnect to your workspace" : "Welcome back"}</Text>
           {biometricLocked ? <Button label="Unlock with biometrics" onPress={() => void unlockWorkspace()} disabled={busy} /> : null}
           {retrySession ? <>
@@ -244,6 +249,8 @@ const styles = StyleSheet.create({
   title: { fontSize: 32, fontWeight: "700", color: mobileTheme.color.ink },
   card: { backgroundColor: "white", padding: 22, borderRadius: 20, borderWidth: 1, borderColor: mobileTheme.color.border, gap: 14 },
   formRow: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 8 },
+  cardTitle: { fontSize: 20, color: mobileTheme.color.ink, fontWeight: "600" },
+  subtitle: { fontSize: 16, lineHeight: 24, color: mobileTheme.color.text },
   caption: { color: mobileTheme.color.text, fontSize: 14, lineHeight: 21 },
   link: { color: mobileTheme.color.brand, fontWeight: "600", textDecorationLine: "underline" },
   label: { color: mobileTheme.color.ink, fontSize: 15, fontWeight: "500" },
