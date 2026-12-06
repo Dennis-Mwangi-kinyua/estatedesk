@@ -1,3 +1,5 @@
+import { cache } from "react";
+import { DirectoryStructuredData } from "@/components/marketing/directory-structured-data";
 import { stayAvailability } from "@/features/bnb/availability";
 import type { Metadata } from "next";
 import { publicPageMetadata, noIndexPageMetadata } from "@/lib/seo";
@@ -14,30 +16,52 @@ import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 export const dynamic = "force-dynamic";
 type StaySearchParams = { q?: string; guests?: string; maxPrice?: string; page?: string };
-export async function generateMetadata({ searchParams }: { searchParams: Promise<StaySearchParams> }): Promise<Metadata> {
-  const params = await searchParams;
-  const filtered = Boolean(params.q || params.guests || params.maxPrice);
-  const page = Number(params.page);
-  const paginated = Number.isSafeInteger(page) && page > 1;
-  const createMetadata = filtered ? noIndexPageMetadata : publicPageMetadata;
-  return createMetadata({
-    title: `BnB & Short Stays in Kenya${paginated ? ` – Page ${page}` : ""}`,
-    description: "Discover furnished BnBs and short stays. Browse photos, compare nightly rates, and contact hosts directly on EstateDesk.",
-    path: paginated && !filtered ? `/stays?page=${page}` : "/stays",
-  });
-}
-export default async function StaysPage({ searchParams }: { searchParams: Promise<{ q?: string; guests?: string; maxPrice?: string; page?: string }> }) {
-  const params = await searchParams;
-  const q = typeof params.q === "string" ? params.q.slice(0, 160) : "";
+function parseStaySearch(params: StaySearchParams) {
+  const q = typeof params.q === "string" ? params.q.trim().slice(0, 160) : "";
   const guestsValue = Number(params.guests);
   const guests = Number.isInteger(guestsValue) && guestsValue >= 1 && guestsValue <= 100 ? guestsValue : undefined;
   const priceValue = Number(params.maxPrice);
   const maxPrice = Number.isFinite(priceValue) && priceValue > 0 && priceValue <= 9999999999.99 ? priceValue : undefined;
-  const filtered = Boolean(q || guests || maxPrice);
-  const where = { ...publicBnbWhere, ...(q ? { OR: [{ title: { contains: q, mode: "insensitive" as const } }, { location: { contains: q, mode: "insensitive" as const } }] } : {}), ...(guests ? { maxGuests: { gte: guests } } : {}), ...(maxPrice ? { nightlyRate: { lte: maxPrice }, org: { status: "ACTIVE" as const, deletedAt: null, currencyCode: "KES" } } : {}) };
-  const { available, total, page, listings } = await getPublicStayPage(where, Number(params.page));
-  const pageUrl = (next: number) => `/stays?${new URLSearchParams({ q, ...(guests ? { guests: String(guests) } : {}), ...(maxPrice ? { maxPrice: String(maxPrice) } : {}), page: String(next) })}`;
+  const requestedPage = Number(params.page);
+  const page = Number.isSafeInteger(requestedPage) && requestedPage > 1 ? requestedPage : 1;
+  return { q, guests, maxPrice, page, filtered: Boolean(q || guests || maxPrice) };
+}
+
+const loadStayPage = cache((q: string, guests: number | undefined, maxPrice: number | undefined, page: number) => {
+  const where = {
+    ...publicBnbWhere,
+    ...(q ? { OR: [{ title: { contains: q, mode: "insensitive" as const } }, { location: { contains: q, mode: "insensitive" as const } }] } : {}),
+    ...(guests ? { maxGuests: { gte: guests } } : {}),
+    ...(maxPrice ? { nightlyRate: { lte: maxPrice }, org: { status: "ACTIVE" as const, deletedAt: null, currencyCode: "KES" } } : {}),
+  };
+  return getPublicStayPage(where, page);
+});
+
+export async function generateMetadata({ searchParams }: { searchParams: Promise<StaySearchParams> }): Promise<Metadata> {
+  const filters = parseStaySearch(await searchParams);
+  const { available, page } = await loadStayPage(filters.q, filters.guests, filters.maxPrice, filters.page);
+  const canonicalPage = available ? page : filters.page;
+  const metadata = filters.filtered || (available && page !== filters.page) ? noIndexPageMetadata : publicPageMetadata;
+  return metadata({
+    title: `BnB & Short Stays in Kenya${canonicalPage > 1 ? ` – Page ${canonicalPage}` : ""}`,
+    description: "Discover furnished BnBs and short stays. Browse photos, compare nightly rates, and contact hosts directly on EstateDesk.",
+    path: canonicalPage > 1 && !filters.filtered ? `/stays?page=${canonicalPage}` : "/stays",
+  });
+}
+
+export default async function StaysPage({ searchParams }: { searchParams: Promise<StaySearchParams> }) {
+  const { q, guests, maxPrice, filtered, page: requestedPage } = parseStaySearch(await searchParams);
+  const { available, total, page, listings } = await loadStayPage(q, guests, maxPrice, requestedPage);
+  const pageUrl = (next: number) => {
+    const query = new URLSearchParams({ ...(q ? { q } : {}), ...(guests ? { guests: String(guests) } : {}), ...(maxPrice ? { maxPrice: String(maxPrice) } : {}), ...(next > 1 ? { page: String(next) } : {}) });
+    return query.size ? `/stays?${query}` : "/stays";
+  };
   return <div className="min-h-dvh bg-background text-foreground"><PublicAccessHeader active="stays" /><main id="main-content" className="mx-auto max-w-7xl space-y-7 px-4 py-7 sm:px-6 sm:py-10 lg:px-8">
+    {available && !filtered && page === requestedPage && <DirectoryStructuredData
+      path={page > 1 ? pageUrl(page) : "/stays"}
+      name="BnB & Short Stays in Kenya"
+      items={listings.map(listing => ({ path: `/stays/${listing.slug}`, name: listing.title }))}
+    />}
     <PropertyBrowseHeading kind="stays" />
     <form action="/stays" method="get" aria-label="Search short stays" className="space-y-4 rounded-2xl border border-border bg-card p-4 shadow-sm sm:p-5">
       <div className="grid gap-3 sm:grid-cols-[1fr_auto]"><label className="space-y-2 text-sm font-medium" htmlFor="stay-q"><span>Where would you like to stay?</span><Input id="stay-q" name="q" defaultValue={q} placeholder="Town, neighbourhood or stay name" className="min-h-12 text-base" /></label><Button type="submit" className="min-h-12 self-end rounded-xl px-6"><Search aria-hidden="true" className="h-4 w-4" />Find a stay</Button></div>

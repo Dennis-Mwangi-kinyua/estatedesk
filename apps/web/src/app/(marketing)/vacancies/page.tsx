@@ -26,7 +26,6 @@ import {
   publicRentalLandingPaths,
 } from "@/lib/public-rental-seo";
 import { resolvePublicListingHref } from "@/lib/public-vacancy-slug";
-import { publicPageMetadata } from "@/lib/seo";
 import { APP_URL } from "@/lib/sitemap-utils";
 import {
   buildVacancyPagination,
@@ -112,7 +111,6 @@ function parseFilters(
 export async function generateMetadata({ searchParams }: PageProps): Promise<Metadata> {
   const params = await searchParams;
   const filters = parseFilters(params);
-  const path = buildVacancyPageHref("/vacancies", filters.page, filters.filterParams);
 
   let totalItems = 0;
 
@@ -142,25 +140,14 @@ export async function generateMetadata({ searchParams }: PageProps): Promise<Met
       ? `Browse ${totalItems} vacant homes, rental houses, and available units published through EstateDesk by landlords and property managers in Kenya.`
       : "Browse vacant homes, rental houses, and available units published through EstateDesk by landlords and property managers in Kenya.";
 
-  const base = publicPageMetadata({
-    title,
-    description,
-    path,
-  });
-  const paginationMeta = vacancyListPaginationMetadata({
+  return vacancyListPaginationMetadata({
     page: filters.page,
     totalItems,
     title,
     description,
-    path,
+    hasFilters: filters.hasFilters,
     filterParams: filters.filterParams,
   });
-
-  return {
-    ...base,
-    alternates: paginationMeta.alternates,
-    pagination: paginationMeta.pagination,
-  };
 }
 
 const DEFAULT_CURRENCY = process.env.DEFAULT_CURRENCY || "KES";
@@ -344,7 +331,7 @@ export default async function VacanciesPage({ searchParams }: PageProps) {
       {
         "@type": "CollectionPage",
         name: "Vacant houses, apartments, bedsitters, shops, and offices",
-        url: `${APP_URL}/vacancies`,
+        url: `${APP_URL}${buildVacancyPageHref("/vacancies", pagination.currentPage)}`,
         description:
           "Browse available rental units published through EstateDesk by landlords and property managers.",
         about: PUBLIC_RENTAL_CATEGORIES.map((category) => category.pluralLabel),
@@ -358,10 +345,12 @@ export default async function VacanciesPage({ searchParams }: PageProps) {
 
   return (
     <main className="ed-theme-page ed-mobile-surface min-h-dvh w-full min-w-0 overflow-x-hidden bg-background text-foreground">
-      <script
-        type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: serializeJsonForHtml(collectionJsonLd) }}
-      />
+      {!databaseUnavailable && !filters.hasFilters && filters.page === pagination.currentPage && (
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{ __html: serializeJsonForHtml(collectionJsonLd) }}
+        />
+      )}
       <PublicAccessHeader active="vacancies" loginHref={loginHref} />
 
       <section className="border-b border-slate-200 bg-white/85 dark:border-white/10 dark:bg-slate-900/80">

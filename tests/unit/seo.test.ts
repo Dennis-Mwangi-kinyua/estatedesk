@@ -9,6 +9,7 @@ import {
   noIndexPageMetadata,
   publicPageMetadata,
 } from "../../apps/web/src/lib/seo";
+import { vacancyListPaginationMetadata } from "../../apps/web/src/lib/seo/vacancy-list-pagination-metadata";
 import { marketCoverageItems } from "../../apps/web/src/lib/seo-index";
 import { publicSiteIndexItems } from "../../apps/web/src/lib/public-site-index";
 
@@ -136,5 +137,32 @@ describe("seo helpers", () => {
     assert.ok(!publicPaths.includes("/verify-email"));
     assert.ok(!publicPaths.some((path) => path.startsWith("/accept-invite")));
     assert.ok(!publicPaths.some((path) => path.startsWith("/dashboard")));
+  });
+});
+
+describe("vacancy archive metadata", () => {
+  const makeMetadata = (page: number, hasFilters = false) => vacancyListPaginationMetadata({
+    page, totalItems: 27, title: "Rentals in Kenya", description: "Browse available rentals.",
+    hasFilters, filterParams: hasFilters ? { location: "nairobi" } : {},
+  });
+
+  it("indexes valid browse pages with independent canonicals and discovery links", () => {
+    const result = makeMetadata(2);
+    assertRobotsObject(result.robots);
+    assert.equal(result.robots.index, true);
+    assert.equal(result.alternates?.canonical, absoluteUrl("/vacancies?page=2"));
+    assert.equal(result.pagination?.previous, absoluteUrl("/vacancies"));
+    assert.equal(result.pagination?.next, absoluteUrl("/vacancies?page=3"));
+  });
+
+  it("keeps filters and clamped duplicate pages out of the index", () => {
+    const filtered = makeMetadata(1, true);
+    assertRobotsObject(filtered.robots);
+    assert.equal(filtered.robots.index, false);
+    assert.equal(filtered.robots.follow, true);
+    const duplicate = makeMetadata(999);
+    assertRobotsObject(duplicate.robots);
+    assert.equal(duplicate.robots.index, false);
+    assert.equal(duplicate.alternates?.canonical, absoluteUrl("/vacancies?page=3"));
   });
 });

@@ -1,3 +1,4 @@
+import { publicPageMetadata } from "@/lib/seo";
 import { stayAvailability } from "@/features/bnb/availability";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
@@ -17,7 +18,19 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
   const { slug } = await params;
   const listing = await load(slug);
   if (!listing) return { title: "Stay not found", robots: { index: false, follow: false } };
-  return { title: listing.title, description: listing.description.slice(0, 160), alternates: { canonical: `/stays/${listing.slug}` }, openGraph: { title: listing.title, description: listing.description.slice(0, 160), url: `/stays/${listing.slug}`, images: listing.images.slice(0, 1).map((image) => ({ url: bnbPhotoUrl(image), alt: listing.title })) } };
+  const metadata = publicPageMetadata({
+    title: listing.title,
+    description: listing.description.trim().slice(0, 160) || `Short stay in ${listing.location}. Compare amenities and enquire with the host on EstateDesk.`,
+    path: `/stays/${listing.slug}`,
+  });
+  const image = listing.images[0];
+  if (!image) return metadata;
+  const imageUrl = bnbPhotoUrl(image);
+  return {
+    ...metadata,
+    openGraph: { ...metadata.openGraph, images: [{ url: imageUrl, alt: listing.title }] },
+    twitter: { ...metadata.twitter, images: [imageUrl] },
+  };
 }
 export default async function StayPage({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;
