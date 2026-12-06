@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { absoluteUrl } from "@/lib/seo";
+import { absoluteUrl, noIndexPageMetadata, publicPageMetadata } from "@/lib/seo";
 import {
   buildVacancyPageHref,
   buildVacancyPagination,
@@ -11,23 +11,26 @@ type VacancyListMetadataInput = {
   totalItems: number;
   title: string;
   description: string;
-  path: string;
+  hasFilters: boolean;
   filterParams?: Record<string, string | undefined>;
 };
 
 export function vacancyListPaginationMetadata({
   page,
   totalItems,
-  path,
+  title,
+  description,
+  hasFilters,
   filterParams = {},
-}: VacancyListMetadataInput): Pick<Metadata, "alternates" | "pagination"> {
+}: VacancyListMetadataInput): Metadata {
   const pagination = buildVacancyPagination(
     totalItems,
     page,
     PUBLIC_VACANCY_LIST_PAGE_SIZE,
   );
 
-  const canonical = absoluteUrl(path);
+  const path = buildVacancyPageHref("/vacancies", pagination.currentPage, filterParams);
+  const metadata = hasFilters || page !== pagination.currentPage ? noIndexPageMetadata : publicPageMetadata;
   const previous =
     pagination.currentPage > 1
       ? absoluteUrl(
@@ -42,13 +45,7 @@ export function vacancyListPaginationMetadata({
       : undefined;
 
   return {
-    alternates: {
-      canonical,
-      languages: {
-        "en-KE": canonical,
-        "x-default": canonical,
-      },
-    },
+    ...metadata({ title, description, path }),
     pagination: {
       previous,
       next,

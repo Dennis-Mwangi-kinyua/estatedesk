@@ -1,3 +1,5 @@
+import { cache } from "react";
+import { DirectoryStructuredData } from "@/components/marketing/directory-structured-data";
 import Link from "next/link";
 import { prisma } from "@/lib/prisma";
 import { visibleProviderWhere } from "./service";
@@ -17,23 +19,30 @@ function pageHref(category: string | undefined, location: string, page: number, 
   return `${orgView ? "/dashboard/org/service-providers" : "/service-providers"}${params.size ? `?${params.toString()}` : ""}`;
 }
 
-export async function ProviderDirectory({ filters, orgView = false }: { filters: DirectoryParams; orgView?: boolean }) {
+const countProviders = cache(async (category: string | undefined, location: string) => {
+  const where = { ...visibleProviderWhere, ...(category ? { category } : {}), ...(location ? { location: { contains: location, mode: "insensitive" as const } } : {}) };
+  return { where, total: await prisma.serviceProvider.count({ where }) };
+});
+
+export async function loadProviderDirectoryPage(filters: DirectoryParams) {
   const location = typeof filters.location === "string" ? filters.location.trim().slice(0, 160) : "";
   const category = SERVICE_CATEGORIES.find(value => value === filters.category);
-  const filtered = Boolean(category || location);
-  const requestedPage = Number.parseInt(filters.page ?? "1", 10);
-  const page = Number.isFinite(requestedPage) ? Math.max(1, requestedPage) : 1;
-  const where = { ...visibleProviderWhere, ...(category ? { category } : {}), ...(location ? { location: { contains: location, mode: "insensitive" as const } } : {}) };
-  const total = await prisma.serviceProvider.count({ where });
+  const requestedPage = Number(filters.page);
+  const page = Number.isSafeInteger(requestedPage) ? Math.max(1, requestedPage) : 1;
+  const { where, total } = await countProviders(category, location);
   const pageCount = Math.max(1, Math.ceil(total / PAGE_SIZE));
-  const currentPage = Math.min(page, pageCount);
+  return { where, total, pageCount, category, location, page, currentPage: Math.min(page, pageCount), filtered: Boolean(category || location) };
+}
+
+export async function ProviderDirectory({ filters, orgView = false }: { filters: DirectoryParams; orgView?: boolean }) {
+  const { where, total, pageCount, category, location, page, currentPage, filtered } = await loadProviderDirectoryPage(filters);
   const providers = await prisma.serviceProvider.findMany({
     where,
     include: {
       user: { select: { profileImageUrl: true } },
       _count: { select: { portfolio: true, reviews: true, jobs: { where: { status: "COMPLETED" } } } },
     },
-    orderBy: [{ available: "desc" }, { reviewedAt: "desc" }, { createdAt: "desc" }],
+    orderBy: [{ available: "desc" }, { reviewedAt: "desc" }, { createdAt: "desc" }, { id: "desc" }],
     skip: (currentPage - 1) * PAGE_SIZE,
     take: PAGE_SIZE,
   });
@@ -46,6 +55,11 @@ export async function ProviderDirectory({ filters, orgView = false }: { filters:
 
   return (
     <div className="space-y-5">
+      {!orgView && !filtered && page === currentPage && <DirectoryStructuredData
+        path={pageHref(undefined, "", currentPage, false)}
+        name="Property Service Providers"
+        items={providers.map(provider => ({ path: `/service-providers/${provider.id}`, name: provider.businessName }))}
+      />}
       <form className={`${panelClass} grid gap-4 sm:grid-cols-[1fr_1fr_auto]`}>
         <label className="text-sm font-medium">Service category<select name="category" defaultValue={category ?? ""} className={inputClass}><option value="">All services</option>{SERVICE_CATEGORIES.map(value => <option key={value}>{value}</option>)}</select></label>
         <label className="text-sm font-medium">Location or area<input name="location" defaultValue={location} placeholder="e.g. Nairobi or Westlands" className={inputClass} maxLength={160} /></label>

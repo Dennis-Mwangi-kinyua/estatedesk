@@ -119,3 +119,7 @@ There is **no** automated Search Console sitemap submission workflow in this rep
 - Update guide content in `src/lib/guides/articles.ts` when publishing new `/guides/*` articles
 - Run `npm test` — `tests/unit/seo.test.ts`, `tests/unit/robots-policy.test.ts`, `tests/unit/guides.test.ts`, and `tests/unit/sitemap-utils.test.ts` guard indexing expectations
 - Re-submit `sitemap-index.xml` after major content or route changes
+
+The public rental, short-stay and provider directories index their main pages and valid unfiltered pagination. Filtered views and requests that resolve to an existing page despite an out-of-range page number carry `noindex, follow`. Public listing detail URLs and curated rental landing pages remain discoverable through their sitemap shards.
+
+Run `npm run audit:public` after deployment to check robots.txt, sitemap responses, canonical URLs, social metadata, structured data and the directory indexing rules. Set `AUDIT_BASE_URL` to target a staging or local origin.
