@@ -10,13 +10,15 @@ import {
   getScopedCookieOptions,
   parsePlatformUnlockCookieValue,
 } from "@/lib/auth/cookies";
+import { confirmCurrentPassword, CurrentPasswordError } from "@/lib/auth/confirm-current-password";
+import { getCurrentTokenHash } from "@/lib/auth/session";
 import { prisma } from "@/lib/prisma";
 import { writeAuditLog } from "@/lib/audit/security";
 import { requirePlatformRole } from "@/lib/permissions/guards";
 import { sendSecurityAlert } from "@/lib/security/alerts";
 
 const PAGE_PATH = "/platform/api-keys";
-const UNLOCK_MAX_AGE_SECONDS = 60 * 30;
+const UNLOCK_MAX_AGE_SECONDS = 60 * 10;
 
 export type CreateVacantHousesApiKeyState = {
   success: boolean;
@@ -45,9 +47,13 @@ export async function isPlatformApiKeysUnlocked(userId: string) {
 
   if (!password) return false;
 
+  const sessionTokenHash = await getCurrentTokenHash();
+  if (!sessionTokenHash) return false;
+
   const cookieStore = await cookies();
   const unlock = parsePlatformUnlockCookieValue(
     cookieStore.get(getPlatformUnlockCookieName())?.value,
+    sessionTokenHash,
   );
 
   return unlock?.userId === userId;
@@ -64,6 +70,13 @@ export async function unlockPlatformApiKeysPageAction(formData: FormData) {
     redirect(`${PAGE_PATH}?error=missing-password`);
   }
 
+  try {
+    await confirmCurrentPassword(session.userId, formData.get("currentPassword"));
+  } catch (error) {
+    if (!(error instanceof CurrentPasswordError)) throw error;
+    redirect(`${PAGE_PATH}?error=account-password`);
+  }
+
   const password = readString(formData, "password");
 
   if (!safeEquals(password, configuredPassword)) {
@@ -78,6 +91,8 @@ export async function unlockPlatformApiKeysPageAction(formData: FormData) {
   }
 
   const cookieStore = await cookies();
+  const sessionTokenHash = await getCurrentTokenHash();
+  if (!sessionTokenHash) redirect("/login");
   const expiresAtUnix = Math.floor(Date.now() / 1000) + UNLOCK_MAX_AGE_SECONDS;
 
   cookieStore.set(
@@ -85,7 +100,7 @@ export async function unlockPlatformApiKeysPageAction(formData: FormData) {
     createPlatformUnlockCookieValue({
       userId: session.userId,
       expiresAtUnix,
-    }),
+    }, sessionTokenHash),
     getScopedCookieOptions(PAGE_PATH, UNLOCK_MAX_AGE_SECONDS),
   );
 

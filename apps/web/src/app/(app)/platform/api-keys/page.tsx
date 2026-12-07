@@ -60,14 +60,19 @@ export default async function PlatformApiKeysPage({
             API key management locked
           </h1>
           <p className="mt-2 text-sm leading-6 text-neutral-500">
-            Enter the platform API management password to view and create public
-            vacant-houses API keys.
+            Confirm your account password and enter the platform management password to access public vacancy API keys.
           </p>
 
           {params.error === "invalid-password" ? (
             <div className="mt-4 rounded-2xl border border-red-200 bg-red-50 p-3 text-sm text-red-700">
               Invalid password.
             </div>
+          ) : null}
+
+          {params.error === "account-password" ? (
+            <p role="alert" className="mt-4 rounded-2xl border border-red-200 bg-red-50 p-3 text-sm text-red-700">
+              Enter your current account password. If you made several attempts, wait a few minutes.
+            </p>
           ) : null}
 
           {params.error === "missing-password" ? (
@@ -77,6 +82,7 @@ export default async function PlatformApiKeysPage({
           ) : null}
 
           <form action={unlockPlatformApiKeysPageAction} className="mt-5 space-y-3">
+            <input type="password" name="currentPassword" autoComplete="current-password" required maxLength={1024} aria-label="Current account password" placeholder="Current account password" className="h-12 w-full rounded-2xl border border-neutral-200 bg-neutral-50 px-4 text-sm outline-none" />
             <input
               name="password"
               type="password"

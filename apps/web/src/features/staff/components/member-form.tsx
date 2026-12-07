@@ -30,9 +30,7 @@ import {
 } from "./_lib/helpers";
 import type {
   AssignmentTarget,
-  CreateAction,
   MemberFormProps,
-  SimpleAction,
 } from "./_lib/types";
 
 import {
@@ -51,7 +49,7 @@ export function MemberForm({
   const initialRole = lockedRole ?? defaultValues?.role ?? STAFF_ROLES[0];
 
   const [actionState, formAction, isPending] = useActionState(
-    action as CreateAction,
+    action,
     INITIAL_ACTION_STATE,
   );
 
@@ -168,7 +166,7 @@ export function MemberForm({
 
   if (isEditing) {
     return (
-      <form action={action as SimpleAction} className="space-y-5">
+      <form action={formAction} className="space-y-5">
         <BasicDetailsFields
           values={values}
           isEditing={isEditing}
@@ -183,7 +181,15 @@ export function MemberForm({
           <RoleSelect selectedRole={selectedRole} onChange={handleRoleChange} />
         )}
 
-        <SubmitButton label={submitLabel} />
+        {(selectedRole !== initialRole || values.email.trim() !== (defaultValues?.email ?? "")) && (
+          <label className="block space-y-1 text-sm font-medium">
+            <span>Current account password</span>
+            <input type="password" name="currentPassword" autoComplete="current-password" required maxLength={1024}
+              className="min-h-11 w-full rounded-xl border border-slate-200 px-3" />
+          </label>
+        )}
+        {displayedError ? <FormError message={displayedError} /> : null}
+        <SubmitButton label={submitLabel} disabled={isPending} />
       </form>
     );
   }

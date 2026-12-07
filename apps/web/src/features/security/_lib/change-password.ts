@@ -1,6 +1,7 @@
 import "server-only";
 import { randomBytes } from "node:crypto";
 import bcrypt from "bcryptjs";
+import { lockAccount } from "@/lib/auth/account-lock";
 import { prisma } from "@/lib/prisma";
 import { checkRateLimit } from "@/lib/rate-limit";
 import { hashOpaqueToken } from "@/lib/crypto/tokens";
@@ -30,6 +31,7 @@ export async function changeAccountPassword(input: { userId: string; sessionId: 
   const passwordHash = await bcrypt.hash(values.newPassword, 12);
   const token = randomBytes(32).toString("hex");
   await prisma.$transaction(async tx => {
+    await lockAccount(tx, user.id);
     const live = await tx.userSession.findFirst({ where: { id: current.id, userId: user.id, tokenHash: current.tokenHash, expiresAt: { gt: new Date() } }, select: { id: true } });
     if (!live) throw new AccountPasswordError("Your session changed. Sign in again and retry.");
     const updated = await tx.user.updateMany({ where: { id: user.id, passwordHash: user.passwordHash, status: "ACTIVE", deletedAt: null }, data: { passwordHash, passwordChangedAt: now, mustChangePassword: false, ...(input.acceptTermsVersion ? { termsAcceptedAt: now, termsAcceptedVersion: input.acceptTermsVersion } : {}) } });

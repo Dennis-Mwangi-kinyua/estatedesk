@@ -30,6 +30,9 @@ export function CreateAdminSection() {
 
         <div className="border-t px-3 py-4 sm:px-5">
           <form action={createPlatformAdmin} className="space-y-5 sm:space-y-6">
+            <Field label="Your current account password" htmlFor="currentPassword">
+              <input id="currentPassword" name="currentPassword" type="password" autoComplete="current-password" required maxLength={1024} className={fieldClassName} />
+            </Field>
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
               <Field label="Full name" htmlFor="fullName">
                 <input

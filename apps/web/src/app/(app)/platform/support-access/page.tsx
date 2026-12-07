@@ -60,6 +60,7 @@ function SupportEnterForm({
         disabled={disabled}
         className="min-h-10 w-full rounded-xl border border-border bg-card px-3 text-sm outline-none focus:border-foreground disabled:opacity-50"
       />
+      <input type="password" name="currentPassword" autoComplete="current-password" required maxLength={1024} aria-label="Current account password" placeholder="Current account password" disabled={disabled} className="min-h-10 w-full rounded-xl border border-border bg-card px-3 text-sm outline-none focus:border-foreground disabled:opacity-50" />
       <div className={dense ? "grid gap-1.5" : "grid gap-2 sm:grid-cols-[1fr_auto]"}>
         <label className="sr-only" htmlFor={`hours-${org.id}`}>
           Session duration
@@ -204,6 +205,11 @@ export default async function SupportAccessPage({
         <div className="rounded-xl border border-amber-200 bg-amber-50 px-3 py-3 text-sm leading-5 text-amber-950 sm:px-4 dark:border-amber-500/30 dark:bg-amber-500/10 dark:text-amber-100">
           Support entry requires a reason (at least 8 characters).
         </div>
+      ) : null}
+      {params.error === "support-password" ? (
+        <p role="alert" className="rounded-xl border border-border p-3 text-sm">
+          Enter your current account password to start or extend support access. If you made several attempts, wait a few minutes.
+        </p>
       ) : null}
       {params.error === "org-inactive" ? (
         <div className="rounded-xl border border-amber-200 bg-amber-50 px-3 py-3 text-sm leading-5 text-amber-950 sm:px-4 dark:border-amber-500/30 dark:bg-amber-500/10 dark:text-amber-100">

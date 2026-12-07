@@ -875,6 +875,7 @@ export default async function WebsiteControlCenterPage({
                         placeholder="Support reason (min 8 chars)"
                         className="min-h-11 w-full rounded-xl border border-border bg-background px-3 text-sm dark:border-white/10 dark:bg-slate-950"
                       />
+                      <input type="password" name="currentPassword" autoComplete="current-password" required maxLength={1024} aria-label="Current account password" placeholder="Current account password" className="min-h-11 w-full rounded-xl border border-border bg-background px-3 text-sm dark:border-white/10 dark:bg-slate-950" />
                       <select
                         name="hours"
                         defaultValue="2"

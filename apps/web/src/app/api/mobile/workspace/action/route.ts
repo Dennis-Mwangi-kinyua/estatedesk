@@ -42,6 +42,7 @@ import { executeNativeTenantAction } from "@/lib/mobile/native-tenant-admin-acti
 import { executeNativeAccountingAction } from "@/lib/mobile/native-accounting-actions";
 import { executeNativeBnbAction } from "@/lib/mobile/native-bnb-actions";
 import { executeNativeVacancyInquiryAction } from "@/lib/mobile/native-vacancy-inquiry-actions";
+import { CurrentPasswordError } from "@/lib/auth/confirm-current-password";
 import { getPlatformUnlockCookieName, getSessionCookieName, getSupportSessionCookieName } from "@/lib/auth/cookies";
 
 export async function GET(request: Request) {
@@ -116,7 +117,7 @@ export async function POST(request: Request) {
       }
       if (kind === "organization" && input.actionId.startsWith("bank-exception.")) {
         const result = await executeNativeBankException(session, input.actionId, input.recordId, form);
-        return mobileJson(result, result.ok ? 200 : 400);
+        return mobileJson(result, "ok" in result && result.ok ? 200 : 400);
       }
       if (kind === "organization" && input.actionId.startsWith("payment.")) {
         const result = await executeNativePaymentAction(input.actionId, input.recordId, form);
@@ -184,6 +185,7 @@ export async function POST(request: Request) {
       }
       return mobileJson({ ok: true, message: `${definition.title} completed.` });
     } catch (cause) {
+      if (cause instanceof CurrentPasswordError) return mobileJson({ error: cause.message }, 400);
       if (!isRedirectError(cause)) return mobileJson({ error: safeServerActionError("nativeWorkspaceAction", cause, "Unable to complete this action. Check the current state before retrying.") }, 400);
       const url = new URL(getURLFromRedirectError(cause) ?? "/", "https://estatedesk.invalid");
       if (url.origin !== "https://estatedesk.invalid") throw cause;
@@ -204,6 +206,9 @@ export async function POST(request: Request) {
         const store = await cookies(); const name = getPlatformUnlockCookieName(); const value = store.get(name)?.value;
         if (!value) return mobileJson({ error: "The vault could not be unlocked." }, 403);
         return mobileJson({ ok: true, message: "API key vault unlocked for this account.", vaultCookie: `${name}=${value}` });
+      }
+      if (["support-password", "account-password"].includes(url.searchParams.get("error") ?? "")) {
+        return mobileJson({ error: "Enter your current account password. If you made several attempts, wait a few minutes." }, 400);
       }
       if (kind === "platform" && input.actionId.startsWith("organization.access.") && input.recordId) {
         const organization = await prisma.organization.findFirst({ where: { id: input.recordId, deletedAt: null }, select: { slug: true } });

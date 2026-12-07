@@ -23,10 +23,8 @@ export type CreateAction = (
   formData: FormData,
 ) => Promise<CreateMembershipState>;
 
-export type SimpleAction = (formData: FormData) => void | Promise<void>;
-
 export type MemberFormProps = {
-  action: CreateAction | SimpleAction;
+  action: CreateAction;
   defaultValues?: {
     fullName?: string;
     username?: string;

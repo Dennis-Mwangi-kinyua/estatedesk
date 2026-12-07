@@ -170,8 +170,12 @@ export function AdminRow({
         <summary className="flex min-h-11 cursor-pointer items-center text-sm font-medium text-muted-foreground">Remove account access</summary>
         <div className="mt-2 space-y-3 rounded-xl border bg-muted/20 p-3">
         <p className="text-sm text-muted-foreground">Deleting this admin removes their platform account. Review the identity and permissions above before continuing.</p>
-        <form action={deletePlatformAdmin} className="w-full">
+        <form action={deletePlatformAdmin} className="w-full space-y-2">
           <input type="hidden" name="userId" value={admin.id} />
+          <label className="grid gap-1 text-sm font-medium">
+            Current account password
+            <input type="password" name="currentPassword" autoComplete="current-password" required disabled={!canDelete} maxLength={1024} className="min-h-11 rounded-xl border bg-background px-3" />
+          </label>
           <SubmitButton pendingLabel="Deleting…"
             disabled={!canDelete}
             title={deleteBlockedReason ?? "Delete this platform admin"}

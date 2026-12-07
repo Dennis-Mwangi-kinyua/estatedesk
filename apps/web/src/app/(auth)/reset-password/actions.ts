@@ -1,6 +1,8 @@
 "use server";
 
+import { Prisma } from "@prisma/client";
 import { recordAccountSecurityEvent } from "@/lib/security/account-events";
+import { lockAccount } from "@/lib/auth/account-lock";
 import { redeemPasswordLink } from "@/lib/auth/redeem-password-link";
 import { redirect } from "next/navigation";
 import bcrypt from "bcryptjs";
@@ -80,9 +82,15 @@ export async function resetPasswordAction(formData: FormData) {
 
   const passwordHash = await bcrypt.hash(password, 12);
 
-  const redeemed = await prisma.$transaction(tx => redeemPasswordLink(tx, {
-    tokenId: resetToken.id, userId: user.id, email: resetToken.email, passwordHash,
-  }));
+  const redeemed = await prisma.$transaction(async tx => {
+    await lockAccount(tx, user.id);
+    return redeemPasswordLink(tx, {
+      tokenId: resetToken.id, userId: user.id, email: resetToken.email, passwordHash,
+    });
+  }).catch(error => {
+    if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2025") return false;
+    throw error;
+  });
   if (!redeemed) redirect("/reset-password?status=invalid");
   await recordAccountSecurityEvent({ userId: user.id, action: "ACCOUNT_PASSWORD_RESET" });
 

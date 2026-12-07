@@ -1,5 +1,7 @@
 "use server";
 
+import { confirmCurrentPassword, CurrentPasswordError } from "@/lib/auth/confirm-current-password";
+import { redirect } from "next/navigation";
 import { revalidatePath, updateTag } from "next/cache";
 import { PLATFORM_ADMINS_CACHE_TAG } from "./cache";
 import { hash } from "bcryptjs";
@@ -13,9 +15,20 @@ import { ALL_PLATFORM_PERMISSIONS } from "./constants";
 import { normalizeUsername } from "./helpers";
 import { requirePlatformRole } from "@/lib/permissions/guards";
 
+async function confirmAdminAction(userId: string, formData: FormData) {
+  try {
+    await confirmCurrentPassword(userId, formData.get("currentPassword"));
+  } catch (error) {
+    if (!(error instanceof CurrentPasswordError)) throw error;
+    redirect("/platform/admins?error=account-password");
+  }
+}
+
 export async function createPlatformAdmin(formData: FormData) {
   "use server";
   const actor = await requirePlatformRole(["SUPER_ADMIN", "PLATFORM_ADMIN"]);
+
+  await confirmAdminAction(actor.userId, formData);
 
   const fullName = String(formData.get("fullName") ?? "").trim();
   const username = normalizeUsername(String(formData.get("username") ?? ""));
@@ -148,7 +161,8 @@ export async function createPlatformAdmin(formData: FormData) {
 
 export async function deletePlatformAdmin(formData: FormData) {
   "use server";
-  await requirePlatformRole(["SUPER_ADMIN", "PLATFORM_ADMIN"]);
+  const actor = await requirePlatformRole(["SUPER_ADMIN", "PLATFORM_ADMIN"]);
+  await confirmAdminAction(actor.userId, formData);
 
   const userId = String(formData.get("userId") ?? "").trim();
 

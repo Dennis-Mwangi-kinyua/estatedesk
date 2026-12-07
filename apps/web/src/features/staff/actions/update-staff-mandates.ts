@@ -1,4 +1,5 @@
 "use server";
+import { confirmCurrentPassword, CurrentPasswordError } from "@/lib/auth/confirm-current-password";
 import { revalidatePath } from "next/cache";
 import { requireOrgRole } from "@/lib/permissions/guards";
 import { canReceiveOrgMandates, validateOrgMandates } from "@/lib/permissions/role-matrix";
@@ -11,6 +12,12 @@ export async function updateStaffMandates(form: FormData) {
   try { grants = validateOrgMandates(form.getAll("permissions")); } catch { return { ok: false, error: "Choose valid staff permissions." }; }
   const note = String(form.get("note") ?? "").trim();
   if (!note || note.length > 1000) return { ok: false, error: "Add a reason for this change (up to 1,000 characters)." };
+  try {
+    await confirmCurrentPassword(session.userId, form.get("currentPassword"));
+  } catch (error) {
+    if (!(error instanceof CurrentPasswordError)) throw error;
+    return { ok: false, error: error.message };
+  }
   await prisma.$transaction(async tx => {
     const member = await tx.membership.findFirst({ where: { id: membershipId, orgId: session.activeOrgId!, employmentEndedAt: null, deactivatedAt: null, user: { deletedAt: null, status: "ACTIVE" } } });
     if (!member || !canReceiveOrgMandates(member.role)) throw new Error("Choose an active office worker, manager, or accountant in your organisation.");

@@ -63,7 +63,7 @@ test("shared authentication overlaps independent reads while retaining membershi
   const f = await fixture();
   assert.equal((await f.read())?.activeOrgId, "org");
   assert.equal(f.state.policyCalls, 2);
-  assert.deepEqual(f.scopes, [{ where: { id: "member", userId: "user", deactivatedAt: null, employmentEndedAt: null }, select: { orgId: true, grantedPermissions: true, role: true, scopeType: true, scopeId: true } }]);
+  assert.deepEqual(f.scopes, [{ where: { id: "member", userId: "user", deactivatedAt: null, employmentEndedAt: null, org: { status: "ACTIVE", deletedAt: null, blacklistedAt: null } }, select: { orgId: true, grantedPermissions: true, role: true, scopeType: true, scopeId: true } }]);
   f.state.revoked = true;
   assert.equal(await f.read(), null, "revocation remains effective on the next request");
 });

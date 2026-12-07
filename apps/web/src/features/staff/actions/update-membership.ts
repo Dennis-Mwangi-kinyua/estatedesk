@@ -1,5 +1,8 @@
 "use server";
 
+import { lockAccount } from "@/lib/auth/account-lock";
+import { confirmCurrentPassword } from "@/lib/auth/confirm-current-password";
+import { activeMembershipFilter } from "@/lib/auth/active-membership";
 import { revalidatePath } from "next/cache";
 import { prisma } from "@/lib/prisma";
 import { requireOrgPermission } from "@/lib/permissions/guards";
@@ -44,12 +47,13 @@ export async function updateMembership(memberId: string, formData: FormData) {
     where: {
       id: memberId,
       orgId,
-      employmentEndedAt: null,
+      ...activeMembershipFilter,
     },
     select: {
       id: true,
       role: true,
       userId: true,
+      user: { select: { email: true } },
     },
   });
 
@@ -59,9 +63,15 @@ export async function updateMembership(memberId: string, formData: FormData) {
 
   if (!isStaffRole(role)) throw new Error("Choose a valid staff role.");
   if (session.activeOrgRole !== "ADMIN" && (membership.role === "ADMIN" || role !== membership.role)) throw new Error("Only an organisation admin can change staff roles or edit admin accounts.");
+  const emailChanged = (email || null) !== membership.user.email;
+  if (role !== membership.role || emailChanged) {
+    await confirmCurrentPassword(session.userId, formData.get("currentPassword"));
+  }
+
   await prisma.$transaction(async (tx) => {
+    if (emailChanged) await lockAccount(tx, membership.userId);
     await tx.user.update({
-      where: { id: membership.userId },
+      where: { id: membership.userId, AND: [{ email: membership.user.email }] },
       data: {
         fullName,
         email: email || null,
@@ -69,8 +79,15 @@ export async function updateMembership(memberId: string, formData: FormData) {
       },
     });
 
+    if (emailChanged) {
+      const previousEmail = membership.user.email;
+      await tx.passwordResetToken.deleteMany({
+        where: { OR: [{ userId: membership.userId }, ...(previousEmail ? [{ userId: null, email: previousEmail }] : [])] },
+      });
+    }
+
     await tx.membership.update({
-      where: { id: membership.id },
+      where: { id: membership.id, role: membership.role, ...activeMembershipFilter },
       data: {
         grantedPermissions: role === membership.role ? undefined : [],
         role: role as

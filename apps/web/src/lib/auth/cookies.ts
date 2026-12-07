@@ -86,15 +86,19 @@ export function parseSessionCookieValue(value: string | undefined | null) {
 export function createPlatformUnlockCookieValue(input: {
   userId: string;
   expiresAtUnix: number;
-}) {
+}, sessionTokenHash: string) {
   const payload = `${input.expiresAtUnix}:${input.userId}`;
-  return signPayload(payload, "platform-api-keys-unlock");
+  return signPayload(payload, platformUnlockPurpose(sessionTokenHash));
 }
 
-export function parsePlatformUnlockCookieValue(value: string | undefined | null) {
+function platformUnlockPurpose(sessionTokenHash: string) {
+  return `platform-api-keys-unlock:${sessionTokenHash}`;
+}
+
+export function parsePlatformUnlockCookieValue(value: string | undefined | null, sessionTokenHash: string) {
   if (!value) return null;
 
-  const payload = verifySignedPayload(value, "platform-api-keys-unlock");
+  const payload = verifySignedPayload(value, platformUnlockPurpose(sessionTokenHash));
   if (!payload) return null;
 
   const separatorIndex = payload.indexOf(":");

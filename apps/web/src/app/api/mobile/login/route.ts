@@ -1,7 +1,4 @@
-import { cookies } from "next/headers";
-import { isRedirectError } from "next/dist/client/components/redirect-error";
-import { loginAction } from "@/app/(auth)/login/actions";
-import { getSessionCookieName } from "@/lib/auth/cookies";
+import { signInWithPassword } from "@/lib/auth/sign-in";
 import { isNativeRequest, mobileError, mobileJson } from "@/lib/mobile/api";
 import { mobileLoginSchema } from "@estatedesk/contracts/mobile";
 import { PayloadTooLargeError, readBoundedJson } from "@/lib/security/bounded-json";
@@ -21,26 +18,20 @@ export async function POST(request: Request) {
   const parsed = mobileLoginSchema.safeParse(body);
   if (!parsed.success) return mobileJson({ error: "Enter your email or username and password." }, 400);
   try {
-    const store = await cookies();
-    const name = getSessionCookieName();
-    const previous = store.get(name)?.value;
     const form = new FormData();
     form.set("email", parsed.data.email);
     form.set("password", parsed.data.password);
     if (parsed.data.authenticatorCode) form.set("authenticatorCode", parsed.data.authenticatorCode);
-    try {
-      const result = await loginAction({ success: false }, form);
-      return mobileJson({ error: result.error ?? "Unable to sign in.", authenticatorRequired: result.authenticatorRequired }, 401);
-    } catch (error) {
-      if (!isRedirectError(error)) throw error;
-      // Only a freshly issued session proves this login succeeded. Account
-      // suspension/onboarding redirects must never return an old session.
-      const value = (await cookies()).get(name)?.value;
-      if (!value || value === previous) {
-        return mobileJson({ error: "Sign-in could not be completed. Please check your account on the website." }, 403);
-      }
-      return mobileJson({ sessionCookie: `${name}=${value}` });
+
+    const result = await signInWithPassword(form);
+    if (!result.success) {
+      return mobileJson({
+        error: result.error ?? "Sign-in could not be completed. Please check your account on the website.",
+        authenticatorRequired: result.authenticatorRequired,
+      }, result.status ?? 401);
     }
+
+    return mobileJson({ sessionCookie: result.sessionCookie });
   } catch (error) {
     return mobileError(error);
   }

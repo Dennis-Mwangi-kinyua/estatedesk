@@ -66,14 +66,19 @@ export function SupportSessionBanner({
           >
             Platform org
           </Link>
-          <form action={extendOrgSupportAccessAction}>
-            <button data-workspace-action="true"
-              type="submit"
-              className="rounded-lg border border-amber-300 bg-white/80 px-3 py-2 text-xs font-semibold text-amber-950 transition hover:bg-white dark:border-amber-500/40 dark:bg-slate-950/40 dark:text-amber-50"
-            >
-              Extend 2h
-            </button>
-          </form>
+          <details>
+            <summary className="cursor-pointer rounded-lg border border-amber-300 bg-white/80 px-3 py-2 text-xs font-semibold text-amber-950 dark:border-amber-500/40 dark:bg-slate-950/40 dark:text-amber-50">Extend 2h</summary>
+            <form action={extendOrgSupportAccessAction} className="mt-2 flex flex-wrap items-center gap-2">
+              <input type="password" name="currentPassword" aria-label="Current account password" placeholder="Current account password" autoComplete="current-password" required maxLength={1024} className="min-h-9 rounded-lg border bg-background px-3 text-sm" />
+              <button
+                data-workspace-action="true"
+                type="submit"
+                className="rounded-lg border border-amber-300 bg-white/80 px-3 py-2 text-xs font-semibold text-amber-950 transition hover:bg-white dark:border-amber-500/40 dark:bg-slate-950/40 dark:text-amber-50"
+              >
+                Confirm extension
+              </button>
+            </form>
+          </details>
           <form action={leaveOrgSupportAccessAction}>
             <input type="hidden" name="returnTo" value="/platform/support-access" />
             <button data-workspace-action="true"

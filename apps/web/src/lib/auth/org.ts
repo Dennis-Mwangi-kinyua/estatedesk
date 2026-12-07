@@ -1,3 +1,4 @@
+import { activeMembershipFilter, activeOrganizationFilter } from "@/lib/auth/active-membership";
 import { prisma } from "@/lib/prisma";
 import { requireUserSession } from "@/lib/auth/session";
 
@@ -11,11 +12,8 @@ export async function requireCurrentOrgId() {
   const membership = await prisma.membership.findFirst({
     where: {
       userId: session.userId,
-      employmentEndedAt: null,
-      org: {
-        deletedAt: null,
-        status: "ACTIVE",
-      },
+      ...activeMembershipFilter,
+      org: activeOrganizationFilter,
       user: {
         deletedAt: null,
       },
@@ -42,11 +40,8 @@ export async function requireOrgAccess(orgId: string) {
     where: {
       userId: session.userId,
       orgId,
-      employmentEndedAt: null,
-      org: {
-        deletedAt: null,
-        status: "ACTIVE",
-      },
+      ...activeMembershipFilter,
+      org: activeOrganizationFilter,
       user: {
         deletedAt: null,
       },

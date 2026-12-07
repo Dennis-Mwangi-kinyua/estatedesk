@@ -1,3 +1,5 @@
+import { CurrentPasswordError } from "@/lib/auth/confirm-current-password";
+import type { CreateMembershipState } from "@/features/staff/components/_lib/types";
 import Link from "@/components/navigation/workspace-link";
 import { notFound } from "next/navigation";
 
@@ -32,6 +34,7 @@ export default async function EditMemberPage({ params }: Props) {
       orgId,
       role: normalizedRole,
       employmentEndedAt: null,
+      deactivatedAt: null,
       user: {
         is: {
           deletedAt: null,
@@ -72,10 +75,16 @@ export default async function EditMemberPage({ params }: Props) {
   const safeMember = member;
   const meta = ROLE_META[normalizedRole];
 
-  async function submit(formData: FormData) {
+  async function submit(_previous: CreateMembershipState, formData: FormData): Promise<CreateMembershipState> {
     "use server";
 
-    await updateMembership(safeMember.id, formData);
+    try {
+      await updateMembership(safeMember.id, formData);
+      return { ok: true };
+    } catch (error) {
+      if (!(error instanceof CurrentPasswordError)) throw error;
+      return { ok: false, message: error.message };
+    }
   }
 
   return (

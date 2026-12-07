@@ -1,5 +1,6 @@
 "use server";
 
+import { confirmCurrentPassword, CurrentPasswordError } from "@/lib/auth/confirm-current-password";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { prisma } from "@/lib/prisma";
@@ -21,6 +22,15 @@ function readString(formData: FormData, key: string) {
   return String(formData.get(key) ?? "").trim();
 }
 
+async function confirmSupportPassword(userId: string, formData: FormData) {
+  try {
+    await confirmCurrentPassword(userId, formData.get("currentPassword"));
+  } catch (error) {
+    if (!(error instanceof CurrentPasswordError)) throw error;
+    redirect(`${PAGE}?error=support-password`);
+  }
+}
+
 export async function enterOrgSupportAccessAction(formData: FormData) {
   const session = await requirePlatformRole(["SUPER_ADMIN", "PLATFORM_ADMIN"], {
     redirectTo: "/dashboard",
@@ -36,6 +46,8 @@ export async function enterOrgSupportAccessAction(formData: FormData) {
   if (!orgId || reason.length < 8) {
     redirect(`${PAGE}?error=support-reason`);
   }
+
+  await confirmSupportPassword(session.userId, formData);
 
   const org = await prisma.organization.findFirst({
     where: { id: orgId, deletedAt: null },
@@ -157,7 +169,7 @@ export async function leaveOrgSupportAccessAction(formData: FormData) {
   redirect(safePath);
 }
 
-export async function extendOrgSupportAccessAction() {
+export async function extendOrgSupportAccessAction(formData: FormData) {
   const session = await requirePlatformRole(["SUPER_ADMIN", "PLATFORM_ADMIN"], {
     redirectTo: "/dashboard",
   });
@@ -167,6 +179,7 @@ export async function extendOrgSupportAccessAction() {
     redirect("/platform/support-access?error=no-support-session");
   }
 
+  await confirmSupportPassword(session.userId, formData);
   const expiresAtUnix =
     Math.floor(Date.now() / 1000) + SUPPORT_SESSION_MAX_AGE_SECONDS;
 

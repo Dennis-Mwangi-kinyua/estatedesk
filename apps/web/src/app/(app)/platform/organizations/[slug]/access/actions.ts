@@ -1,5 +1,6 @@
 "use server";
 
+import { confirmCurrentPassword, CurrentPasswordError } from "@/lib/auth/confirm-current-password";
 import { Prisma } from "@prisma/client";
 import { createHash } from "node:crypto";
 import { revalidatePath } from "next/cache";
@@ -19,6 +20,7 @@ export async function saveOrganizationRoleAccess(orgId: string, form: FormData) 
   const typedRole = role as typeof ORGANIZATION_ROLES[number];
   const url = `/platform/organizations/${encodeURIComponent(org.slug)}/access?role=${role}`;
   try {
+    await confirmCurrentPassword(actor.userId, form.get("currentPassword"));
     const permissions = Object.fromEntries(ORG_PERMISSIONS.flatMap(permission => {
       const decision = String(form.get(`permission:${permission}`) ?? "default");
       if (decision === "default") return [];
@@ -49,6 +51,7 @@ export async function saveOrganizationRoleAccess(orgId: string, form: FormData) 
     });
   } catch (error) {
     unstable_rethrow(error);
+    if (error instanceof CurrentPasswordError) redirect(`${url}&error=account-password`);
     redirect(`${url}&error=save`);
   }
   revalidatePath("/dashboard", "layout");

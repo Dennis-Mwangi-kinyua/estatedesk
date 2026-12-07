@@ -9,7 +9,7 @@ import { getPlatformAdmins } from "./_lib/queries";
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = privatePageMetadata;
 
-export default async function PlatformAdminsPage() {
+export default async function PlatformAdminsPage({ searchParams }: { searchParams: Promise<{ error?: string }> }) {
   await requirePlatformRole(["SUPER_ADMIN", "PLATFORM_ADMIN"], {
     redirectTo: "/dashboard",
   });
@@ -48,5 +48,11 @@ export default async function PlatformAdminsPage() {
     );
   }
 
-  return <AdminsWorkspace admins={admins} />;
+  const { error } = await searchParams;
+  return <>
+    {error === "account-password" ? (
+      <p role="alert" className="rounded-xl border border-destructive/40 p-3 text-sm">Enter your current account password. If you made several attempts, wait a few minutes.</p>
+    ) : null}
+    <AdminsWorkspace admins={admins} />
+  </>;
 }

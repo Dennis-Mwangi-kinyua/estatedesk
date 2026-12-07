@@ -5,11 +5,19 @@ export async function redeemPasswordLink(tx: Pick<Prisma.TransactionClient, "pas
     where: { id: input.tokenId, usedAt: null, expiresAt: { gt: now } }, data: { usedAt: now },
   });
   if (claimed.count !== 1) return false;
-  await tx.user.update({ where: { id: input.userId }, data: { passwordHash: input.passwordHash, mustChangePassword: false, passwordChangedAt: now } });
+  await tx.user.update({
+    where: {
+      id: input.userId,
+      status: "ACTIVE",
+      deletedAt: null,
+      AND: input.email ? [{ email: { equals: input.email, mode: "insensitive" } }] : undefined,
+    },
+    data: { passwordHash: input.passwordHash, mustChangePassword: false, passwordChangedAt: now },
+  });
   await tx.userSession.deleteMany({ where: { userId: input.userId } });
   await tx.passwordResetToken.deleteMany({ where: {
     id: { not: input.tokenId }, usedAt: null,
-    OR: [{ userId: input.userId }, ...(input.email ? [{ email: input.email }] : [])],
+    OR: [{ userId: input.userId }, ...(input.email ? [{ userId: null, email: input.email }] : [])],
   } });
   return true;
 }

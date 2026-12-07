@@ -1,6 +1,9 @@
+import { activeMembershipFilter, activeOrganizationFilter } from "@/lib/auth/active-membership";
 import "server-only";
 
 import crypto from "node:crypto";
+import { lockAccount } from "@/lib/auth/account-lock";
+import { trustedLoginIp } from "@/lib/auth/login-policy";
 import { OrganizationBlacklistedError } from "@/lib/organizations/blacklist-policy";
 import { assertUserNotBlacklisted } from "@/lib/organizations/blacklist";
 import { AuthenticatorRequiredError, consumeAuthenticatorCode } from "@/lib/auth/authenticator";
@@ -68,7 +71,10 @@ type SetUserSessionInput = {
   activeMembershipId?: string | null;
   replaceExistingSessions?: boolean;
   authenticatorCode?: string;
+  verifiedPasswordHash?: string;
 };
+
+export class SignInCredentialsChangedError extends Error {}
 
 export class ActiveSessionLimitError extends Error {
   constructor() {
@@ -125,20 +131,10 @@ function getSessionExpiryDate(): Date {
   return new Date(Date.now() + getSessionMaxAgeSeconds() * 1000);
 }
 
-function getIpFromHeaderValue(forwardedFor: string | null): string | null {
-  if (!forwardedFor) return null;
-  return forwardedFor.split(",")[0]?.trim() || null;
-}
-
 async function getRequestMeta() {
   const headerStore = await headers();
-
-  const forwardedFor = headerStore.get("x-forwarded-for");
-  const realIp = headerStore.get("x-real-ip");
-  const ipAddress = getIpFromHeaderValue(forwardedFor) ?? realIp ?? null;
-  const userAgent = headerStore.get("user-agent");
-
-  return { ipAddress, userAgent };
+  const ip = trustedLoginIp(headerStore);
+  return { ipAddress: ip === "unknown" ? null : ip, userAgent: headerStore.get("user-agent") };
 }
 
 async function readSessionTokenFromCookies() {
@@ -300,12 +296,13 @@ async function invalidateStoredSession(input: {
   clearSessionCookie(input.cookieStore);
 }
 
-async function getCurrentTokenHash() {
+export async function getCurrentTokenHash() {
   const { token } = await readSessionTokenFromCookies();
   return token ? hashSessionToken(token) : null;
 }
 
 async function resolveMembershipForSession(
+  tx: Prisma.TransactionClient,
   userId: string,
   activeMembershipId?: string | null,
 ) {
@@ -314,12 +311,12 @@ async function resolveMembershipForSession(
   }
 
   if (activeMembershipId) {
-    const membership = await prisma.membership.findFirst({
+    const membership = await tx.membership.findFirst({
       where: {
         id: activeMembershipId,
         userId,
-        employmentEndedAt: null,
-        deactivatedAt: null,
+        ...activeMembershipFilter,
+        org: activeOrganizationFilter,
       },
     });
 
@@ -330,8 +327,8 @@ async function resolveMembershipForSession(
     return membership;
   }
 
-  return prisma.membership.findFirst({
-    where: { userId, employmentEndedAt: null, deactivatedAt: null },
+  return tx.membership.findFirst({
+    where: { userId, ...activeMembershipFilter, org: activeOrganizationFilter },
     orderBy: { createdAt: "asc" },
   });
 }
@@ -341,7 +338,8 @@ export async function setUserSession({
   activeMembershipId,
   replaceExistingSessions = false,
   authenticatorCode,
-}: SetUserSessionInput): Promise<void> {
+  verifiedPasswordHash,
+}: SetUserSessionInput): Promise<string> {
   await assertUserNotBlacklisted(userId);
   const { cookieStore, token: currentToken } = await readSessionTokenFromCookies();
   const currentTokenHash = currentToken ? hashSessionToken(currentToken) : null;
@@ -351,12 +349,16 @@ export async function setUserSession({
   const tokenHash = hashSessionToken(token);
   const expiresAt = getSessionExpiryDate();
 
-  const membership = await resolveMembershipForSession(userId, activeMembershipId);
-
   await prisma.$transaction(async (tx) => {
-    await tx.$queryRaw<Array<{ locked: number }>>(
-      Prisma.sql`select 1::int as locked from pg_advisory_xact_lock(hashtext(${userId}))`,
-    );
+    await lockAccount(tx, userId);
+    if (verifiedPasswordHash) {
+      const account = await tx.user.findFirst({
+        where: { id: userId, passwordHash: verifiedPasswordHash, status: "ACTIVE", deletedAt: null },
+        select: { id: true },
+      });
+      if (!account) throw new SignInCredentialsChangedError();
+    }
+    const membership = await resolveMembershipForSession(tx, userId, activeMembershipId);
 
     const authenticator = await tx.userAuthenticator.findUnique({ where: { userId } });
     if (authenticator) {
@@ -445,6 +447,7 @@ export async function setUserSession({
 
   setSessionCookie(cookieStore, token, getSessionMaxAgeSeconds(), true);
   await recordAccountSecurityEvent({ userId, action: "ACCOUNT_SIGNED_IN", ip: ipAddress, userAgent });
+  return `${getSessionCookieName()}=${createSessionCookieValue(token)}`;
 }
 
 export const getUserSession = cache(async function getUserSession(): Promise<AppSession | null> {
@@ -495,8 +498,8 @@ export const getUserSession = cache(async function getUserSession(): Promise<App
               where: {
                 id: dbSession.activeMembershipId!,
                 userId: dbSession.userId,
-                deactivatedAt: null,
-                employmentEndedAt: null,
+                ...activeMembershipFilter,
+                org: activeOrganizationFilter,
               },
               select: {
                 orgId: true, grantedPermissions: true, role: true,
@@ -524,60 +527,17 @@ export const getUserSession = cache(async function getUserSession(): Promise<App
     }
 
     const now = new Date();
-    const headerStore = await headers();
-    const pathname = (headerStore.get("x-estatedesk-pathname") ?? "").replace(
-      /\/+$/,
-      "",
-    );
-    const isSecurityGateRoute = isSecurityGatePathname(pathname);
-    const remainingSeconds = Math.max(
-      1,
-      Math.floor((dbSession.expiresAt.getTime() - now.getTime()) / 1000),
-    );
-    const shouldRenewSession =
-      !isSecurityGateRoute &&
-      remainingSeconds < getSessionMaxAgeSeconds() * SESSION_RENEWAL_THRESHOLD;
-    const shouldUpgradeCookie =
-      !isSecurityGateRoute && !rawValue?.startsWith("v1.");
-
-    if (!isSecurityGateRoute) {
-      if (shouldRenewSession) {
-        await retryTransientDatabaseOperation(
-          () =>
-            prisma.userSession.updateMany({
-              where: { tokenHash },
-              data: {
-                lastSeenAt: now,
-                expiresAt: getSessionExpiryDate(),
-              },
-            }),
-          { label: "getUserSession-renew" },
-        );
-      } else if (dbSession.lastSeenAt < getSessionHeartbeatBefore(now)) {
-        await retryTransientDatabaseOperation(
-          () =>
-            prisma.userSession.updateMany({
-              where: {
-                tokenHash,
-                lastSeenAt: {
-                  lt: getSessionHeartbeatBefore(now),
-                },
-              },
-              data: {
-                lastSeenAt: now,
-              },
-            }),
-          { label: "getUserSession-heartbeat" },
-        );
-      }
-
-      if (shouldRenewSession || shouldUpgradeCookie) {
-        setSessionCookie(
-          cookieStore,
-          token,
-          shouldRenewSession ? getSessionMaxAgeSeconds() : remainingSeconds,
-        );
-      }
+    const pathname = ((await headers()).get("x-estatedesk-pathname") ?? "").replace(/\/+$/, "");
+    const heartbeatBefore = getSessionHeartbeatBefore(now);
+    if (dbSession.lastSeenAt < heartbeatBefore &&
+        !isSecurityGatePathname(pathname)) {
+      await retryTransientDatabaseOperation(
+        () => prisma.userSession.updateMany({
+          where: { tokenHash, lastSeenAt: { lt: heartbeatBefore }, expiresAt: { gt: now } },
+          data: { lastSeenAt: now },
+        }),
+        { label: "getUserSession-heartbeat" },
+      );
     }
 
     // These reads are independent. Keep permission data fresh for every request
@@ -630,6 +590,45 @@ export const getUserSession = cache(async function getUserSession(): Promise<App
     return null;
   }
 });
+
+/** Call from a route handler after validating the authenticated account. */
+export async function renewUserSession(userId: string) {
+  const { cookieStore, token, rawValue } = await readSessionTokenFromCookies();
+  if (!token) return false;
+
+  const { session, tokenHash } = await findSessionByToken(token);
+  const now = new Date();
+  if (!session || session.userId !== userId || session.expiresAt <= now) return false;
+
+  const renewalBefore = new Date(now.getTime() + getSessionMaxAgeSeconds() * SESSION_RENEWAL_THRESHOLD * 1000);
+  // Reissue from the persisted expiry on every refresh so clients can recover
+  // if an earlier renewal response was interrupted or lost.
+  let expiresAt = session.expiresAt;
+  if (expiresAt < renewalBefore) {
+    const nextExpiry = getSessionExpiryDate();
+    const updated = await prisma.userSession.updateMany({
+      where: { id: session.id, tokenHash, expiresAt: { gt: now, lt: renewalBefore } },
+      data: { expiresAt: nextExpiry, lastSeenAt: now },
+    });
+    if (updated.count === 1) {
+      expiresAt = nextExpiry;
+    } else {
+      const current = await prisma.userSession.findUnique({
+        where: { id: session.id, tokenHash },
+        select: { expiresAt: true },
+      });
+      if (!current) return false;
+      expiresAt = current.expiresAt;
+    }
+  }
+  if (expiresAt <= now) return false;
+
+  cookieStore.set(getSessionCookieName(), rawValue?.startsWith("v1.") ? rawValue : createSessionCookieValue(token), {
+    ...getSessionCookieOptions(Math.floor((expiresAt.getTime() - now.getTime()) / 1000)),
+    expires: expiresAt,
+  });
+  return true;
+}
 
 export async function clearUserSession(): Promise<void> {
   const { cookieStore, token } = await readSessionTokenFromCookies();
@@ -777,8 +776,7 @@ export async function switchActiveMembership(
     where: {
       id: membershipId,
       userId: dbSession.userId,
-      employmentEndedAt: null,
-      deactivatedAt: null,
+      ...activeMembershipFilter,
     },
     include: {
       org: {

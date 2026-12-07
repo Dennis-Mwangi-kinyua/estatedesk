@@ -2,10 +2,15 @@ import { createHash } from "node:crypto";
 import { isIP } from "node:net";
 
 const TRUSTED_HEADERS = new Set(["x-forwarded-for", "x-real-ip", "x-vercel-forwarded-for", "cf-connecting-ip"]);
+export function trustedClientIpHeader(configured = process.env.TRUSTED_CLIENT_IP_HEADER) {
+  const name = configured?.trim().toLowerCase();
+  return name && TRUSTED_HEADERS.has(name) ? name : null;
+}
+
 /** Only opt in when the ingress proxy overwrites this header and direct access is blocked. */
 export function trustedLoginIp(headers: Pick<Headers, "get">, configuredHeader = process.env.TRUSTED_CLIENT_IP_HEADER): string {
-  const name = configuredHeader?.trim().toLowerCase();
-  if (!name || !TRUSTED_HEADERS.has(name)) return "unknown";
+  const name = trustedClientIpHeader(configuredHeader);
+  if (!name) return "unknown";
   const value = headers.get(name)?.split(",")[0]?.trim();
   return value && isIP(value) ? value : "unknown";
 }

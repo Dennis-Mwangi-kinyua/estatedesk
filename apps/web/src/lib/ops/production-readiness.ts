@@ -1,3 +1,4 @@
+import { trustedClientIpHeader } from "@/lib/auth/login-policy";
 import "server-only";
 
 import { getRuntimeEnvReport } from "@/lib/config/env";
@@ -107,7 +108,7 @@ export async function getProductionReadinessReport() {
   checks.push({
     id: "trusted-login-ip",
     label: "Trusted login client IP header",
-    status: envConfigured("TRUSTED_CLIENT_IP_HEADER") ? "pass" : "warn",
+    status: trustedClientIpHeader() ? "pass" : "warn",
     detail: "Configure only a header overwritten by the trusted ingress proxy. Without it, login IP limits use a shared bucket. Verify direct origin access is blocked.",
     blocking: false,
   });

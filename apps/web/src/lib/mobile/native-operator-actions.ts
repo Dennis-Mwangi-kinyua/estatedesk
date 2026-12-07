@@ -59,6 +59,7 @@ export async function nativeOperatorActionDefinition(session: AppSession, path: 
     const policy = readOrgRolePolicies(org.settings?.roleAccess)[role] ?? { permissions: {}, blockedViews: [] };
     return { id, title: `${role} access`, description: org.name, submitLabel: "Save role access", confirmation: `Apply these access rules to ${role.toLowerCase()} accounts in ${org.name}?`, groups: [{ id: "views", title: "Visible sections", fields: [
       field("role", "Role", { type: "hidden", defaultValue: role }),
+      field("currentPassword", "Current account password", { type: "password", required: true, maxLength: 1024 }),
       field("revision", "Policy revision", { type: "hidden", defaultValue: createHash("sha256").update(JSON.stringify(policy)).digest("hex") }),
       field("command", "Action", { type: "select", defaultValue: "save", options: [{ value: "save", label: "Save custom rules" }, { value: "reset", label: "Reset this role to defaults" }] }),
       field("blockedViews", "Block access to these sections", { type: "multiselect", defaultValue: JSON.stringify(policy.blockedViews), options: Object.entries(ORG_VIEW_LABELS).map(([value, label]) => ({ value, label })) }),

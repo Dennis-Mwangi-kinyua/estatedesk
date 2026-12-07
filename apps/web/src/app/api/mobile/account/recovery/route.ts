@@ -2,6 +2,7 @@ import { z } from "zod";
 import { forgotPasswordAction } from "@/app/(auth)/forgot-password/actions";
 import { resetPasswordAction } from "@/app/(auth)/reset-password/actions";
 import { isNativeRequest, mobileJson } from "@/lib/mobile/api";
+import { trustedLoginIp } from "@/lib/auth/login-policy";
 import { checkRateLimit } from "@/lib/rate-limit";
 import { readBoundedJson, PayloadTooLargeError } from "@/lib/security/bounded-json";
 import { isRedirectError } from "next/dist/client/components/redirect-error";
@@ -16,7 +17,7 @@ const statusMessage: Record<string, string> = {
   invalid: "This reset link is invalid or has already been used. Request a new one.",
   expired: "This reset link has expired. Request a new one.",
   password_mismatch: "The passwords do not match.",
-  weak_password: "Choose a password with at least 8 characters.",
+  weak_password: "Choose a password with at least 12 characters and at most 72 UTF-8 bytes.",
   missing_token: "Paste the reset link from your email, then try again.",
 };
 
@@ -31,7 +32,7 @@ export async function POST(request: Request) {
   const parsed = inputSchema.safeParse(body);
   if (!parsed.success) return mobileJson({ error: "Check the recovery details and try again." }, 400);
 
-  const ipAddress = request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || request.headers.get("x-real-ip") || "unknown";
+  const ipAddress = trustedLoginIp(request.headers);
   const resetLimit = parsed.data.action === "reset"
     ? await checkRateLimit({ key: `mobile-password-reset:ip:${ipAddress}`, limit: 10, windowMs: 15 * 60 * 1000 })
     : null;

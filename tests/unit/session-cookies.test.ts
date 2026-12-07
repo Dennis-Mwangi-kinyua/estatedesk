@@ -52,9 +52,10 @@ describe("session cookie hardening", () => {
     const signed = cookiesModule.createPlatformUnlockCookieValue({
       userId: "user_123",
       expiresAtUnix,
-    });
+    }, "current-token");
 
-    const parsed = cookiesModule.parsePlatformUnlockCookieValue(signed);
+    const parsed = cookiesModule.parsePlatformUnlockCookieValue(signed, "current-token");
+    assert.equal(cookiesModule.parsePlatformUnlockCookieValue(signed, "rotated-token"), null);
 
     assert.deepEqual(parsed, {
       userId: "user_123",
@@ -67,9 +68,9 @@ describe("session cookie hardening", () => {
     const signed = cookiesModule.createPlatformUnlockCookieValue({
       userId: "user_123",
       expiresAtUnix: Math.floor(Date.now() / 1000) - 10,
-    });
+    }, "current-token");
 
-    assert.equal(cookiesModule.parsePlatformUnlockCookieValue(signed), null);
+    assert.equal(cookiesModule.parsePlatformUnlockCookieValue(signed, "current-token"), null);
   });
 
   it("uses unprefixed cookie names outside production", async () => {
