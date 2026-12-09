@@ -17,13 +17,13 @@ export function PortfolioActionsSection({
       <div className="ios-panel rounded-[28px] p-4 sm:p-5">
         <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
           <div>
-            <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-neutral-500">
+            <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-muted-foreground">
               Executive view
             </p>
-            <h2 className="mt-1 text-xl font-bold tracking-tight text-neutral-950">
+            <h2 className="mt-1 text-xl font-bold tracking-tight text-foreground">
               Portfolio health
             </h2>
-            <p className="mt-2 text-sm leading-6 text-neutral-500">
+            <p className="mt-2 text-sm leading-6 text-muted-foreground">
               A concise readout of collection, occupancy, and immediate risk for
               the current period.
             </p>
@@ -60,10 +60,10 @@ export function PortfolioActionsSection({
       <div className="ios-panel rounded-[28px] p-4 sm:p-5">
         <div className="flex items-start justify-between gap-3">
           <div>
-            <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-neutral-500">
+            <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-muted-foreground">
               Priority actions
             </p>
-            <h2 className="mt-1 text-xl font-bold tracking-tight text-neutral-950">
+            <h2 className="mt-1 text-xl font-bold tracking-tight text-foreground">
               What needs attention
             </h2>
           </div>
@@ -87,7 +87,7 @@ export function PortfolioActionsSection({
                     Follow up on current-period balance
                   </p>
                 </div>
-                <span className="shrink-0 rounded-full bg-white px-2.5 py-1 text-xs font-bold text-red-700 ring-1 ring-red-200">
+                <span className="shrink-0 rounded-full bg-card px-2.5 py-1 text-xs font-bold text-red-700 ring-1 ring-red-200">
                   {formatCurrency(unit.balance)}
                 </span>
               </div>

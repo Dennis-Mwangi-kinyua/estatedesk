@@ -1,63 +1,4 @@
-/* A restrained app surface, shared by public pages and every workspace. */
-body.estate-glass-system {
-  --system-glass-canvas: #f2f3f7;
-  --system-glass-fill: #fff;
-  --system-glass-control: #f8f9fb;
-  --system-glass-border: rgb(15 118 110 / 10%);
-  --system-glass-shadow: 0 2px 8px rgb(30 40 60 / 3%);
-  --system-glass-ink: #24262b;
-  --system-glass-muted: #515864;
-  --muted-foreground: var(--system-glass-muted);
-  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-}
-body.estate-glass-system,
-body.estate-glass-system :is(.estate-workspace, .ed-theme-page, .ed-mobile-surface) {
-  --background: #f2f3f7;
-  --foreground: #24262b;
-  --card: #fff;
-  --card-foreground: #24262b;
-  --primary: var(--ed-brand, #14634e);
-  --primary-foreground: #fff;
-  --secondary: #f0fdfa;
-  --secondary-foreground: #115e59;
-  --muted: #f4f5f8;
-  --muted-foreground: #515864;
-  --border: #e7e9ef;
-  --input: #e0e3eb;
-  --ring: var(--ed-brand, #14634e);
-  --workspace-sky: #f0fdfa;
-  --workspace-mint: #f1f7f5;
-  --workspace-peach: #faf5ef;
-}
-.dark body.estate-glass-system {
-  --system-glass-canvas: #141519;
-  --system-glass-fill: #202227;
-  --system-glass-control: #27292f;
-  --system-glass-border: rgb(255 255 255 / 9%);
-  --system-glass-shadow: 0 2px 8px rgb(0 0 0 / 10%);
-  --system-glass-ink: #f0f1f5;
-  --system-glass-muted: #c1c7d0;
-  --muted-foreground: var(--system-glass-muted);
-}
-.dark body.estate-glass-system,
-.dark body.estate-glass-system :is(.estate-workspace, .ed-theme-page, .ed-mobile-surface) {
-  --background: #141519;
-  --foreground: #f0f1f5;
-  --card: #202227;
-  --card-foreground: #f0f1f5;
-  --primary: var(--ed-brand, #14634e);
-  --primary-foreground: #fff;
-  --secondary: #134e4a;
-  --secondary-foreground: #ccfbf1;
-  --muted: #27292f;
-  --muted-foreground: #c1c7d0;
-  --border: #33363e;
-  --input: #3b3e47;
-  --ring: var(--ed-ring, #14634e);
-  --workspace-sky: #102f35;
-  --workspace-mint: #25342f;
-  --workspace-peach: #363029;
-}
+/* Shared surface and control rules. */
 body.estate-glass-system :is(.workspace-color-icon, .platform-color-icon) {
   filter: saturate(.75);
 }
@@ -200,30 +141,6 @@ body.estate-glass-system .workspace-navigation-panel--left {
   border-radius: 0 1.5rem 1.5rem 0;
   box-shadow: 12px 0 40px rgb(15 23 42 / 14%);
 }
-body.estate-glass-system [data-workspace="tenant"] .tenant-shell-header {
-  background: var(--card) !important;
-  color: var(--foreground) !important;
-  -webkit-backdrop-filter: none !important;
-  backdrop-filter: none !important;
-}
-body.estate-glass-system .tenant-shell-header h1 {
-  color: var(--foreground) !important;
-  text-align: center;
-}
-
-/* A consistent, responsive card rhythm throughout the caretaker workspace. */
-[data-workspace="caretaker"] .caretaker-card-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 23rem), 1fr));
-  align-items: stretch;
-  gap: 1rem;
-}
-[data-workspace="caretaker"] .caretaker-card-grid > * { min-width: 0; }
-[data-workspace="caretaker"] .caretaker-card-grid > :only-child { grid-column: 1 / -1; }
-@media (max-width: 767px) {
-  [data-workspace="caretaker"] .caretaker-card-grid { grid-template-columns: minmax(0, 1fr); gap: .875rem; }
-}
-
 /* Explicit logout styling stays red in every workspace and theme. */
 [data-logout-form] button {
   background: #dc2626 !important; color: #fff !important; border: 1px solid #dc2626 !important;
@@ -298,7 +215,7 @@ body.estate-glass-system {
   --primary-foreground: #fff;
   --ring: var(--ed-ring, #14634e);
 }
-body.estate-glass-system :is(button, summary[role="button"], .public-action, a[data-workspace-action="true"], a[data-page-button="true"]):not([class*="inset-0"]):not([class*="inset-x-0"]):not([aria-label*="overlay"]):not([role="switch"]):not(.workspace-navigation-backdrop):not([data-logout-form] *):not([data-variant]):not([data-theme-toggle]):not(.public-action-secondary) {
+body.estate-glass-system :is(button, summary[role="button"], a[data-workspace-action="true"], a[data-page-button="true"]):not([class*="inset-0"]):not([class*="inset-x-0"]):not([aria-label*="overlay"]):not([role="switch"]):not(.workspace-navigation-backdrop):not([data-logout-form] *):not([data-variant]):not([data-theme-toggle]):not(.public-action) {
   background-color: var(--ed-brand, #14634e) !important;
   background-image: none !important;
   border-color: var(--ed-brand, #14634e) !important;
@@ -306,7 +223,7 @@ body.estate-glass-system :is(button, summary[role="button"], .public-action, a[d
   border-radius: .75rem;
   transition: background-color 160ms ease, border-color 160ms ease, box-shadow 160ms ease;
 }
-body.estate-glass-system :is(button, summary[role="button"], .public-action, a[data-workspace-action="true"], a[data-page-button="true"]):not([class*="inset-0"]):not([class*="inset-x-0"]):not([aria-label*="overlay"]):not([role="switch"]):not(.workspace-navigation-backdrop):not([data-logout-form] *):not([data-variant]):not([data-theme-toggle]):not(.public-action-secondary):hover {
+body.estate-glass-system :is(button, summary[role="button"], a[data-workspace-action="true"], a[data-page-button="true"]):not([class*="inset-0"]):not([class*="inset-x-0"]):not([aria-label*="overlay"]):not([role="switch"]):not(.workspace-navigation-backdrop):not([data-logout-form] *):not([data-variant]):not([data-theme-toggle]):not(.public-action):hover {
   background-color: var(--ed-brandHover, #104f3f) !important;
   border-color: var(--ed-brandHover, #104f3f) !important;
 }

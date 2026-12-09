@@ -23,6 +23,7 @@ export async function getPlatformUserDetails(id: string) {
               slug: true,
               createdAt: true,
               status: true,
+              deletedAt: true,
             },
           },
         },

@@ -1,3 +1,4 @@
+import { mobileTheme } from "../design-tokens";
 import { useEffect, useState } from "react";
 import { ActivityIndicator, Text, TextInput, View } from "react-native";
 import type { NativeGuestStay } from "@estatedesk/contracts/mobile";
@@ -47,7 +48,7 @@ export function NativeGuestStay({ back }: { back: () => void }) {
       <Button label={busy ? "Checking code…" : "Open my stay"} icon="key" disabled={busy || code.trim().length !== 43} onPress={() => void login()} />
     </View> : null}
     {stay ? <>
-      <View style={[styles.card, { gap: 13 }]}><Text style={{ color: "#597066", fontSize: 11, letterSpacing: 1.6, fontWeight: "700" }}>YOUR RESERVATION</Text><Text accessibilityRole="header" style={styles.cardTitle}>{stay.listing}</Text><Text style={styles.subtitle}>{stay.location} · hosted by {stay.host}</Text>
+      <View style={[styles.card, { gap: 13 }]}><Text style={{ color: mobileTheme.color.text, fontSize: 11, letterSpacing: 1.6, fontWeight: "700" }}>YOUR RESERVATION</Text><Text accessibilityRole="header" style={styles.cardTitle}>{stay.listing}</Text><Text style={styles.subtitle}>{stay.location} · hosted by {stay.host}</Text>
         <View style={{ gap: 8 }}><Text style={styles.label}>Guest</Text><Text style={styles.subtitle}>{stay.guestName}</Text></View>
         <View style={{ gap: 8 }}><Text style={styles.label}>Check-in</Text><Text style={styles.subtitle}>{date(stay.checkIn)}</Text></View>
         <View style={{ gap: 8 }}><Text style={styles.label}>Check-out</Text><Text style={styles.subtitle}>{date(stay.checkOut)}</Text></View>

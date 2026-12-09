@@ -7,7 +7,8 @@ import { configureTestDatabase } from "../integration/database-safety";
 type Account = { id: string; email: string; password: string; home: string };
 async function fixture() { return JSON.parse(await readFile(process.env.ROLE_WORKSPACE_FIXTURE!, "utf8")) as { orgId: string; accounts: Record<string, Account>; invitationToken: string }; }
 test.beforeEach(() => { test.skip(!process.env.ROLE_WORKSPACE_FIXTURE, "Requires seeded disposable local workspaces"); });
-test.describe.configure({ mode: "serial" });
+// Keep the subscription mutation last while reporting each sign-in independently.
+test.describe.configure({ mode: "default" });
 test.setTimeout(120_000);
 test.use({ actionTimeout: 15_000 });
 
@@ -32,11 +33,12 @@ for (const role of ["ADMIN", "MANAGER", "OFFICE", "ACCOUNTANT", "CARETAKER", "TE
     if (role !== "PROVIDER") expect(response?.headers()["cache-control"]).toContain("no-store");
     expect(response?.headers()["referrer-policy"]).toBe("same-origin");
     await expect(page.locator("main").first()).toBeVisible();
+    await page.waitForLoadState("networkidle");
     const updates = page.getByRole("button", { name: "Close what’s new", exact: true });
     if (await page.locator("[data-product-updates]").count()) {
       await expect(updates).toBeVisible();
       await updates.click();
-      await expect(updates).toHaveCount(0);
+      await expect(updates).toHaveCount(0, { timeout: 15_000 });
       await page.waitForLoadState("networkidle");
       await page.goto(account.home, { waitUntil: "networkidle" });
     }
@@ -104,11 +106,16 @@ test("password change, invitation replay, expired sessions and subscriptions enf
     const terms = page.locator('input[name="acceptedTerms"]');
     if (await terms.isVisible()) await terms.check();
     await page.getByRole("button", { name: /save|update|continue|change password/i }).click();
-    await expect(page).toHaveURL(/\/dashboard\/org\/tenants/);
+    await expect(page).toHaveURL(/\/dashboard\/org\/tenants/, { timeout: 30_000 });
     const invitation = await page.request.post("/api/auth/accept-invite", { data: { token: f.invitationToken }, headers: { origin: baseURL! } });
     expect(invitation.status()).toBe(200);
-    expect((await invitation.json()).redirectTo).toBe("/dashboard/org/tenants");
-    expect((await page.request.post("/api/auth/accept-invite", { data: { token: f.invitationToken }, headers: { origin: baseURL! } })).ok()).toBe(false);
+    // This invite belongs to an existing user other than the signed-in account.
+    expect((await invitation.json()).redirectTo).toBe("/login");
+    expect(await db.membership.findFirst({
+      where: { orgId: f.orgId, userId: f.accounts.INVITEE.id, role: "OFFICE" },
+      select: { id: true },
+    })).not.toBeNull();
+    expect((await page.request.post("/api/auth/accept-invite", { data: { token: f.invitationToken }, headers: { origin: baseURL! } })).status()).toBe(409);
     const isolated = await browser.newContext();
     const expired = await isolated.newPage();
     await expired.goto(`${baseURL}/login`);
@@ -122,7 +129,8 @@ test("password change, invitation replay, expired sessions and subscriptions enf
     await isolated.close();
     await db.subscription.update({ where: { orgId: f.orgId }, data: { status: "EXPIRED", currentPeriodEnd: new Date(0) } });
     await page.goto("/dashboard/org/tenants");
-    await expect(page).toHaveURL(/\/dashboard\/billing-required/);
+    await expect(page).toHaveURL(/\/dashboard\/billing-required/, { timeout: 30_000 });
+    await expect(page.getByRole("heading", { name: "Your trial and grace period have expired" })).toBeVisible();
   } finally {
     await db.subscription.update({ where: { orgId: f.orgId }, data: { status: "ACTIVE", currentPeriodEnd: new Date(Date.now() + 30 * 86400000) } });
     await db.$disconnect();

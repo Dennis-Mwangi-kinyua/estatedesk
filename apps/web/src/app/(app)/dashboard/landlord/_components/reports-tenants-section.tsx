@@ -21,13 +21,13 @@ export function ReportsTenantsSection({
       <div className="ios-panel overflow-hidden rounded-[28px] p-4 sm:p-5">
         <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
           <div className="min-w-0">
-            <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-neutral-500">
+            <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-muted-foreground">
               Reports
             </p>
-            <h2 className="mt-1 text-xl font-bold tracking-tight text-neutral-950">
+            <h2 className="mt-1 text-xl font-bold tracking-tight text-foreground">
               Portfolio snapshot
             </h2>
-            <p className="mt-2 max-w-2xl text-sm leading-6 text-neutral-500">
+            <p className="mt-2 max-w-2xl text-sm leading-6 text-muted-foreground">
               Current period: {data.currentPeriod}. See expected income,
               received rent, balances, and tenant payment status across every
               linked property.
@@ -110,13 +110,13 @@ export function ReportsTenantsSection({
           />
         </div>
 
-        <div className="mt-4 rounded-[24px] border border-neutral-200 bg-white p-4">
+        <div className="mt-4 rounded-[24px] border border-border bg-card p-4">
           <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
             <div>
-              <p className="text-sm font-semibold text-neutral-950">
+              <p className="text-sm font-semibold text-foreground">
                 Rent report
               </p>
-              <p className="mt-1 text-sm text-neutral-500">
+              <p className="mt-1 text-sm text-muted-foreground">
                 {data.strongestProperty
                   ? `${data.strongestProperty.name} leads with ${formatCurrency(
                       data.strongestProperty.rent,
@@ -128,28 +128,28 @@ export function ReportsTenantsSection({
                   : "No rent report is available yet."}
               </p>
             </div>
-            <div className="rounded-2xl bg-neutral-50 px-4 py-3 ring-1 ring-neutral-200">
-              <p className="text-[11px] font-medium uppercase tracking-[0.14em] text-neutral-500">
+            <div className="rounded-2xl bg-muted px-4 py-3 ring-1 ring-border">
+              <p className="text-[11px] font-medium uppercase tracking-[0.14em] text-muted-foreground">
                 Vacancy value
               </p>
-              <p className="mt-1 text-base font-bold text-neutral-950">
+              <p className="mt-1 text-base font-bold text-foreground">
                 {formatCurrency(data.vacantRent)}
               </p>
             </div>
           </div>
         </div>
 
-        <div className="mt-4 rounded-[24px] border border-neutral-200 bg-white p-4">
+        <div className="mt-4 rounded-[24px] border border-border bg-card p-4">
           <div className="flex items-center justify-between gap-3">
             <div>
-              <p className="text-sm font-semibold text-neutral-950">
+              <p className="text-sm font-semibold text-foreground">
                 Property reports
               </p>
-              <p className="mt-1 text-sm text-neutral-500">
+              <p className="mt-1 text-sm text-muted-foreground">
                 Breakdown for every property linked to this landlord.
               </p>
             </div>
-            <span className="rounded-full bg-neutral-100 px-3 py-1 text-xs font-semibold text-neutral-600">
+            <span className="rounded-full bg-muted px-3 py-1 text-xs font-semibold text-muted-foreground">
               {data.propertyReports.length} linked
             </span>
           </div>
@@ -158,13 +158,13 @@ export function ReportsTenantsSection({
             {data.propertyReports.map((report) => (
               <div
                 key={report.id}
-                className="rounded-2xl border border-neutral-200 bg-neutral-50 p-3"
+                className="rounded-2xl border border-border bg-muted p-3"
               >
                 <div className="flex items-start justify-between gap-3">
-                  <p className="min-w-0 ed-full-name whitespace-normal break-words [overflow-wrap:anywhere] text-sm font-semibold text-neutral-950">
+                  <p className="min-w-0 ed-full-name whitespace-normal break-words [overflow-wrap:anywhere] text-sm font-semibold text-foreground">
                     {report.name}
                   </p>
-                  <span className="rounded-full bg-white px-2.5 py-1 text-[11px] font-semibold text-neutral-600 ring-1 ring-neutral-200">
+                  <span className="rounded-full bg-card px-2.5 py-1 text-[11px] font-semibold text-muted-foreground ring-1 ring-border">
                     {report.paidCount}/{report.paidCount + report.unpaidCount}{" "}
                     paid
                   </span>
@@ -192,10 +192,10 @@ export function ReportsTenantsSection({
       <aside id="tenants" className="ios-panel rounded-[28px] p-4 sm:p-5">
         <div className="flex items-center justify-between gap-3">
           <div>
-            <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-neutral-500">
+            <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-muted-foreground">
               Tenants
             </p>
-            <h2 className="mt-1 text-xl font-bold tracking-tight text-neutral-950">
+            <h2 className="mt-1 text-xl font-bold tracking-tight text-foreground">
               Linked names
             </h2>
           </div>
@@ -206,7 +206,7 @@ export function ReportsTenantsSection({
 
         <div className="mt-4 space-y-2">
           {data.tenantNames.length === 0 ? (
-            <div className="rounded-2xl border border-dashed border-neutral-200 bg-white p-4 text-sm text-neutral-500">
+            <div className="rounded-2xl border border-dashed border-border bg-card p-4 text-sm text-muted-foreground">
               Tenant names will appear here once occupied units have active
               leases.
             </div>
@@ -214,7 +214,7 @@ export function ReportsTenantsSection({
             data.tenantNames.slice(0, 8).map((tenantName) => (
               <div
                 key={tenantName}
-                className="flex items-center gap-3 rounded-2xl border border-neutral-200 bg-white px-3 py-3"
+                className="flex items-center gap-3 rounded-2xl border border-border bg-card px-3 py-3"
               >
                 <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-neutral-950 text-xs font-bold text-white">
                   {tenantName
@@ -224,7 +224,7 @@ export function ReportsTenantsSection({
                     .map((part) => part[0]?.toUpperCase())
                     .join("") || "T"}
                 </span>
-                <p className="min-w-0 ed-full-name whitespace-normal break-words [overflow-wrap:anywhere] text-sm font-semibold text-neutral-950">
+                <p className="min-w-0 ed-full-name whitespace-normal break-words [overflow-wrap:anywhere] text-sm font-semibold text-foreground">
                   {tenantName}
                 </p>
               </div>

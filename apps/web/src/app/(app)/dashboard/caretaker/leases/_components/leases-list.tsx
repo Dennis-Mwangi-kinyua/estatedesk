@@ -4,6 +4,7 @@ import { CalendarDays, House as Home, Phone, UsersRound as Users } from "@/compo
 import { InAppGuideLink } from "@/components/help/in-app-guide-link";
 import { ListPagination } from "@/app/(app)/dashboard/caretaker/_components/list-pagination";
 import {
+  caretakerCardGridClassName,
   panelShellClassName,
   SectionIntro,
 } from "@/app/(app)/dashboard/caretaker/_components/caretaker-ui";
@@ -53,7 +54,7 @@ export function LeasesList({ data }: { data: CaretakerLeasesPageData }) {
           </div>
         ) : (
           <>
-            <div className="caretaker-card-grid">
+            <div className={caretakerCardGridClassName}>
               {leases.map((lease) => {
                 const rent =
                   lease.monthlyRent != null

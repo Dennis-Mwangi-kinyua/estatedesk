@@ -25,6 +25,7 @@ test("role navigation is grouped, scoped and has one current destination on desk
   await setFixtureContent(page, `<html><head><meta name="viewport" content="width=device-width, initial-scale=1">${styles.map(href => `<link rel="stylesheet" href="${href}">`).join("")}</head><body class="estate-glass-system estate-workspace"><div id="fixture"></div></body></html>`);
   await installWorkspaceStyles(page);
   await page.addScriptTag({ content: bundle.outputFiles[0].text });
+  await expect.poll(async () => errors[0] ?? await page.getByLabel("Fixture role").count()).toBe(1);
   const mobile = (page.viewportSize()?.width ?? 0) < 1024;
   const selectRole = async (role: string) => {
     await page.getByLabel("Fixture role").selectOption(role);

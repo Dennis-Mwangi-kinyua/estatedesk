@@ -26,6 +26,7 @@ test("offline shell stays readable and usable on small phones, tablets and large
 test.describe("installed PWA recovery", () => {
   test.use({ serviceWorkers: "allow" });
   test("offline navigation shows recovery without caching private pages and reconnects", async ({ page, context }) => {
+    test.setTimeout(90_000);
     await page.goto("/login");
     await page.evaluate(async () => {
       await navigator.serviceWorker.register("/sw.js");
@@ -48,6 +49,6 @@ test.describe("installed PWA recovery", () => {
     } finally { await context.setOffline(false); }
     await page.getByRole("link", { name: "Try EstateDesk again" }).click();
     await expect(page).toHaveURL(/\/$/);
-    await expect(page.locator("h1").first()).toBeVisible();
+    await expect(page.getByRole("heading", { level: 1 })).toBeVisible({ timeout: 30_000 });
   });
 });

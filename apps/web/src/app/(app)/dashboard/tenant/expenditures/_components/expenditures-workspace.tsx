@@ -24,7 +24,7 @@ export function ExpendituresWorkspace({
   } = data;
 
   return (
-    <main className="space-y-6 p-4 sm:p-6">
+    <div className="space-y-6 p-4 sm:p-6">
       <header>
         <p className="text-sm font-semibold text-emerald-700">
           Personal cost register
@@ -138,6 +138,6 @@ export function ExpendituresWorkspace({
           </div>
         </section>
       ) : null}
-    </main>
+    </div>
   );
 }

@@ -1,6 +1,7 @@
 import { FileText, ImageIcon } from "lucide-react";
 import { ErrorStateCard } from "@/app/(app)/dashboard/caretaker/_components/caretaker-ui";
 import {
+  caretakerCardGridClassName,
   panelBodyClassName,
   panelShellClassName,
   SectionIntro,
@@ -27,7 +28,7 @@ export function DocumentsList({
   return (
     <section className={panelShellClassName}>
       <SectionIntro eyebrow="Locker" title="Scoped files" />
-      <div className={`caretaker-card-grid ${panelBodyClassName} pt-0`}>
+      <div className={`${caretakerCardGridClassName} ${panelBodyClassName} pt-0`}>
         {!data.ok ? (
           <ErrorStateCard message={data.errorMessage} />
         ) : data.totalCount === 0 ? (

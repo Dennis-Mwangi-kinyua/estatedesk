@@ -21,7 +21,7 @@ export function TenantDashboardHeader({
   onMenuClick,
 }: TenantDashboardHeaderProps) {
   return (
-    <header data-sidebar-offset="margin" className="tenant-shell-header ed-shell-panel sticky top-0 z-[110] border-b bg-card/95 shadow-sm backdrop-blur-xl lg:ml-72">
+    <header data-sidebar-offset="margin" className="sticky top-0 z-[110] bg-card text-foreground shadow-xs [border-bottom:1px_solid_var(--border)] lg:ml-72">
       <div className="flex min-h-[76px] items-center justify-between gap-3 px-3 pt-safe sm:px-6 lg:min-h-16 lg:px-8 lg:pt-0">
         <div className="flex min-w-0 flex-1 items-center gap-3">
           <DesktopSidebarToggle sidebarId="tenant-desktop-sidebar" />
@@ -35,13 +35,13 @@ export function TenantDashboardHeader({
           </button>
 
           <div className="min-w-0 flex-1 py-2 text-center">
-            <h1 className="hidden ed-full-name whitespace-normal break-words [overflow-wrap:anywhere] text-base lg:block font-semibold tracking-tight text-slate-950 dark:text-white sm:text-lg">
+            <h1 className="hidden ed-full-name whitespace-normal break-words [overflow-wrap:anywhere] text-base lg:block font-semibold tracking-tight text-foreground sm:text-lg">
               {organizationName}
             </h1>
-            <p className="hidden text-xs lg:block text-slate-500 dark:text-slate-400 sm:text-sm">
+            <p className="hidden text-xs text-muted-foreground sm:text-sm lg:block">
               Tenant workspace
             </p>
-            <p className="text-sm font-semibold tracking-tight text-slate-950 dark:text-white lg:hidden">Tenant</p>
+            <p className="text-sm font-semibold tracking-tight text-foreground lg:hidden">Tenant</p>
           </div>
         </div>
 
@@ -69,8 +69,8 @@ export function TenantDashboardHeader({
           <WorkspaceIdentity name={userName} role="Tenant account" />
         </div>
       </div>
-      <div className="border-t border-slate-200/70 bg-slate-50/90 px-4 py-2.5 dark:border-slate-800 dark:bg-slate-950/90 lg:hidden">
-        <h1 className="ed-full-name text-center whitespace-normal break-words text-sm font-semibold leading-snug text-slate-800 dark:text-slate-100 [overflow-wrap:anywhere]">{organizationName}</h1>
+      <div className="border-t border-border bg-muted px-4 py-2.5 lg:hidden">
+        <h1 className="ed-full-name text-center whitespace-normal break-words text-sm font-semibold leading-snug text-foreground [overflow-wrap:anywhere]">{organizationName}</h1>
       </div>
     </header>
   );

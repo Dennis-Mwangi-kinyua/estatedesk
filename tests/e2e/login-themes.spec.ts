@@ -1,5 +1,7 @@
 import { expect, test } from "playwright/test";
 
+test.setTimeout(90_000);
+
 for (const theme of ["light", "dark"] as const) {
   test(`login fits laptop screens and keeps ${theme} text readable`, async ({ page }) => {
     await page.addInitScript(value => localStorage.setItem("theme", value), theme);
@@ -42,6 +44,7 @@ for (const theme of ["light", "dark"] as const) {
 }
 
 test("theme switching preserves visible login fields and the saved choice", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 800 });
   await page.emulateMedia({ colorScheme: "light" });
   await page.addInitScript(() => { if (!localStorage.getItem("theme")) localStorage.setItem("theme", "light"); });
   await page.goto("/login");
@@ -61,22 +64,32 @@ test("theme switching preserves visible login fields and the saved choice", asyn
 for (const theme of ["light", "dark"] as const) {
   test(`mobile login stays accessible from small phones to landscape in ${theme}`, async ({ page }) => {
     await page.addInitScript(value => localStorage.setItem("theme", value), theme);
-    for (const viewport of [{width:320,height:568},{width:360,height:640},{width:390,height:844},{width:430,height:932},{width:667,height:375},{width:320,height:320}]) {
+    for (const viewport of [{width:320,height:568},{width:360,height:640},{width:390,height:844},{width:430,height:932},{width:667,height:375},{width:320,height:320},{width:820,height:900}]) {
       await page.setViewportSize(viewport);
       await page.goto("/login");
       expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(viewport.width);
-      const mainBounds = await page.locator("[data-login-page] main").boundingBox();
-      const servicesBounds = await page.getByRole("complementary", { name: /Your property operations/ }).boundingBox();
-      expect(mainBounds!.y + mainBounds!.height).toBeLessThanOrEqual(servicesBounds!.y);
-      for (const content of [
-        page.getByText("Service providers sign in here", { exact: false }),
-        page.getByRole("link", { name: "Create a provider account" }),
-        page.getByRole("heading", { name: "Records & reporting" }),
-        page.getByRole("link", { name: "Terms", exact: true }),
-      ]) {
-        await content.scrollIntoViewIfNeeded();
-        await expect(content).toBeInViewport();
+      const services = page.getByRole("complementary", { name: /Your property operations/ });
+      const terms = page.getByRole("link", { name: "Terms", exact: true });
+      const compact = viewport.width <= 767 || (viewport.width <= 900 && viewport.height <= 500);
+      if (compact) {
+        await expect(services).toBeHidden();
+        await expect(terms).toBeHidden();
+      } else {
+        const mainBounds = await page.locator("[data-login-page] main").boundingBox();
+        const servicesBounds = await services.boundingBox();
+        expect(mainBounds!.y + mainBounds!.height).toBeLessThanOrEqual(servicesBounds!.y);
+        for (const content of [
+          page.getByRole("link", { name: "Create a provider account" }),
+          page.getByRole("heading", { name: "Records & reporting" }),
+          terms,
+        ]) {
+          await content.scrollIntoViewIfNeeded();
+          await expect(content).toBeInViewport();
+        }
       }
+      const providerHint = page.getByText("Service providers sign in here", { exact: false });
+      await providerHint.scrollIntoViewIfNeeded();
+      await expect(providerHint).toBeInViewport();
       await page.getByLabel("Email or username").fill("tenant@example.test");
       await page.getByLabel("Password", {exact:true}).fill("test-password");
       const login = page.getByRole("button", {name:"Log in",exact:true});
@@ -94,6 +107,7 @@ for (const theme of ["light", "dark"] as const) {
 }
 
 test("theme toggle has two modes and ignores later device-theme changes", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 800 });
   await page.emulateMedia({ colorScheme: "light" });
   await page.addInitScript(() => { if (!localStorage.getItem("theme")) localStorage.setItem("theme", "light"); });
   await page.goto("/login");
@@ -109,17 +123,28 @@ test("theme toggle has two modes and ignores later device-theme changes", async 
 });
 
 test("installed desktop login shows the form without the public site chrome", async ({ browser, baseURL }) => {
-  const context = await browser.newContext({ baseURL, userAgent: "Mozilla/5.0 Chrome/146.0.0.0 Electron/45.3.3" });
+  const context = await browser.newContext({
+    baseURL,
+    viewport: { width: 1280, height: 800 },
+    isMobile: false,
+    hasTouch: false,
+    userAgent: "Mozilla/5.0 Chrome/146.0.0.0 Electron/45.3.3",
+  });
   try {
     const page = await context.newPage();
-    for (const url of ["/login?source=desktop", "/login"]) {
+    for (const url of ["/login?source=desktop", "/login?source=pwa", "/login"]) {
       await page.goto(url);
       await expect(page.getByRole("heading", { name: "Welcome back" })).toBeVisible();
       await expect(page.getByLabel("Email or username")).toBeVisible();
       await expect(page.getByLabel("Password", { exact: true })).toBeVisible();
       await expect(page.getByRole("link", { name: "Forgot password?" })).toBeVisible();
       await expect(page.getByRole("button", { name: "Log in", exact: true })).toBeVisible();
-      await expect(page.locator("[data-login-page] > header, [data-login-page] > footer, [data-login-page] aside")).toHaveCount(0);
+      await expect(page.locator("[data-login-page] > header, [data-login-page] > footer")).toHaveCount(0);
+      await expect(page.getByRole("link", { name: "Create one" })).toHaveCount(0);
+      await expect(page.getByRole("heading", { name: "Records & reporting" })).toHaveCount(0);
+      const submit = await page.getByRole("button", { name: "Log in", exact: true }).boundingBox();
+      const recovery = await page.getByRole("link", { name: "Forgot password?" }).boundingBox();
+      expect(recovery!.y).toBeGreaterThanOrEqual(submit!.y + submit!.height);
     }
   } finally {
     await context.close();

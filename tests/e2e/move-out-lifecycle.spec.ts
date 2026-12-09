@@ -36,6 +36,7 @@ test("tenant cancels a notice and scheduled inspection without losing their sess
       await db.moveOutNotice.update({ where: { id: fixture.noticeId }, data: { status: scheduled ? "INSPECTION_SCHEDULED" : "SUBMITTED" } });
       await db.inspection.updateMany({ where: { noticeId: fixture.noticeId }, data: { status: scheduled ? "SCHEDULED" : "CANCELLED", completedAt: null } });
       await page.goto("/dashboard/tenant/notices");
+      await page.waitForLoadState("networkidle");
       await page.getByRole("button", { name: "Cancel move-out notice", exact: true }).click();
       await expect(page.getByText("Your lease will stay active.", { exact: false })).toBeVisible();
       if (scheduled) await expect(page.getByText("Your scheduled move-out inspection will also be cancelled.", { exact: false })).toBeVisible();
@@ -73,6 +74,7 @@ test("move-out handover, private refund proof, report permissions and retained r
   try {
     console.log("Opening move-out workspace");
     await page.goto("/dashboard/org/move-outs");
+    await page.waitForLoadState("networkidle");
     await page.getByRole("link", { name: "Open notice" }).click();
     await expect(page).toHaveURL(/\/dashboard\/org\/move-outs\/[^/]+$/, { timeout: 30_000 });
     const form = page.getByRole("heading", { name: "Review settlement and complete handover" }).locator("..");

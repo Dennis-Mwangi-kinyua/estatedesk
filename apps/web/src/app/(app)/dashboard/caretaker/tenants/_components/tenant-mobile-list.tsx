@@ -1,3 +1,4 @@
+import { caretakerCardGridClassName } from "@/app/(app)/dashboard/caretaker/_components/caretaker-ui";
 import type { CaretakerTenantsPageData } from "../_lib/types";
 import { TenantCard } from "./tenant-card";
 
@@ -8,7 +9,7 @@ type TenantMobileListProps = {
 /** The same readable tenant cards across mobile and desktop. */
 export function TenantMobileList({ tenants }: TenantMobileListProps) {
   return (
-    <div className="caretaker-card-grid">
+    <div className={caretakerCardGridClassName}>
       {tenants.map((tenant) => (
         <TenantCard key={tenant.id} tenant={tenant} />
       ))}

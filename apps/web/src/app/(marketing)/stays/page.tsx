@@ -56,7 +56,7 @@ export default async function StaysPage({ searchParams }: { searchParams: Promis
     const query = new URLSearchParams({ ...(q ? { q } : {}), ...(guests ? { guests: String(guests) } : {}), ...(maxPrice ? { maxPrice: String(maxPrice) } : {}), ...(next > 1 ? { page: String(next) } : {}) });
     return query.size ? `/stays?${query}` : "/stays";
   };
-  return <div className="min-h-dvh bg-background text-foreground"><PublicAccessHeader active="stays" /><main id="main-content" className="mx-auto max-w-7xl space-y-7 px-4 py-7 sm:px-6 sm:py-10 lg:px-8">
+  return <div className="min-h-dvh bg-background text-foreground"><PublicAccessHeader active="stays" /><main className="mx-auto max-w-7xl space-y-7 px-4 py-7 sm:px-6 sm:py-10 lg:px-8">
     {available && !filtered && page === requestedPage && <DirectoryStructuredData
       path={page > 1 ? pageUrl(page) : "/stays"}
       name="BnB & Short Stays in Kenya"

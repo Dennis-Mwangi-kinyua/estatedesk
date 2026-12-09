@@ -106,8 +106,8 @@ export default function AcceptInvitePage() {
   const isError = status === "error";
 
   return (
-    <main className="flex min-h-screen items-center justify-center bg-slate-50 px-4 py-10">
-      <section className="w-full max-w-md rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
+    <main className="flex min-h-screen items-center justify-center bg-muted px-4 py-10">
+      <section className="w-full max-w-md rounded-2xl border border-border bg-card p-6 shadow-sm">
         <div className="mb-6 text-center">
           <div className="mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-full bg-slate-100">
             {isLoading ? (
@@ -119,17 +119,17 @@ export default function AcceptInvitePage() {
             )}
           </div>
 
-          <h1 className="text-2xl font-semibold tracking-tight text-slate-950">
+          <h1 className="text-2xl font-semibold tracking-tight text-foreground">
             {isLoading && "Accepting invite"}
             {isSuccess && "Invite accepted"}
             {isError && "Invite failed"}
           </h1>
 
-          <p className="mt-2 text-sm leading-6 text-slate-600">{message}</p>
+          <p className="mt-2 text-sm leading-6 text-muted-foreground">{message}</p>
         </div>
 
         {isLoading && (
-          <div className="rounded-xl border border-slate-200 bg-slate-50 p-4 text-sm text-slate-600">
+          <div className="rounded-xl border border-border bg-muted p-4 text-sm text-muted-foreground">
             Please do not close this page while we verify your invitation.
           </div>
         )}
@@ -146,7 +146,7 @@ export default function AcceptInvitePage() {
 
             <Link
               href="/dashboard"
-              className="block text-center text-sm font-medium text-slate-600 transition hover:text-slate-950"
+              className="block text-center text-sm font-medium text-muted-foreground transition hover:text-foreground"
             >
               Go to organization dashboard
             </Link>
@@ -165,7 +165,7 @@ export default function AcceptInvitePage() {
 
             <Link
               href="/login"
-              className="block text-center text-sm font-medium text-slate-600 transition hover:text-slate-950"
+              className="block text-center text-sm font-medium text-muted-foreground transition hover:text-foreground"
             >
               Back to login
             </Link>

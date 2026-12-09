@@ -86,12 +86,12 @@ export default async function VerifyEmailPage({
 
   return (
     <main className="flex min-h-screen items-center justify-center bg-gray-50 px-4">
-      <div className="w-full max-w-md rounded-2xl bg-white p-8 shadow-md">
+      <div className="w-full max-w-md rounded-3xl border border-border bg-card p-8 shadow-sm">
         <div className="mb-6 text-center">
-          <h1 className="text-2xl font-bold text-gray-900">
+          <h1 className="text-2xl font-bold text-foreground">
             {showVerifyForm ? "Verify Your Email" : "Email Verification"}
           </h1>
-          <p className="mt-2 text-sm text-gray-600">
+          <p className="mt-2 text-sm text-muted-foreground">
             {showVerifyForm
               ? "Click below to confirm your email address."
               : "Use the verification link from your email, or request a new one."}
@@ -127,7 +127,7 @@ export default async function VerifyEmailPage({
             <div>
               <label
                 htmlFor="email"
-                className="mb-1 block text-sm font-medium text-gray-700"
+                className="mb-1 block text-sm font-medium text-foreground"
               >
                 Email address
               </label>
@@ -156,14 +156,14 @@ export default async function VerifyEmailPage({
         <div className="mt-6 flex flex-col gap-3 text-center">
           <Link
             href="/login"
-            className="inline-flex min-h-11 items-center text-sm text-gray-700 underline hover:text-black"
+            className="inline-flex min-h-11 items-center text-sm text-foreground underline hover:text-primary"
           >
             Back to Login
           </Link>
 
           <Link
             href="/forgot-password"
-            className="text-sm text-gray-500 underline hover:text-black"
+            className="text-sm text-muted-foreground underline hover:text-primary"
           >
             Forgot password?
           </Link>

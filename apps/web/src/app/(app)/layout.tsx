@@ -1,3 +1,5 @@
+import { Suspense } from "react";
+import { ProductUpdatesBanner } from "@/features/updates/banner";
 import { SessionRefresh } from "@/components/auth/session-refresh";
 import Link from "next/link";
 import type { Metadata } from "next";
@@ -98,12 +100,17 @@ export default async function AppLayout({
   return (
     <WorkspaceAccessProvider access={{ orgFeatures: session.orgFeatures, userId: session.userId, orgRolePolicy: session.orgRolePolicy, grantedPermissions: session.grantedPermissions, platformRole: session.platformRole, activeOrgRole: session.activeOrgRole, activeOrgId: session.activeOrgId, membershipScope: session.membershipScope }}>
     <ProfilePictureProvider url={user?.profileImageUrl ?? null}>
-    <div className="estate-workspace app-mobile-canvas app-sensitive-surface ed-mobile-surface relative min-h-dvh w-full min-w-0 overflow-x-hidden">
+    <div data-workspace-role={pathname.startsWith("/platform") ? "PLATFORM_ADMIN" : session.activeOrgRole ?? undefined} className="estate-workspace app-mobile-canvas app-sensitive-surface ed-mobile-surface relative min-h-dvh w-full min-w-0 overflow-x-hidden">
       <WorkspaceThemeScope />
       <SensitiveDataWatermark orgLabel={orgLabel} timestamp={new Date().toISOString()} />
       {isSecurityGateRoute ? null : <SessionRefresh />}
       {children}
-      {isSecurityGateRoute ? null : <Link href="/dashboard/help" aria-label="Help and support for my workspace" className="fixed bottom-24 right-4 z-40 inline-flex min-h-11 items-center rounded-full border border-border bg-card px-4 text-sm font-semibold text-foreground shadow-md lg:bottom-6">Help</Link>}
+      {!isSecurityGateRoute && <Suspense fallback={null}><ProductUpdatesBanner userId={session.userId} /></Suspense>}
+      {isSecurityGateRoute ? null : (
+        <div className="flex justify-end px-4 pb-[calc(6rem+env(safe-area-inset-bottom))] lg:px-8 lg:pb-6">
+          <Link href="/dashboard/help" aria-label="Help and support for my workspace" className="inline-flex min-h-11 items-center rounded-xl border border-border bg-card px-4 text-sm font-semibold text-foreground">Help</Link>
+        </div>
+      )}
       {isSecurityGateRoute ? null : <PwaAppBadgeSync />}
       {isSecurityGateRoute ? null : <AppActionFeedback />}
       <WorkspaceLiveUpdates key={`${session.userId}:${session.activeOrgId}:${session.platformRole}:${session.activeOrgRole}`} />

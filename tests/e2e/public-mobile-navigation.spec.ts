@@ -55,11 +55,11 @@ test("public tablet fields keep readable text and minimum height", async ({ page
   }
 });
 
-test("shared public actions fit mobile layouts in both themes", async ({ page }) => {
+test("shared public actions fit phone, tablet, and desktop layouts in both themes", async ({ page }) => {
   test.setTimeout(180_000);
-  for (const width of [360, 390, 768]) {
+  for (const width of [360, 390, 768, 1440]) {
     await page.setViewportSize({ width, height: 844 });
-    for (const path of ["/", "/pricing", "/services", "/contact", "/property-management-software-middle-east"]) {
+    for (const path of ["/", "/pricing", "/faq", "/services", "/contact", "/property-management-software-middle-east"]) {
       await page.goto(path);
       for (const dark of [false, true]) {
         await page.evaluate(value => {
@@ -80,4 +80,34 @@ test("shared public actions fit mobile layouts in both themes", async ({ page })
       }
     }
   }
+});
+
+test("shared public layouts keep FAQ disclosure and the rent preview keyboard accessible", async ({ page }) => {
+  for (const [path, question, answer] of [
+    ["/", "Can I see a demo before starting?", "guided demo using sample data"],
+    ["/pricing", "What happens after I choose a plan?", "Free creates the workspace"],
+    ["/faq", "What is EstateDesk?", "EstateDesk is Kenya-built property management software"],
+  ]) {
+    await page.goto(path);
+    const main = page.getByRole("main");
+    await expect(main).toHaveCount(1);
+    const disclosure = main.locator("summary").filter({ hasText: question });
+    await disclosure.focus();
+    await expect(disclosure).toBeFocused();
+    await page.keyboard.press("Enter");
+    await expect(main.getByText(answer, { exact: false })).toBeVisible();
+    await page.keyboard.press("Space");
+    await expect(main.getByText(answer, { exact: false })).toBeHidden();
+  }
+
+  await page.goto("/");
+  const preview = page.getByRole("region", { name: "See what happens when rent comes in" });
+  const balance = preview.locator("dl > div").filter({ hasText: "Outstanding balance" }).locator("dd");
+  await expect(balance).toHaveText("KES 24,000");
+  const payment = preview.getByRole("button");
+  await payment.focus();
+  await page.keyboard.press("Enter");
+  await expect(balance).toHaveText("KES 6,000");
+  await page.keyboard.press("Enter");
+  await expect(balance).toHaveText("KES 24,000");
 });

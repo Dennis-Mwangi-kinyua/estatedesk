@@ -61,9 +61,9 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ c
             </nav>
           </div>
         </header>
-        <ProductUpdatesBanner userId={session.userId} audience="PROVIDER" />
+        <ProductUpdatesBanner userId={session.userId} />
         <main className="mx-auto max-w-7xl space-y-8 px-4 py-8 sm:px-6">
-          <section className={`${panelClass} overflow-hidden bg-gradient-to-br from-card via-card to-primary/5`}>
+          <section className={`${panelClass} workspace-masthead overflow-hidden`} data-workspace-role="PROVIDER">
             <div className="flex flex-col gap-6 md:flex-row md:items-center md:justify-between">
               <div className="flex items-center gap-4">
                 <div className="grid h-16 w-16 shrink-0 place-items-center rounded-2xl bg-primary/10 text-xl font-bold text-primary"><ProfileAvatar name={session.fullName} /></div>

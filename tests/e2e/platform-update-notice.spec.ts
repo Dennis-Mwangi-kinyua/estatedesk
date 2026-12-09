@@ -4,14 +4,14 @@ import { hash } from "bcryptjs";
 import { PrismaClient } from "@prisma/client";
 import { PrismaPg } from "@prisma/adapter-pg";
 import { configureTestDatabase } from "../integration/database-safety";
-import { PRODUCT_UPDATES_DISMISSED_ID } from "../../apps/web/src/features/updates/catalog";
+import { PRODUCT_UPDATES } from "../../apps/web/src/features/updates/catalog";
 
 test("platform admins publish an EAT update window visible to users and can withdraw it", async ({ page, browser }) => {
   test.skip(!process.env.TEST_DATABASE_URL, "Requires an isolated local test database");
   const db = new PrismaClient({ adapter: new PrismaPg({ connectionString: configureTestDatabase()! }) });
   const email = `updates-${randomUUID()}@example.test`;
   const user = await db.user.create({ data: { email, fullName: "Update administrator", passwordHash: await hash("test-updates-password", 10), platformRole: "PLATFORM_ADMIN" } });
-  await db.productUpdateRead.create({ data: { userId: user.id, updateId: PRODUCT_UPDATES_DISMISSED_ID } });
+  await db.productUpdateRead.createMany({ data: PRODUCT_UPDATES.map(update => ({ userId: user.id, updateId: update.id })), skipDuplicates: true });
   const visitor = await browser.newContext();
   try {
     await page.goto("/login");

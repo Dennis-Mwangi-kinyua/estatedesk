@@ -1,3 +1,4 @@
+import { mobileTheme } from "../design-tokens";
 import { useMemo, useState } from "react";
 import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import type { NativeWorkspaceRecord } from "@estatedesk/contracts/mobile";
@@ -39,19 +40,19 @@ export function NativeRecordList({ records, emoji, open, title, cards = false }:
 }
 
 const s = StyleSheet.create({
-  list: { borderRadius: 20, backgroundColor: "#fff", borderWidth: 1, borderColor: "#dce6e0", overflow: "hidden" },
+  list: { borderRadius: 20, backgroundColor: mobileTheme.color.surface, borderWidth: 1, borderColor: mobileTheme.color.border, overflow: "hidden" },
   record: { padding: 20, gap: 14, minHeight: 100 },
-  card: { borderRadius: 18, borderWidth: 1, borderColor: "#dce6e0", backgroundColor: "#fff", minWidth: 0, padding: 16 },
+  card: { borderRadius: 18, borderWidth: 1, borderColor: mobileTheme.color.border, backgroundColor: mobileTheme.color.surface, minWidth: 0, padding: 16 },
   border: { borderTopWidth: 1, borderTopColor: "#e5ece7" },
-  pressed: { backgroundColor: "#edf5f0" },
+  pressed: { backgroundColor: mobileTheme.color.surface },
   heading: { flexDirection: "row", gap: 12, alignItems: "center" },
   identity: { flex: 1, minWidth: 0, gap: 4 },
   preview: { flexDirection: "row", flexWrap: "wrap", gap: 16 },
   previewField: { flexGrow: 1, flexBasis: 120, minWidth: 0, gap: 4 },
   cardField: { flexBasis: 80, flexShrink: 1 },
   open: { color: "#14634e", fontSize: 12, fontWeight: "600", marginTop: "auto" },
-  chip: { paddingHorizontal: 16, paddingVertical: 12, minHeight: 44, borderRadius: 24, borderWidth: 1, borderColor: "#dce6e0", backgroundColor: "#fff", justifyContent: "center" },
+  chip: { paddingHorizontal: 16, paddingVertical: 12, minHeight: 44, borderRadius: 24, borderWidth: 1, borderColor: mobileTheme.color.border, backgroundColor: mobileTheme.color.surface, justifyContent: "center" },
   selected: { backgroundColor: "#173e32", borderColor: "#173e32" },
-  chipText: { fontSize: 12, fontWeight: "600", color: "#436354" },
+  chipText: { fontSize: 12, fontWeight: "600", color: mobileTheme.color.text },
   selectedText: { color: "#fff" },
 });

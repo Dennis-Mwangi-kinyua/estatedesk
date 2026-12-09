@@ -12,26 +12,36 @@
 | iOS testing | Provisioned `.ipa` | Mobile installable builds workflow, preview profile |
 | iOS App Store/TestFlight | Signed production build | Mobile installable builds workflow, production profile |
 
-JavaScript bundle artifacts are separate from installable binaries. Neither workflow publishes a public release or submits to stores. iOS preview builds require registered device provisioning; an IPA cannot be installed arbitrarily on any iPhone.
+JavaScript bundle artifacts are separate from installable binaries. Installer builds remain separate from store submission. Publishing a stable GitHub release triggers an EAS Update for compatible native builds. iOS preview builds require registered device provisioning; an IPA cannot be installed arbitrarily on any iPhone.
 
 ## Configure mobile builds
 
 On an authenticated developer workstation, initialize/link the Expo project from `apps/mobile` using EAS CLI 18. Configure Android and iOS signing credentials interactively with `eas credentials` before running the non-interactive workflow. Apple provisioning requires the appropriate Apple developer access.
 
-Set the repository secret `EXPO_TOKEN` and repository variable `EXPO_PROJECT_ID`. The project ID must identify the same Expo project used to configure credentials. The app reads it in `app.config.ts`.
+Set the repository secret `EXPO_TOKEN` and repository variable `EXPO_PROJECT_ID`. The project ID must identify the same Expo project used to configure credentials. Set the same `EXPO_PROJECT_ID` in the EAS preview and production environments so the remote build embeds the update URL.
 
 Run **Mobile installable builds**, choose a platform and preview/production profile. The uploaded `mobile-build-results` JSON contains EAS build results and artifact URLs. Download the binary from the successful build; do not share credential material. EAS access and build capacity are prerequisites. Store submissions remain explicit separate operations.
 
 Preview and production builds use `https://estatedesk.co.ke`. Deploy and verify the matching backend first; never test destructive workflows against real customer records.
 
+### Coordinate app updates
+
+Set the release version with `npm run version:set -- <version>` before tagging the release commit as `v<version>`. The tag builds production iOS and Android binaries and desktop artifacts for Windows, macOS, and Linux. Deploy the matching backend and web UI from that commit. Desktop and installed web clients load the hosted UI, so web UI changes arrive on their next navigation or launch.
+
+Install and distribute an update-enabled native binary once for each platform. When a stable GitHub release is published, the workflow sends its JavaScript bundle to the EAS `production` channel. The Expo project must have a production environment with `EXPO_PUBLIC_API_URL=https://estatedesk.co.ke`. The runtime fingerprint gates compatibility with the installed binary. An app opens from its local bundle while it checks for an update and applies a downloaded update on a subsequent launch. Distribute new signed binaries through TestFlight/App Store and Google Play when the native runtime changes.
+
+### Tell users what changed
+
+For each user-visible change, add a notice to the [product update catalog](../apps/web/src/features/updates/catalog.ts) in the release commit. Use `ALL` for system-wide changes or list each affected role, such as `SUPER_ADMIN` and `LANDLORD`. Give each notice its own stable ID. Web, desktop and native apps share read receipts, so acknowledging an update on one device also clears it on the others after refresh.
+
 ## Desktop builds
 
-Run **Cross-platform artifacts**. Download the per-operating-system artifacts after each job succeeds. Current workflow artifacts are unsigned review builds. Public Windows releases require publisher signing; macOS releases require Developer ID signing/notarization and Gatekeeper acceptance. Configure publisher credentials through protected CI secrets before adding signing to release automation.
+Run **Cross-platform artifacts**. Download the per-operating-system artifacts after each job succeeds. Manual runs can produce unsigned review builds. Release tags require configured publisher certificate secrets for Windows and Developer ID signing and notarization on macOS.
 
 On a target development OS, `npm run desktop:package` writes to `apps/desktop/release`. Desktop loads the hosted backend. Windows and macOS use the hosted update feed after it is populated. Ubuntu package upgrades are manual.
 Upload the signed Windows setup executable to public HTTPS storage. Set `WINDOWS_DESKTOP_INSTALLER_URL` in the web deployment to the direct `.exe` URL, then rebuild the web app to enable the button on `/downloads`. Set `IOS_APP_STORE_URL` and `ANDROID_GOOGLE_PLAY_URL` to the published store listings as each mobile app launches. The Downloads page shows **Coming soon** for any platform without a valid release URL. Update the README download table when publishing each public link.
 
-On a target development OS, `npm run desktop:package` writes to `apps/desktop/release`. Desktop loads the hosted backend. Windows and macOS use the hosted update feed after it is populated. Ubuntu package upgrades are manual. The desktop app does not provide a local database or automatic binary updates.
+Publish signed installer payloads and their update manifests to the hosted desktop update feed. Linux package upgrades remain manual.
 
 ## Acceptance before distribution
 

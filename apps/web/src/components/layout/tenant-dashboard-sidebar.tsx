@@ -6,7 +6,7 @@ import { useCallback, useMemo, useRef } from "react";
 import { useNavigationDialog } from "@/components/navigation/use-navigation-dialog";
 import { usePathname } from "next/navigation";
 import { NavigationSections } from "@/components/navigation/navigation-sections";
-import { WORKSPACE_NAVIGATION } from "@/lib/navigation/workspace-navigation";
+import { activeNavigationHref, WORKSPACE_NAVIGATION } from "@/lib/navigation/workspace-navigation";
 import { X, ChevronRight } from "lucide-react";
 import { House as Home } from "@/components/shared/colored-icons";
 import { HoverPrefetchLink } from "@/components/navigation/app-links";
@@ -14,7 +14,6 @@ import { InAppHelpNav } from "@/components/help/in-app-help-nav";
 import { LogoutButton } from "./org-sidebar-parts";
 import {
   getTenantSidebarLinks,
-  isTenantActivePath,
   type TenantSidebarLink,
 } from "./tenant-sidebar-links";
 
@@ -49,17 +48,15 @@ function TenantSidebarBrand({
 
 function TenantSidebarNavItem({
   item,
-  pathname,
+  active,
   mobile = false,
   onNavigate,
 }: {
   item: TenantSidebarLink;
-  pathname: string;
+  active: boolean;
   mobile?: boolean;
   onNavigate?: () => void;
 }) {
-  const active = isTenantActivePath(pathname, item.href);
-
   if (mobile) {
     return (
       <HoverPrefetchLink
@@ -133,6 +130,8 @@ export function TenantDashboardSidebar({
     [hasActiveLease, hasVisitorAccess, access],
   );
 
+  const activeHref = activeNavigationHref(pathname, visibleLinks);
+
   const closeMobile = useCallback(() => {
     setMobileOpen(false);
   }, [setMobileOpen]);
@@ -148,7 +147,7 @@ export function TenantDashboardSidebar({
 
         <nav aria-label="Tenant navigation" className="flex-1 space-y-1 overflow-y-auto px-3 py-4">
           <NavigationSections items={visibleLinks} sections={WORKSPACE_NAVIGATION.tenant}
-            renderItem={item => <TenantSidebarNavItem item={item} pathname={pathname} />} />
+            renderItem={item => <TenantSidebarNavItem item={item} active={item.href === activeHref} />} />
         </nav>
 
         <div className="space-y-2 p-4">
@@ -207,7 +206,7 @@ export function TenantDashboardSidebar({
             <nav aria-label="Tenant navigation" className="ios-scroll min-h-0 flex-1 overflow-y-auto px-3 py-4 overscroll-contain">
               <div className="space-y-2 pb-2">
                 <NavigationSections items={visibleLinks} sections={WORKSPACE_NAVIGATION.tenant}
-                  renderItem={item => <TenantSidebarNavItem item={item} pathname={pathname} mobile onNavigate={closeMobile} />} />
+                  renderItem={item => <TenantSidebarNavItem item={item} active={item.href === activeHref} mobile onNavigate={closeMobile} />} />
               </div>
             </nav>
 

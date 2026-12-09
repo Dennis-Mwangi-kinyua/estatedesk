@@ -54,9 +54,9 @@ export default async function TenantRewardsPage() {
 
   if (!tenant) {
     return (
-      <main className="p-6 text-sm text-muted-foreground">
+      <div className="p-6 text-sm text-muted-foreground">
         Tenant profile not found.
-      </main>
+      </div>
     );
   }
 

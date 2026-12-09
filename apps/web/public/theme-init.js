@@ -18,6 +18,9 @@
     root.style.colorScheme = resolvedTheme;
     root.dataset.theme = theme;
     root.dataset.resolvedTheme = resolvedTheme;
+    document.querySelectorAll?.('meta[name="theme-color"]').forEach(meta => {
+      meta.content = resolvedTheme === "dark" ? "#000000" : "#ffffff";
+    });
     document.cookie =
       cookieName +
       "=" +
@@ -30,4 +33,4 @@
     document.documentElement.style.colorScheme = "light";
   }
 })();
-(function(){try{var standalone=window.matchMedia("(display-mode: standalone)").matches||window.navigator.standalone===true;if(standalone){document.documentElement.dataset.pwaLaunch="visible";document.documentElement.dataset.pwaLaunchStartedAt=String(performance.now());var dark=document.documentElement.classList.contains("dark");var color=dark?"#020617":"#f8fafc";document.querySelectorAll('meta[name="theme-color"]').forEach(function(meta){meta.setAttribute("content",color)})}}catch{}})();
+(function(){try{var standalone=window.matchMedia("(display-mode: standalone)").matches||window.navigator.standalone===true;if(standalone){document.documentElement.dataset.pwaLaunch="visible";document.documentElement.dataset.pwaLaunchStartedAt=String(performance.now());}}catch{}})();

@@ -4,6 +4,7 @@ import { ArrowLeft, ArrowRight, Building2 } from "lucide-react";
 import { HeaderThemeToggle } from "@/components/theme/theme-toggle";
 import { VisualSticker } from "@/components/shared/visual-sticker";
 import { PublicAccessFooter } from "@/components/marketing/public-access-footer";
+import { PublicContainer } from "@/components/marketing/public-container";
 import { getUserSession } from "@/lib/auth/session";
 import { DEMO_DURATION } from "@/lib/sales/demo-policy";
 import { RegisterRequestForm } from "./register-request-form";
@@ -99,10 +100,10 @@ export default async function RegisterPage({
   const initialPlan = plan === "CUSTOM" ? "ENTERPRISE" : plan;
 
   return (
-    <div className="ed-theme-page flex min-h-dvh min-w-0 flex-col">
+    <div className="flex min-h-dvh min-w-0 flex-col bg-background text-foreground">
       <RegisterStatusToast message={message} />
       <header className="sticky top-0 z-30 border-b border-border bg-card/95 backdrop-blur-xl">
-        <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-x-3 gap-y-2 px-4 py-2.5 sm:px-6">
+        <PublicContainer width="wide" className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2 py-2.5 lg:px-6">
           <Link href="/" className="inline-flex min-h-11 min-w-0 items-center gap-2.5 rounded-lg font-semibold tracking-tight">
             <span className="grid size-9 shrink-0 place-items-center rounded-xl bg-accent text-accent-foreground">
               <Building2 aria-hidden="true" className="size-5" />
@@ -120,12 +121,12 @@ export default async function RegisterPage({
               <Link href="/login" className="inline-flex min-h-11 items-center rounded-xl border border-border bg-card px-3 text-sm font-semibold hover:bg-muted">Sign in</Link>
             )}
           </nav>
-        </div>
+        </PublicContainer>
       </header>
 
       <main className="flex-1">
         <section className="border-b border-border bg-gradient-to-b from-accent/60 to-background">
-          <div className="mx-auto grid max-w-7xl items-start gap-7 px-4 py-7 sm:px-6 sm:py-10 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.05fr)] lg:gap-12 lg:py-14">
+          <PublicContainer width="wide" className="grid items-start gap-7 py-7 sm:py-10 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.05fr)] lg:gap-12 lg:px-6 lg:py-14">
             <div className="min-w-0">
               <p className="text-sm font-semibold text-primary">{demo ? "Guided EstateDesk demo" : "EstateDesk workspace"}</p>
               <h1 data-heading-icon="custom" className="mt-2 max-w-xl text-3xl font-semibold leading-tight tracking-tight sm:text-5xl">
@@ -168,23 +169,25 @@ export default async function RegisterPage({
               </header>
               <RegisterRequestForm referralCode={referralCode} initialPlan={initialPlan} demo={demo} />
             </section>
-          </div>
+          </PublicContainer>
         </section>
 
-        <section aria-labelledby="registration-capabilities" className="mx-auto max-w-7xl px-4 py-8 sm:px-6 sm:py-12">
-          <h2 id="registration-capabilities" className="text-2xl font-semibold tracking-tight">{demo ? "What we can cover" : "What you can manage"}</h2>
-          <ul className="mt-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-            {capabilities.map(({ label, title, description }) => (
-              <li key={title} className="rounded-xl border border-border bg-card p-4">
-                <VisualSticker label={label} size="xs" />
-                <h3 className="mt-3 font-semibold">{title}</h3>
-                <p className="mt-1 text-sm leading-6 text-muted-foreground">{description}</p>
-              </li>
-            ))}
-          </ul>
-          <Link href="/services" className="mt-4 inline-flex min-h-11 items-center gap-2 rounded-md text-sm font-semibold text-primary hover:underline">
-            Explore the platform <ArrowRight aria-hidden="true" className="size-4" />
-          </Link>
+        <section aria-labelledby="registration-capabilities">
+          <PublicContainer width="wide" className="py-8 sm:py-12 lg:px-6">
+            <h2 id="registration-capabilities" className="text-2xl font-semibold tracking-tight">{demo ? "What we can cover" : "What you can manage"}</h2>
+            <ul className="mt-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+              {capabilities.map(({ label, title, description }) => (
+                <li key={title} className="rounded-xl border border-border bg-card p-4">
+                  <VisualSticker label={label} size="xs" />
+                  <h3 className="mt-3 font-semibold">{title}</h3>
+                  <p className="mt-1 text-sm leading-6 text-muted-foreground">{description}</p>
+                </li>
+              ))}
+            </ul>
+            <Link href="/services" className="mt-4 inline-flex min-h-11 items-center gap-2 rounded-md text-sm font-semibold text-primary hover:underline">
+              Explore the platform <ArrowRight aria-hidden="true" className="size-4" />
+            </Link>
+          </PublicContainer>
         </section>
       </main>
       <PublicAccessFooter compact />

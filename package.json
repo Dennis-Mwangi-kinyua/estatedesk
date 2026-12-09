@@ -1,6 +1,6 @@
 {
   "name": "estatedesk",
-  "version": "0.2.2",
+  "version": "0.2.3",
   "private": true,
   "workspaces": [
     "apps/*",
@@ -109,7 +109,7 @@
       "effect": "^3.22.1"
     },
     "@expo/fingerprint": {
-      "minimatch": "^11.0.1"
+      "minimatch": "^11.0.12"
     },
     "prisma": {
       "mysql2": "^3.24.6"

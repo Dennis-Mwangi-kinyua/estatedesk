@@ -1,5 +1,6 @@
 import { InAppGuideLink } from "@/components/help/in-app-guide-link";
 import {
+  caretakerCardGridClassName,
   panelShellClassName,
   SectionIntro,
 } from "@/app/(app)/dashboard/caretaker/_components/caretaker-ui";
@@ -39,7 +40,7 @@ export function InspectionsList({ inspections }: InspectionsListProps) {
             </div>
           </div>
         ) : (
-          <div className="caretaker-card-grid">
+          <div className={caretakerCardGridClassName}>
             {inspections.map((inspection) => (
               <InspectionCard key={inspection.id} inspection={inspection} />
             ))}

@@ -14,7 +14,7 @@ export function PlatformDashboard({ data }: { data: PlatformDashboardData }) {
   return (
     <div className="platform-glass-dashboard min-h-full text-slate-900 dark:text-slate-100">
       <div className="mx-auto flex w-full max-w-[1600px] flex-col gap-5 px-3 py-4 sm:px-4 lg:px-6 lg:py-6">
-        <section className="platform-dashboard-intro pb-1">
+        <section className="platform-dashboard-intro workspace-masthead border border-border p-5 sm:p-7">
           <PlatformDashboardHeading />
         </section>
         <PlatformDashboardMetrics data={data} />
@@ -23,7 +23,6 @@ export function PlatformDashboard({ data }: { data: PlatformDashboardData }) {
           recentOnboardingRequests={recentOnboardingRequests}
         />
         <PendingDataExportAlert count={data.pendingDataExportCount} requests={data.recentDataExportRequests} />
-        <PlatformActionAlerts counts={data.actionCounts ?? {overdue:0,upgrades:0,countersignatures:0}} />
         <PlatformActionAlerts counts={data.actionCounts ?? {overdue:0,upgrades:0,countersignatures:0}} />
 
         <PlatformDashboardAside data={data} />

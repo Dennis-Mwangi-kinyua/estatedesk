@@ -30,3 +30,15 @@ test("invalidating reads during account or organization changes cannot erase a n
   assert.equal(shared, current); releaseNew("new organization");
   assert.equal(await current, "new organization");
 });
+
+test("only opted-in reads reuse successful results and invalidation drops them", async () => {
+  const reads = createRequestCoalescer();
+  let calls = 0;
+  const fetchDashboard = async () => ++calls;
+
+  assert.equal(await reads.run("dashboard", fetchDashboard, 15_000), 1);
+  assert.equal(await reads.run("dashboard", fetchDashboard, 15_000), 1);
+  assert.equal(await reads.run("another-account:dashboard", fetchDashboard, 15_000), 2);
+  reads.clear();
+  assert.equal(await reads.run("dashboard", fetchDashboard, 15_000), 3);
+});

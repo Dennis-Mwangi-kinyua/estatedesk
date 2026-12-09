@@ -51,8 +51,8 @@ test("signed-in native collections share scoped follow-ups, promises and approve
   await action("collection.remind",{channel:"IN_APP",approved:"on"});
   expect(await db.notification.count({where:{orgId:org.id,type:"RENT_OVERDUE_REMINDER",status:"SENT"}})).toBe(1);
   const denied=await request.get(`/api/mobile/workspace/action?${new URLSearchParams({...base,actionId:"collection.assign",recordId:foreign.id})}`,{headers});expect(denied.status()).toBe(403);
-  const {PRODUCT_UPDATES_DISMISSED_ID}=await import("../../apps/web/src/features/updates/catalog");
-  await db.productUpdateRead.create({data:{userId:staff.id,updateId:PRODUCT_UPDATES_DISMISSED_ID}});
+  const {PRODUCT_UPDATES}=await import("../../apps/web/src/features/updates/catalog");
+  await db.productUpdateRead.createMany({data:PRODUCT_UPDATES.map(update => ({userId:staff.id,updateId:update.id})),skipDuplicates:true});
   await context.addCookies([{name,value:token,url:productionBackend?baseURL!.replace(/^http:/,"https:"):baseURL!,httpOnly:true,secure:productionBackend}]);await page.setViewportSize({width:320,height:800});
   await page.goto(path);await expect(page.getByRole("heading",{name:"Collections today",exact:true})).toBeVisible();
   await expect(page.getByRole("heading",{name:"Native collection tenant",exact:true})).toBeVisible();

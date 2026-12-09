@@ -79,6 +79,7 @@ for (const deviceTheme of ["light", "dark"] as const) {
       <body class="estate-glass-system"><header class="modern-public-header"></header>
       ${["public", "workspace"].map(scope => `<main class="${scope === "workspace" ? "estate-workspace org-theme-content" : ""}">
         <article id="${scope}-card" class="bg-card text-card-foreground">Card</article>
+        <article id="${scope}-legacy-card" class="border border-emerald-200 bg-emerald-50 text-emerald-700">Legacy card</article>
         <article id="${scope}-explicit" class="bg-white text-slate-950 dark:bg-slate-900 dark:text-white">Explicit colors</article>
         <a id="${scope}-inverse" class="bg-slate-950 text-white dark:bg-white dark:text-slate-950">Inverse action</a>
         <input id="${scope}-input" class="bg-background text-foreground" value="Input">
@@ -87,7 +88,8 @@ for (const deviceTheme of ["light", "dark"] as const) {
     for (const theme of ["light", "dark", "light"] as const) {
       await page.evaluate(value => document.documentElement.className = value, theme);
       for (const scope of ["public", "workspace"]) {
-        await expect(page.locator(`#${scope}-card`)).toHaveCSS("background-color", theme === "dark" ? "rgb(25, 43, 36)" : "rgb(255, 255, 255)");
+        await expect(page.locator(`#${scope}-card`)).toHaveCSS("background-color", theme === "dark" ? "rgb(0, 0, 0)" : "rgb(255, 255, 255)");
+        await expect(page.locator(`#${scope}-legacy-card`)).toHaveCSS("background-color", theme === "dark" ? "rgb(0, 0, 0)" : "rgb(255, 255, 255)");
         const contrasts = await page.evaluate(scope => {
           const canvas = document.createElement("canvas");
           canvas.width = canvas.height = 1;
@@ -100,7 +102,7 @@ for (const deviceTheme of ["light", "dark"] as const) {
               .map(value => value / 255).map(value => value <= .04045 ? value / 12.92 : ((value + .055) / 1.055) ** 2.4)
               .reduce((sum, value, index) => sum + value * [.2126, .7152, .0722][index], 0);
           };
-          return ["card", "explicit", "inverse", "input", "button"].map(id => {
+          return ["card", "legacy-card", "explicit", "inverse", "input", "button"].map(id => {
             const element = document.getElementById(`${scope}-${id}`)!;
             const text = getComputedStyle(element.firstElementChild ?? element).color;
             const background = getComputedStyle(element).backgroundColor;
@@ -119,7 +121,7 @@ for (const theme of ['light', 'dark']) {
     await page.setContent(`<html class="${theme}"><head><meta name="viewport" content="width=device-width, initial-scale=1"><style>${css}</style></head><body class="estate-glass-system"><main class="estate-workspace" style="padding:24px"><h1>EstateDesk</h1><p>Your properties. One clear workspace.</p><div style="display:flex;gap:12px;flex-wrap:wrap">${['default','outline','secondary','ghost','destructive'].map(variant => `<button data-slot="button" data-workspace-action="true" data-variant="${variant}">${variant}</button>`).join('')}</div><label>Property name<input aria-label="Property name"></label></main></body></html>`);
     const primary = page.locator('[data-variant="default"]');
     await expect(primary).toHaveCSS('background-color', theme === 'light' ? 'rgb(20, 99, 78)' : 'rgb(121, 213, 180)');
-    await expect(page.locator('[data-variant="outline"]')).toHaveCSS('background-color', theme === 'light' ? 'rgb(255, 255, 255)' : 'rgb(25, 43, 36)');
+    await expect(page.locator('[data-variant="outline"]')).toHaveCSS('background-color', theme === 'light' ? 'rgb(255, 255, 255)' : 'rgb(0, 0, 0)');
     await expect(page.locator('[data-variant="ghost"]')).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
     await page.keyboard.press('Tab');
     await expect(primary).toBeFocused();

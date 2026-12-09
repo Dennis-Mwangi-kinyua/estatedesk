@@ -17,8 +17,8 @@ export default function manifest(): MetadataRoute.Manifest {
     display_override: ["standalone", "minimal-ui", "browser"],
     prefer_related_applications: false,
     // Neutral launch chrome hands off cleanly to the in-app loading screen.
-    background_color: "#f3f6f3",
-    theme_color: "#14634e",
+    background_color: "#ffffff",
+    theme_color: "#ffffff",
     orientation: "any",
     categories: ["business", "productivity", "finance"],
     icons: [

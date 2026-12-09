@@ -1,23 +1,12 @@
-import { prisma } from "@/lib/prisma";
-import { PRODUCT_UPDATES_DISMISSED_ID, updatesForAudience, type UpdateAudience } from "./catalog";
-import { ProductUpdatesDialog } from "./dialog";
+import { unreadProductUpdates } from "./service";
+import { ProductUpdatesFeed } from "./feed";
 
-export async function ProductUpdatesBanner({ userId, audience }: { userId: string; audience: UpdateAudience }) {
-  const relevant = updatesForAudience(audience);
-  if (!relevant.length) return null;
-  let read: { updateId: string }[];
+export async function ProductUpdatesBanner({ userId }: { userId: string }) {
   try {
-    read = await prisma.productUpdateRead.findMany({
-      where: { userId, updateId: { in: [PRODUCT_UPDATES_DISMISSED_ID, ...relevant.map(update => update.id)] } },
-      select: { updateId: true },
-    });
+    const updates = await unreadProductUpdates(userId);
+    return <ProductUpdatesFeed key={userId} initialUpdates={updates} />;
   } catch (error) {
-    console.error("[ProductUpdatesBanner] update reads unavailable", error);
-    return null;
+    console.error("[ProductUpdatesBanner] updates unavailable", error);
+    return <ProductUpdatesFeed key={userId} initialUpdates={[]} />;
   }
-  const seen = new Set(read.map(item => item.updateId));
-  if (seen.has(PRODUCT_UPDATES_DISMISSED_ID)) return null;
-  const unread = relevant.filter(update => !seen.has(update.id));
-  if (!unread.length) return null;
-  return <ProductUpdatesDialog audience={audience} updates={unread} />;
 }

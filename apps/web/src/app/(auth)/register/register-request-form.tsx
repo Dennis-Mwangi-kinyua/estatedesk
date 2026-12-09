@@ -5,6 +5,7 @@ import Link from "next/link";
 import { ArrowRight } from "lucide-react";
 import { ReferralCodeField } from "@/components/marketing/referral-code-field";
 import { PasswordField } from "@/components/auth/password-field";
+import { Button } from "@/components/ui/button";
 import { registerAction, type OnboardingRequestState } from "./actions";
 
 import { DEMO_DURATION } from "@/lib/sales/demo-policy";
@@ -49,10 +50,10 @@ export function RegisterRequestForm({ referralCode, initialPlan = "FREE", demo =
         <PasswordField label="Confirm password" name="confirmPassword" autoComplete="new-password" required minLength={12} shellClassName="flex h-11 items-center gap-2 rounded-lg border border-input bg-background px-3" />
         <label className="flex items-start gap-2 text-sm leading-6 text-foreground"><input name="acceptTerms" value="yes" type="checkbox" required className="mt-1" /><span>I agree to the <Link href="/terms" className="font-semibold underline">terms of service</Link> and <Link href="/privacy" className="font-semibold underline">privacy policy</Link>.</span></label>
       </> : null}
-      <button type="submit" disabled={pending} className="inline-flex h-12 w-full items-center justify-center gap-2 rounded-lg bg-primary px-4 text-sm font-semibold text-primary-foreground transition hover:bg-[var(--ed-brandHover)] disabled:opacity-50">
+      <Button type="submit" size="lg" disabled={pending} className="h-auto min-h-12 w-full whitespace-normal py-2">
         {pending ? "Working…" : demo ? "Request my free demo" : free ? "Create workspace and sign in" : "Submit access request"}
-        <ArrowRight className="h-4 w-4" />
-      </button>
+        <ArrowRight aria-hidden="true" className="h-4 w-4" />
+      </Button>
     </form>
   </div>;
 }

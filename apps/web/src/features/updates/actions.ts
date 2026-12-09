@@ -1,23 +1,16 @@
 "use server";
-import { revalidatePath } from "next/cache";
+
 import { requireUserSession } from "@/lib/auth/session";
-import { prisma } from "@/lib/prisma";
-import { PRODUCT_UPDATES_DISMISSED_ID, updatesForAudience, type UpdateAudience } from "./catalog";
-import type { ProviderActionState } from "@/features/providers/actions";
-export async function acknowledgeProductUpdates(_state: ProviderActionState, form: FormData): Promise<ProviderActionState> {
+import { markProductUpdatesRead } from "./service";
+
+export async function acknowledgeProductUpdates(_state: { message?: string; error?: string }, form: FormData): Promise<{ error?: string; message?: string }> {
   const session = await requireUserSession();
-  const audience = form.get("audience") as UpdateAudience;
-  const isPlatform = ["SUPER_ADMIN", "PLATFORM_ADMIN"].includes(session.platformRole);
-  const provider = audience === "PROVIDER" ? await prisma.serviceProvider.findFirst({ where: { userId: session.userId, status: { in: ["ACTIVE", "FLAGGED"] } }, select: { id: true } }) : null;
-  const allowed = audience === "PROVIDER" ? Boolean(provider) : isPlatform ? audience === session.platformRole : audience === session.activeOrgRole;
-  if (!allowed) return { error: "These updates are not available for your account role." };
-  const ids = [PRODUCT_UPDATES_DISMISSED_ID, ...updatesForAudience(audience).map(update => update.id)];
+  const ids = form.getAll("updateId").filter((value): value is string => typeof value === "string");
   try {
-    await prisma.productUpdateRead.createMany({ data: ids.map(updateId => ({ userId: session.userId, updateId })), skipDuplicates: true });
+    await markProductUpdatesRead(session.userId, ids);
+    return { message: "Updates marked as read." };
   } catch (error) {
-    console.error("[ProductUpdates] dismissal could not be saved", error);
-    return { error: "Could not save your dismissal. Please try closing again." };
+    console.error("[ProductUpdates] acknowledgement failed", error);
+    return { error: "Could not mark updates as read. Try again." };
   }
-  revalidatePath("/", "layout");
-  return { message: "Updates dismissed permanently." };
 }

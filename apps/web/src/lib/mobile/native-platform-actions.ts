@@ -1,4 +1,5 @@
 import "server-only";
+import { changeMembershipRole, organizationRoleChoices } from "@/features/platform-users/change-membership-role";
 import { GET as downloadOrganizationExport } from "@/app/api/platform/data-exports/[slug]/download/route";
 import { randomUUID } from "node:crypto";
 import type { AppSession } from "@/lib/auth/session";
@@ -109,6 +110,27 @@ async function recordFor(spec: Spec, recordId: string | undefined): Promise<Acti
 }
 
 export async function nativePlatformActionDefinition(session: AppSession, path: string, id: string, recordId?: string): Promise<NativeActionDefinition | null> {
+  if (path === "/platform/users" && id === "user.membership-role") {
+    if (session.platformRole !== "SUPER_ADMIN" || !recordId || recordId === session.userId) return null;
+    const memberships = await prisma.membership.findMany({
+      where: { userId: recordId, deactivatedAt: null, employmentEndedAt: null,
+        org: { status: "ACTIVE", deletedAt: null }, user: { status: "ACTIVE", deletedAt: null, isRootSuperAdmin: false } },
+      select: { id: true, role: true, scopeType: true, scopeId: true, org: { select: { name: true } } },
+      orderBy: { createdAt: "desc" },
+    });
+    if (!memberships.length) return null;
+    return {
+      id, title: "Change organization role", description: "Choose the organization membership to update.",
+      submitLabel: "Save role", confirmation: "Save this role, clear its extra permissions and sign out sessions using this membership?",
+      groups: [{ id: "membership", title: "Organization membership", fields: [
+        field("membership", "Membership", { type: "select", required: true, options: memberships.map(m => ({
+          value: `${m.id}:${m.role}`, label: `${m.org.name} · ${m.role} · ${m.scopeType === "ORG" ? "Organization-wide" : `${m.scopeType} ${m.scopeId}`}`,
+        })) }),
+        field("role", "New role", { type: "select", required: true, options: choices(organizationRoleChoices) }),
+        field("currentPassword", "Your current password", { type: "password", required: true, maxLength: 1024 }),
+      ] }],
+    };
+  }
   const spec = specFor(path, id);
   if (!spec || path === "/platform/control" && session.platformRole !== "SUPER_ADMIN") return null;
   const record = await recordFor(spec, recordId);
@@ -156,6 +178,10 @@ export async function nativePlatformActionDefinition(session: AppSession, path: 
 
 /** Only named specs can execute; never accept an import path or function name from the client. */
 export async function executeNativePlatformAction(session: AppSession, path: string, id: string, recordId: string | undefined, form: FormData): Promise<NativeActionResult | null> {
+  if (path === "/platform/users" && id === "user.membership-role" && recordId) {
+    form.set("userId", recordId);
+    return { ok: true, message: await changeMembershipRole(session, form) };
+  }
   const spec = specFor(path, id);
   if (!spec || path === "/platform/control" && session.platformRole !== "SUPER_ADMIN") return null;
   const record = await recordFor(spec, recordId);

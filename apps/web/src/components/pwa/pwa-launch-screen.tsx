@@ -61,13 +61,13 @@ export function PwaLaunchScreen() {
   );
 }
 
-export function PwaLoadingCard({ slow = false }: { slow?: boolean }) {
+export function PwaLoadingCard({ slow = false, title = "Loading your workspace" }: { slow?: boolean; title?: string }) {
   return (
     <div className="pwa-loading-card">
       <div className="pwa-loading-card__icon" aria-hidden="true">
         <span className="pwa-launch-screen__spinner" />
       </div>
-      <p className="pwa-loading-card__title">Loading your workspace</p>
+      <p className="pwa-loading-card__title">{title}</p>
       <p className="pwa-loading-card__message">
         {slow
           ? "Still loading — your connection may be slow."

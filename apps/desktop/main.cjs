@@ -1,4 +1,4 @@
-const { app, BrowserWindow, dialog, Menu, Notification, Tray, session: electronSession, shell } = require("electron");
+const { app, BrowserWindow, dialog, Menu, Notification, Tray, nativeTheme, session: electronSession, shell } = require("electron");
 const path = require("node:path");
 const { installPermissions } = require("./permissions.cjs");
 const { appOrigin, trustedNavigation, externalUrl, publicRegistration } = require("./policy.cjs");
@@ -43,13 +43,17 @@ async function openSystemStatus() {
 function createWindow() {
   window = new BrowserWindow({
     title: "EstateDesk", width: 1280, height: 850, minWidth: 360, minHeight: 600,
-    backgroundColor: "#f3f6f3",
+    backgroundColor: nativeTheme.shouldUseDarkColors ? "#000000" : "#ffffff",
     webPreferences: {
       nodeIntegration: false, contextIsolation: true, sandbox: true,
       webSecurity: true, webviewTag: false, partition: "persist:estatedesk",
     },
   });
-  const contents = window.webContents;
+  const activeWindow = window;
+  const contents = activeWindow.webContents;
+  const startupUrl = pendingUrl ?? `${origin}/login?source=desktop`;
+  contents.on("did-start-loading", () => activeWindow.setProgressBar(2, { mode: "indeterminate" }));
+  contents.on("did-stop-loading", () => activeWindow.setProgressBar(-1));
   const session = contents.session;
   let externalPrompt = false;
   const openExternal = async value => {
@@ -68,11 +72,14 @@ function createWindow() {
   };
   const revokePermissions = installPermissions(session, contents, window, origin, dialog);
   let linkedWorkspace = pendingUrl;
+  let workspaceRequested = false;
   loadWorkspace = target => {
+    workspaceRequested = true;
     linkedWorkspace = target;
     void contents.loadURL(target).catch(() => {});
   };
   contents.on("did-navigate", (_event, url) => {
+    if (!trustedNavigation(url, origin)) return;
     const current = new URL(url);
     if (current.pathname === "/login") {
       revokePermissions();
@@ -98,19 +105,28 @@ function createWindow() {
     });
   }
   contents.on("will-attach-webview", event => event.preventDefault());
-  contents.on("did-fail-load", async (_event, code, _description, _url, mainFrame) => {
-    if (!mainFrame || code === -3 || window.isDestroyed()) return;
-    const result = await dialog.showMessageBox(window, {
+  contents.on("did-fail-load", async (_event, code, _description, url, mainFrame) => {
+    if (!mainFrame || code === -3 || activeWindow.isDestroyed() || !trustedNavigation(url, origin)) return;
+    const result = await dialog.showMessageBox(activeWindow, {
       type: "warning", title: "EstateDesk is unavailable",
       message: "Check your internet connection, then try again.", buttons: ["Retry", "Close", "System status"], cancelId: 1,
     });
-    if (window.isDestroyed()) return;
-    if (result.response === 0) void contents.loadURL(`${origin}/login?source=desktop`).catch(() => {});
+    if (activeWindow.isDestroyed()) return;
+    if (result.response === 0) void contents.loadURL(url).catch(() => {});
     else if (result.response === 2) void openSystemStatus();
-    else window.close();
+    else activeWindow.close();
   });
   pendingUrl = undefined;
-  void contents.loadURL(linkedWorkspace ?? `${origin}/login?source=desktop`).catch(() => {});
+  const showStartup = async () => {
+    session.preconnect({ url: origin, numSockets: 1 });
+    try {
+      await activeWindow.loadFile(path.join(__dirname, "loading.html"));
+    } catch {
+      // The hosted login can still load if the packaged splash is missing.
+    }
+    if (!activeWindow.isDestroyed() && !workspaceRequested) await contents.loadURL(startupUrl);
+  };
+  void showStartup().catch(() => {});
 }
 
 if (!app.requestSingleInstanceLock()) app.quit();

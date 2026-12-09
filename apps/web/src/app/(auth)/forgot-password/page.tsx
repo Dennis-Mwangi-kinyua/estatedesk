@@ -1,3 +1,4 @@
+import { AuthSubmitButton } from "../auth-submit-button";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { forgotPasswordAction } from "@/app/(auth)/forgot-password/actions";
@@ -13,6 +14,7 @@ export const metadata: Metadata = noIndexPageMetadata({
 type ForgotPasswordPageProps = {
   searchParams: Promise<{
     status?: string;
+    source?: string;
   }>;
 };
 
@@ -41,25 +43,27 @@ function getStatusMessage(status?: string) {
 export default async function ForgotPasswordPage({
   searchParams,
 }: ForgotPasswordPageProps) {
-  const { status } = await searchParams;
+  const { status, source } = await searchParams;
+  const appSource = source === "desktop" || source === "pwa" ? source : undefined;
   const feedback = getStatusMessage(status);
 
   return (
-    <main className="flex min-h-screen items-center justify-center bg-gray-50 px-4">
-      <div className="w-full max-w-md rounded-2xl bg-white p-8 shadow-md">
+    <main className="flex min-h-screen items-center justify-center bg-background px-4">
+      <div className="w-full max-w-md rounded-3xl border border-border bg-card p-8 shadow-sm">
         <div className="mb-6 text-center">
-          <h1 className="text-2xl font-bold text-gray-900">Forgot Password</h1>
-          <p className="mt-2 text-sm text-gray-600">
+          <h1 className="text-2xl font-bold text-foreground">Forgot Password</h1>
+          <p className="mt-2 text-sm text-muted-foreground">
             Enter your email address and we&apos;ll send you a password reset
             link.
           </p>
         </div>
 
         <form action={forgotPasswordAction} className="space-y-4">
+          {appSource && <input type="hidden" name="source" value={appSource} />}
           <div>
             <label
               htmlFor="email"
-              className="mb-1 block text-sm font-medium text-gray-700"
+              className="mb-1 block text-sm font-medium text-foreground"
             >
               Email address
             </label>
@@ -71,7 +75,7 @@ export default async function ForgotPasswordPage({
               required
               autoComplete="email"
               placeholder="you@example.com"
-              className="w-full rounded-lg border border-gray-300 px-4 py-3 text-sm outline-none focus:border-black"
+              className="w-full rounded-lg border border-gray-300 px-4 py-3 text-sm outline-none focus:border-foreground"
             />
           </div>
 
@@ -87,18 +91,13 @@ export default async function ForgotPasswordPage({
             </div>
           ) : null}
 
-          <button
-            type="submit"
-            className="w-full rounded-lg bg-black py-3 text-sm font-medium text-white hover:opacity-90"
-          >
-            Send Reset Link
-          </button>
+          <AuthSubmitButton label="Send Reset Link" pendingLabel="Sending reset link…" />
         </form>
 
         <div className="mt-6 text-center">
           <Link
-            href="/login"
-            className="inline-flex min-h-11 items-center text-sm text-gray-700 underline hover:text-black"
+            href={appSource ? `/login?source=${appSource}` : "/login"}
+            className="inline-flex min-h-11 items-center text-sm text-foreground underline hover:text-primary"
           >
             Back to Login
           </Link>

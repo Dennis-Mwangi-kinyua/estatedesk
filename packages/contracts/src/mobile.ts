@@ -219,3 +219,5 @@ export const mobileAccountDeletionSchema=z.object({status:z.enum(["NONE","REQUES
 export * from "./today";
 
 export { mobileImportKindSchema, mobileImportRequestSchema, mobileImportResultSchema, mobileImportTemplateSchema, type MobileImportKind, type MobileImportRequest, type MobileImportResult } from "./mobile-imports";
+
+export { productUpdatesSchema, type ProductUpdateNotice } from "./product-updates";

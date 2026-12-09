@@ -1,3 +1,4 @@
+import { productUpdatesSchema } from "@estatedesk/contracts/mobile";
 import { mobileImportResultSchema, mobileImportTemplateSchema } from "@estatedesk/contracts/mobile";
 import { storeRenewedSession } from "./session-renewal";
 import { mobileSecurityActivitySchema } from "@estatedesk/contracts/mobile";
@@ -61,11 +62,18 @@ export function systemStatusUrl() {
 async function request(path: string, options: { method?: string; body?: unknown; form?: FormData; anonymous?: boolean; guestToken?: string } = {}) {
   const origin = baseUrl();
   const sessionCookie = options.anonymous ? null : await readSessionCookie();
-  const vaultCookie = sessionCookie && /^\/workspace\/(screen|action)(\?|$)/.test(path) ? await SecureStore.getItemAsync(VAULT_KEY) : null;
-  const supportCookie = sessionCookie ? await SecureStore.getItemAsync(SUPPORT_KEY) : null;
+  const [vaultCookie, supportCookie] = sessionCookie ? await Promise.all([
+    /^\/workspace\/(screen|action)(\?|$)/.test(path) ? SecureStore.getItemAsync(VAULT_KEY) : null,
+    SecureStore.getItemAsync(SUPPORT_KEY),
+  ]) : [null, null];
   const cookie = [sessionCookie, vaultCookie, supportCookie].filter(Boolean).join("; ") || null;
   const send = () => sendRequest(origin, cookie, path, options);
-  if (!options.method || options.method === "GET") return reads.run(`${cookie ?? "anonymous"}:${options.guestToken ?? ""}\0${path}`, send);
+  if (!options.method || options.method === "GET") {
+    const pathname = path.split("?")[0];
+    const publicRead = pathname === "/legal" || pathname === "/vacancies" || pathname.startsWith("/vacancies/");
+    const cacheForMs = publicRead ? 60_000 : sessionCookie && pathname === "/workspace" && !supportCookie ? 15_000 : 0;
+    return reads.run(JSON.stringify([origin, cookie, options.guestToken, path]), send, cacheForMs);
+  }
   // Any mutation may change the organization, identity, or the records shown.
   reads.clear();
   return send().finally(() => reads.clear());
@@ -95,8 +103,8 @@ async function sendRequest(origin: string, cookie: string | null, path: string, 
     return await readMobileResponse(response);
   } catch (error) {
     if (error instanceof ApiError) {
+      if ([401, 403].includes(error.status)) reads.clear();
       if (error.status === 401 && !options.anonymous) {
-        reads.clear();
         await clearDrafts(); await clearDocumentCache(); await SecureStore.deleteItemAsync(SUPPORT_KEY); await SecureStore.deleteItemAsync(VAULT_KEY); await SecureStore.deleteItemAsync(PROFILE_KEY); await clearSessionCookie();
       }
       throw error;
@@ -109,8 +117,10 @@ export async function signIn(email: string, password: string, authenticatorCode?
   const result = mobileLoginResponseSchema.parse(await request("/login", {
     method: "POST", body: { email, password, authenticatorCode }, anonymous: true,
   }));
-  await clearDrafts(); await clearDocumentCache(); await SecureStore.deleteItemAsync(SUPPORT_KEY); await SecureStore.deleteItemAsync(VAULT_KEY); await SecureStore.deleteItemAsync(PROFILE_KEY);
-  await clearSessionCookie();
+  await Promise.all([
+    clearDrafts(), clearDocumentCache(), clearSessionCookie(),
+    SecureStore.deleteItemAsync(SUPPORT_KEY), SecureStore.deleteItemAsync(VAULT_KEY), SecureStore.deleteItemAsync(PROFILE_KEY),
+  ]);
   await saveSessionCookie(result.sessionCookie);
 }
 export async function requestPasswordReset(email: string) {
@@ -377,4 +387,13 @@ export async function runImport(input: import("@estatedesk/contracts/mobile").Mo
 
 export async function updateProviderJob(jobId: string, operation: "accept" | "decline" | "submit", completionNotes?: string) {
   await request("/provider/jobs", { method: "POST", body: { jobId, operation, ...(operation === "submit" ? { completionNotes } : {}) } });
+}
+
+
+export async function getProductUpdates() {
+  return productUpdatesSchema.parse(await request("/product-updates")).updates;
+}
+
+export async function markProductUpdatesRead(ids: string[]) {
+  await request("/product-updates", { method: "POST", body: { ids } });
 }

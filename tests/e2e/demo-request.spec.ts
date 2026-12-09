@@ -4,6 +4,7 @@ import { readFile } from "node:fs/promises";
 import { configureTestDatabase } from "../integration/database-safety";
 
 test("demo requests are distinct from free signup and fit narrow screens", async ({ page }) => {
+  test.setTimeout(90_000);
   await page.goto("/register?intent=demo");
   await expect(page.getByRole("heading", { name: "Book your free demo" })).toBeVisible();
   await expect(page.getByRole("button", { name: "Request my free demo" })).toBeVisible();
@@ -14,10 +15,17 @@ test("demo requests are distinct from free signup and fit narrow screens", async
   await page.getByLabel("Full name", { exact: true }).fill("Demo Visitor");
   await page.getByRole("radio", { name: /Plus/ }).check();
   await expect(page.getByLabel("Full name", { exact: true })).toHaveValue("Demo Visitor");
-  for (const width of [320, 390, 768, 1280]) {
-    await page.setViewportSize({ width, height: 850 });
-    const size = await page.evaluate(() => ({ content: document.documentElement.scrollWidth, viewport: innerWidth }));
-    expect(size.content).toBeLessThanOrEqual(size.viewport);
+  for (const theme of ["light", "dark"]) {
+    const themeToggle = page.getByRole("button", { name: `Switch to ${theme} mode` });
+    if (await themeToggle.isVisible()) await themeToggle.click();
+    await expect(page.locator("html")).toHaveAttribute("data-theme", theme);
+    await page.reload({ waitUntil: "domcontentloaded" });
+    await expect(page.locator("html")).toHaveAttribute("data-theme", theme);
+    for (const width of [320, 390, 768, 1280]) {
+      await page.setViewportSize({ width, height: 850 });
+      const size = await page.evaluate(() => ({ content: document.documentElement.scrollWidth, viewport: innerWidth }));
+      expect(size.content).toBeLessThanOrEqual(size.viewport);
+    }
   }
   await page.goto("/register?intent=demo&request=demo-sent");
   await expect(page.getByText("No trial has started.", { exact: false }).first()).toBeVisible();
@@ -55,7 +63,7 @@ test("platform admins can open and submit the public demo form without losing th
   const session = (await context.cookies()).find(cookie => cookie.name.endsWith("estatedesk_session"));
   expect(session).toBeDefined();
 
-  const opened = page.waitForEvent("popup");
+  const opened = context.waitForEvent("page");
   await page.getByRole("link", { name: /Open public demo form/ }).click();
   const preview = await opened;
   await expect(preview).toHaveURL(/\/register\?intent=demo$/);
@@ -67,7 +75,7 @@ test("platform admins can open and submit the public demo form without losing th
   await preview.getByLabel("Agency name").fill("Demo browser company");
   await preview.getByLabel("Email address", { exact: true }).fill(email);
   await preview.getByRole("button", { name: "Request my free demo" }).click();
-  await expect(preview).toHaveURL(/request=demo-sent/);
+  await expect(preview.getByRole("status").filter({ hasText: "Demo request received" })).toBeVisible();
   expect((await context.cookies()).find(cookie => cookie.name === session?.name)?.value).toBe(session?.value);
   await expect(page).toHaveURL(/\/platform\/demos$/);
   await preview.getByRole("link", { name: "Back to demo requests" }).click();

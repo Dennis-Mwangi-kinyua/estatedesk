@@ -45,7 +45,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<Dir
   const awaitingReview = queues.find(group => group.id === "applications")?.total ?? 0;
 
   return (
-    <main className="space-y-8 p-4 sm:p-6">
+    <div className="space-y-8 p-4 sm:p-6">
       <header className={`${panelClass} bg-gradient-to-br from-card to-primary/5`}>
         <p className="text-sm font-semibold uppercase tracking-[0.14em] text-primary">EstateDesk marketplace</p>
         <h1 className="mt-2 text-3xl font-bold">Property services & providers</h1>
@@ -116,6 +116,6 @@ export default async function Page({ searchParams }: { searchParams: Promise<Dir
       </section>
 
       <section aria-labelledby="directory-title"><div className="mb-4"><p className="text-sm font-semibold uppercase tracking-wide text-primary">Find property specialists</p><h2 id="directory-title" className="mt-1 text-2xl font-bold">Approved provider directory</h2><p className="mt-1 text-muted-foreground">Compare portfolios and verified completed-job reviews before sending an offer.</p></div><ProviderDirectory filters={await searchParams} orgView /></section>
-    </main>
+    </div>
   );
 }

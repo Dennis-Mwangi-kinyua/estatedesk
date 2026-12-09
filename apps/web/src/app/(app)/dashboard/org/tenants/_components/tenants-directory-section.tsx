@@ -46,31 +46,31 @@ export function TenantsDirectorySection({ data }: { data: TenantsPageData }) {
           </div>
 
           <div className="hidden overflow-x-auto xl:block">
-            <table className="min-w-full text-sm">
+            <table data-table-layout="desktop" className="min-w-full text-sm">
               <thead className="border-b border-border bg-muted/20 text-left">
                 <tr>
-                  <th className="px-5 py-3 text-xs font-semibold uppercase tracking-[0.12em] text-muted-foreground">
+                  <th scope="col" className="px-5 py-3 text-xs font-semibold uppercase tracking-[0.12em] text-muted-foreground">
                     Tenant
                   </th>
-                  <th className="px-5 py-3 text-xs font-semibold uppercase tracking-[0.12em] text-muted-foreground">
+                  <th scope="col" className="px-5 py-3 text-xs font-semibold uppercase tracking-[0.12em] text-muted-foreground">
                     Property / location
                   </th>
-                  <th className="px-5 py-3 text-xs font-semibold uppercase tracking-[0.12em] text-muted-foreground">
+                  <th scope="col" className="px-5 py-3 text-xs font-semibold uppercase tracking-[0.12em] text-muted-foreground">
                     Apartment
                   </th>
-                  <th className="px-5 py-3 text-xs font-semibold uppercase tracking-[0.12em] text-muted-foreground">
+                  <th scope="col" className="px-5 py-3 text-xs font-semibold uppercase tracking-[0.12em] text-muted-foreground">
                     Unit
                   </th>
-                  <th className="px-5 py-3 text-xs font-semibold uppercase tracking-[0.12em] text-muted-foreground">
+                  <th scope="col" className="px-5 py-3 text-xs font-semibold uppercase tracking-[0.12em] text-muted-foreground">
                     Caretaker
                   </th>
-                  <th className="px-5 py-3 text-xs font-semibold uppercase tracking-[0.12em] text-muted-foreground">
+                  <th scope="col" className="px-5 py-3 text-xs font-semibold uppercase tracking-[0.12em] text-muted-foreground">
                     Lease
                   </th>
-                  <th className="px-5 py-3 text-xs font-semibold uppercase tracking-[0.12em] text-muted-foreground">
+                  <th scope="col" className="px-5 py-3 text-xs font-semibold uppercase tracking-[0.12em] text-muted-foreground">
                     Status
                   </th>
-                  <th className="px-5 py-3 text-xs font-semibold uppercase tracking-[0.12em] text-muted-foreground">
+                  <th scope="col" className="px-5 py-3 text-xs font-semibold uppercase tracking-[0.12em] text-muted-foreground">
                     Action
                   </th>
                 </tr>

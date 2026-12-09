@@ -1,3 +1,4 @@
+import { EmptyState } from "@/components/shared/empty-state";
 import Link from "@/components/navigation/workspace-link";
 import { ArrowUpRight } from "lucide-react";
 import { Search } from "@/components/shared/colored-icons";
@@ -101,9 +102,7 @@ export default async function PlatformPaymentsPage({
         </form>
 
         {ledger.rows.length === 0 ? (
-          <p className="px-4 py-10 text-center text-sm text-muted-foreground">
-            No organizations found.
-          </p>
+          <EmptyState message="No organizations found." />
         ) : (
           <ResponsiveDataList
             desktopBreakpoint="2xl"

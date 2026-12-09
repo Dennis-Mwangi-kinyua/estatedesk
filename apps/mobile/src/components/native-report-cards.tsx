@@ -1,3 +1,4 @@
+import { mobileTheme } from "../design-tokens";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import type { NativeWorkspaceRecord } from "@estatedesk/contracts/mobile";
 import { AppIcon, IconTile, type AppIconName } from "./app-icon";
@@ -40,12 +41,12 @@ const s = StyleSheet.create({
   wide: { width: "100%" },
   tabletCell: { flexBasis: 0, flexGrow: 1, flexShrink: 1 },
   heading: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 8 },
-  title: { color: "#173e32", fontSize: 16, lineHeight: 23, fontWeight: "700" },
+  title: { color: mobileTheme.color.ink, fontSize: 16, lineHeight: 23, fontWeight: "700" },
   metric: { gap: 3 },
   value: { fontSize: 30, lineHeight: 38, fontWeight: "800", fontVariant: ["tabular-nums"] },
-  label: { color: "#62766a", fontSize: 12, lineHeight: 18 },
-  description: { color: "#52685c", fontSize: 12, lineHeight: 19 },
-  fields: { gap: 10, paddingTop: 10, borderTopWidth: 1, borderTopColor: "#e8eee9" },
+  label: { color: mobileTheme.color.muted, fontSize: 12, lineHeight: 18 },
+  description: { color: mobileTheme.color.text, fontSize: 12, lineHeight: 19 },
+  fields: { gap: 10, paddingTop: 10, borderTopWidth: 1, borderTopColor: mobileTheme.color.border },
   field: { gap: 3 },
-  fieldValue: { color: "#173e32", fontSize: 14, lineHeight: 21, fontWeight: "600", fontVariant: ["tabular-nums"], flexShrink: 1 },
+  fieldValue: { color: mobileTheme.color.ink, fontSize: 14, lineHeight: 21, fontWeight: "600", fontVariant: ["tabular-nums"], flexShrink: 1 },
 });

@@ -34,10 +34,10 @@ export function LandlordHome({ session, busy, refreshKey, active, open, onError 
       <Text style={styles.subtitle}>Review your assigned portfolio, owner statements and recorded payouts.</Text>
     </View>
     {loading ? <View style={styles.card}><ActivityIndicator color="#14634e" /></View> : null}
-    {error ? <View style={styles.card}><DashboardSection title="Workspace unavailable" description={error}><View /></DashboardSection><Button label="Try again" icon="refresh-cw" onPress={() => setRevision(value => value + 1)} disabled={busy} /></View> : null}
+    {error ? <View style={styles.card}><DashboardSection title="Workspace unavailable" description={error}><View /></DashboardSection><Button label="Try again" icon="refresh-cw" onPress={() => { api.invalidateWorkspaceReads(); setRevision(value => value + 1); }} disabled={busy} /></View> : null}
     {data?.metrics.length ? <DashboardSection title="Portfolio at a glance"><View style={grid.grid}>{data.metrics.map(metric => <FeatureCard key={metric.title} title={metric.value} description={metric.title} badge={metric.emoji} style={layout.cell} disabled={busy} onPress={() => { const link = data.links.find(item => item.path === metric.path); if (link) open(link); }} />)}</View></DashboardSection> : null}
     {data?.links.map((link, index) => index === 0 || data.links[index - 1].group !== link.group ? <DashboardSection key={link.group} title={link.group}><View style={grid.grid}>{data.links.filter(item => item.group === link.group).map(item => <FeatureCard key={item.path} title={item.title} description={item.description} badge={item.emoji} style={layout.cell} disabled={busy} onPress={() => open(item)} />)}</View></DashboardSection> : null)}
     {data && !data.links.length ? <View style={styles.card}><DashboardSection title="No landlord workspace" description="No active landlord profile is linked to this account."><View /></DashboardSection></View> : null}
-    <Button label="Refresh workspace" icon="refresh-cw" secondary disabled={busy || loading} onPress={() => setRevision(value => value + 1)} />
+    <Button label="Refresh workspace" icon="refresh-cw" secondary disabled={busy || loading} onPress={() => { api.invalidateWorkspaceReads(); setRevision(value => value + 1); }} />
   </View>;
 }

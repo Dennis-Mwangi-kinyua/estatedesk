@@ -1,4 +1,4 @@
-import { PRODUCT_UPDATES_DISMISSED_ID } from "../../apps/web/src/features/updates/catalog";
+import { updatesForAudiences } from "../../apps/web/src/features/updates/catalog";
 import { test, expect } from "playwright/test";
 import { randomUUID } from "node:crypto";
 import { PrismaClient } from "@prisma/client";
@@ -25,7 +25,7 @@ test("provider registers, edits portfolio, sees relevant updates and remains res
     await page.getByRole("checkbox").check();
     await page.getByRole("button", { name: "Create account", exact: true }).click();
     await expect(page).toHaveURL(/\/provider$/);
-    await expect(page.getByText("New updates for your role", { exact: false })).toBeVisible();
+    await expect(page.getByText("Updates for your roles and workspaces", { exact: false })).toBeVisible();
     await expect(page.locator("[data-product-updates]")).toContainText("Service provider marketplace");
     await expect(page.locator("[data-product-updates]")).not.toContainText("Provider oversight and reports");
     await page.getByRole("button", { name: "Close what’s new" }).click();
@@ -39,7 +39,8 @@ test("provider registers, edits portfolio, sees relevant updates and remains res
     await portfolio.getByRole("button", { name: "Add project", exact: true }).click();
     await expect(portfolio.getByRole("heading", { name: "Kitchen tap replacement" })).toBeVisible();
     const user = await db.user.findUniqueOrThrow({ where: { email } });
-    expect(await db.productUpdateRead.count({ where: { userId: user.id, updateId: PRODUCT_UPDATES_DISMISSED_ID } })).toBe(1);
+    const reads = await db.productUpdateRead.findMany({ where: { userId: user.id }, select: { updateId: true } });
+    expect(reads.map(read => read.updateId).sort()).toEqual(updatesForAudiences(["PROVIDER"]).map(update => update.id).sort());
     await db.user.update({ where: { id: user.id }, data: { profileImageUrl: "/favicon.ico" } });
     await page.reload();
     for (const theme of ["light", "dark"]) {

@@ -171,8 +171,6 @@ body.estate-glass-system .organisation-detail-page :is(.workspace-panel, .org-su
 .dark .visual-sticker[data-sticker-tone="peach"] { --sticker-wash: #423224; --sticker-edge: #66503a; --sticker-ink: #ffc48a; }
 .dark .visual-sticker[data-sticker-tone="teal"] { --sticker-wash: #115e59; --sticker-edge: #0d9488; --sticker-ink: #99f6e4; }
 @media print { .visual-sticker { display: none !important; } }
-.public-access-nav-link .visual-sticker { width: 1.5rem; height: 1.5rem; border-radius: .5rem; }
-.public-access-nav-link .visual-sticker svg { width: .875rem; height: .875rem; }
 
 /* Consistent outline icons for headings and automatically enhanced metrics. */
 .estate-glass-system h1[data-page-icon]::before,
@@ -403,7 +401,7 @@ body.estate-glass-system .organisation-detail-page :is(.workspace-panel, .org-su
 
 /* Organisation detail: clear card hierarchy and semantic icon accents. */
 .organisation-detail-page .org-detail-hero {
-  background: linear-gradient(115deg, color-mix(in srgb, var(--primary) 8%, var(--card)), var(--card) 70%);
+  background: var(--card);
   box-shadow: 0 8px 30px -24px color-mix(in srgb, var(--foreground) 25%, transparent);
 }
 .organisation-detail-page .org-summary-card { border-top: 3px solid var(--org-accent); }

@@ -39,7 +39,7 @@ export function RegisterStatusToast({ message }: RegisterStatusToastProps) {
       <div
         role={isSuccess ? "status" : "alert"}
         aria-live={isSuccess ? "polite" : "assertive"}
-        className={`w-full max-w-md rounded-xl border bg-white p-4 shadow-2xl shadow-neutral-950/12 ${
+        className={`w-full max-w-md rounded-xl border bg-card p-4 shadow-2xl shadow-neutral-950/12 ${
           isSuccess ? "border-emerald-200" : "border-amber-200"
         }`}
       >
@@ -55,10 +55,10 @@ export function RegisterStatusToast({ message }: RegisterStatusToastProps) {
           </span>
 
           <div className="min-w-0 flex-1">
-            <p className="text-sm font-semibold text-neutral-950">
+            <p className="text-sm font-semibold text-card-foreground">
               {message.title}
             </p>
-            <p className="mt-1 text-sm leading-6 text-neutral-600">
+            <p className="mt-1 text-sm leading-6 text-muted-foreground">
               {message.text}
             </p>
           </div>

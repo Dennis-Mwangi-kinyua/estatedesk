@@ -68,7 +68,7 @@ export default async function PeriodBillsPage({ searchParams }: { searchParams: 
   const message = noticeText(params.notice);
 
   return (
-    <main className="mx-auto w-full max-w-5xl space-y-5 p-4 pb-12 sm:p-6">
+    <div className="mx-auto w-full max-w-5xl space-y-5 p-4 pb-12 sm:p-6">
       <header className="flex flex-wrap items-end justify-between gap-3">
         <div>
           <p className="text-sm text-muted-foreground">{organization?.name}</p>
@@ -100,6 +100,6 @@ export default async function PeriodBillsPage({ searchParams }: { searchParams: 
           ))}
         </ul>
       )}
-    </main>
+    </div>
   );
 }

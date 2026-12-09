@@ -1,3 +1,4 @@
+import { mobileTheme } from "../design-tokens";
 import { FeatureCard } from "./feature-card";
 import { useCardGrid, cardGridStyles } from "./card-grid";
 import { AppIcon } from "./app-icon";
@@ -40,14 +41,14 @@ export function OrganizationFeatureGrid({ links, name, busy, loading, error, ope
   </View>;
 }
 const styles = StyleSheet.create({
-  page: { gap: 16 }, header: { gap: 8 }, eyebrow: { color: "#587464", fontSize: 10, fontWeight: "700", letterSpacing: 1.5 },
-  title: { color: "#173e32", fontSize: 27, lineHeight: 35, fontWeight: "700" }, description: { color: "#5d7165", fontSize: 14, lineHeight: 21 },
-  searchRow: { flexDirection: "row", alignItems: "center", gap: 8 }, search: { flex: 1, minWidth: 0, minHeight: 54, paddingHorizontal: 16, borderRadius: 14, borderWidth: 1, borderColor: "#dbe6dd", backgroundColor: "#fff", color: "#173e32", fontSize: 16 }, clear: { minWidth: 48, minHeight: 48, alignItems: "center", justifyContent: "center" },
-  count: { color: "#64766a", fontSize: 12 }, grid: { flexDirection: "row", flexWrap: "wrap", gap: 12 },
-  card: { backgroundColor: "#fff", borderWidth: 1, borderColor: "#dde7df", borderRadius: 18, padding: 16, gap: 9, flexGrow: 0, flexShrink: 0 },
+  page: { gap: 16 }, header: { gap: 8 }, eyebrow: { color: mobileTheme.color.text, fontSize: 10, fontWeight: "700", letterSpacing: 1.5 },
+  title: { color: mobileTheme.color.ink, fontSize: 27, lineHeight: 35, fontWeight: "700" }, description: { color: mobileTheme.color.text, fontSize: 14, lineHeight: 21 },
+  searchRow: { flexDirection: "row", alignItems: "center", gap: 8 }, search: { flex: 1, minWidth: 0, minHeight: 54, paddingHorizontal: 16, borderRadius: 14, borderWidth: 1, borderColor: mobileTheme.color.border, backgroundColor: mobileTheme.color.surface, color: mobileTheme.color.ink, fontSize: 16 }, clear: { minWidth: 48, minHeight: 48, alignItems: "center", justifyContent: "center" },
+  count: { color: mobileTheme.color.muted, fontSize: 12 }, grid: { flexDirection: "row", flexWrap: "wrap", gap: 12 },
+  card: { backgroundColor: mobileTheme.color.surface, borderWidth: 1, borderColor: mobileTheme.color.border, borderRadius: 18, padding: 16, gap: 9, flexGrow: 0, flexShrink: 0 },
   icon: { width: 46, height: 46, borderRadius: 14, alignItems: "center", justifyContent: "center" }, emoji: { fontSize: 26, lineHeight: 34 },
-  cardTitle: { color: "#214532", fontSize: 15, lineHeight: 21, fontWeight: "700" }, category: { color: "#708075", fontSize: 11, lineHeight: 16 },
+  cardTitle: { color: mobileTheme.color.ink, fontSize: 15, lineHeight: 21, fontWeight: "700" }, category: { color: mobileTheme.color.muted, fontSize: 11, lineHeight: 16 },
   openRow: { marginTop: "auto", flexDirection: "row", alignItems: "center", justifyContent: "space-between", borderTopWidth: 1, borderTopColor: "#edf2ed", paddingTop: 9 }, open: { color: "#236446", fontSize: 12, fontWeight: "600" }, arrow: { color: "#6d8575", fontSize: 19 },
-  controls: { gap: 10, marginTop: 10 }, control: { flexDirection: "row", alignItems: "center", gap: 10, backgroundColor: "#e9f0e9", borderRadius: 12, padding: 14, minHeight: 48 }, controlText: { flexShrink: 1, color: "#315640", fontSize: 13, fontWeight: "600" },
+  controls: { gap: 10, marginTop: 10 }, control: { flexDirection: "row", alignItems: "center", gap: 10, backgroundColor: mobileTheme.color.surface, borderRadius: 12, padding: 14, minHeight: 48 }, controlText: { flexShrink: 1, color: mobileTheme.color.ink, fontSize: 13, fontWeight: "600" },
   error: { backgroundColor: "#fff2dc", color: "#79591e", padding: 14, borderRadius: 12, lineHeight: 21 }, pressed: { opacity: 0.55 },
 });

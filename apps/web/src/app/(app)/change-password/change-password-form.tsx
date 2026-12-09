@@ -5,6 +5,7 @@ import { useActionState, useEffect } from "react";
 import { ExternalLink } from "lucide-react";
 import { KeyRound, ShieldCheck } from "@/components/shared/colored-icons";
 import { PasswordField } from "@/components/auth/password-field";
+import { Button } from "@/components/ui/button";
 import {
   changeInitialPasswordAction,
   type ChangePasswordState,
@@ -24,14 +25,15 @@ export function ChangePasswordForm({
     changeInitialPasswordAction,
     initialState,
   );
+  const isRedirecting = Boolean(state.redirectTo?.startsWith("/") && !state.redirectTo.startsWith("//"));
   useEffect(() => {
-    if (state.redirectTo?.startsWith("/") && !state.redirectTo.startsWith("//")) window.location.replace(state.redirectTo);
-  }, [state.redirectTo]);
+    if (isRedirecting && state.redirectTo) window.location.replace(state.redirectTo);
+  }, [isRedirecting, state.redirectTo]);
 
   return (
     <form action={formAction} className="space-y-4">
       {state.error ? (
-        <div className="rounded-2xl border border-destructive/30 bg-destructive/10 px-4 py-3 text-sm text-destructive">
+        <div role="alert" className="rounded-2xl border border-destructive/30 bg-destructive/10 px-4 py-3 text-sm text-destructive">
           {state.error}
         </div>
       ) : null}
@@ -118,17 +120,9 @@ export function ChangePasswordForm({
         </div>
       </div>
 
-      <button data-workspace-action="true"
-        type="submit"
-        disabled={pending}
-        className="inline-flex h-12 w-full items-center justify-center rounded-2xl bg-slate-950 px-5 text-sm font-semibold text-white transition hover:bg-slate-800 disabled:opacity-60 dark:bg-emerald-600 dark:hover:bg-emerald-500"
-      >
-        {pending
-          ? "Updating..."
-          : requirePasswordChange
-            ? "Change password"
-            : "Accept and continue"}
-      </button>
+      <Button type="submit" size="lg" disabled={pending || isRedirecting} className="w-full">
+        {isRedirecting ? "Opening your workspace…" : pending ? "Updating…" : requirePasswordChange ? "Change password" : "Accept and continue"}
+      </Button>
     </form>
   );
 }

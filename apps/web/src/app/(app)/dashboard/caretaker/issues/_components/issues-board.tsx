@@ -1,3 +1,4 @@
+import { caretakerCardGridClassName } from "@/app/(app)/dashboard/caretaker/_components/caretaker-ui";
 import Link from "@/components/navigation/workspace-link";
 import { TicketPriority, TicketStatus } from "@prisma/client";
 import { ListPagination } from "@/app/(app)/dashboard/caretaker/_components/list-pagination";
@@ -58,7 +59,7 @@ export function IssuesBoard({
         {boardDescription}
       </p>
 
-      <div className="caretaker-card-grid p-4 sm:p-5">
+      <div className={`${caretakerCardGridClassName} p-4 sm:p-5`}>
         {!issueData.ok ? (
           <ErrorStateCard message={issueData.errorMessage} />
         ) : issueData.issues.length === 0 ? (

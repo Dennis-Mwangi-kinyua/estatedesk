@@ -10,21 +10,15 @@
   --login-button-ink: var(--primary-foreground);
   --login-focus: var(--ring);
   --login-wash: var(--accent);
-  --login-blue-bg: #edf4ff; --login-blue-edge: #ceddf4; --login-blue-ink: #245bb0;
-  --login-green-bg: #edf8f2; --login-green-edge: #c8e7d7; --login-green-ink: #14744c;
-  --login-sky-bg: #edf7fb; --login-sky-edge: #c6e4ef; --login-sky-ink: #126b8d;
-  --login-amber-bg: #fff8e8; --login-amber-edge: #efdfb4; --login-amber-ink: #956010;
-  --login-teal-bg: #eaf7f4; --login-teal-edge: #c4e5dc; --login-teal-ink: #0f766e;
-  --login-orange-bg: #fff3eb; --login-orange-edge: #efd6c2; --login-orange-ink: #a94f20;
+  --login-blue-bg: var(--card); --login-blue-edge: var(--border); --login-blue-ink: var(--foreground);
+  --login-green-bg: var(--card); --login-green-edge: var(--border); --login-green-ink: var(--foreground);
+  --login-sky-bg: var(--card); --login-sky-edge: var(--border); --login-sky-ink: var(--foreground);
+  --login-amber-bg: var(--card); --login-amber-edge: var(--border); --login-amber-ink: var(--foreground);
+  --login-teal-bg: var(--card); --login-teal-edge: var(--border); --login-teal-ink: var(--foreground);
+  --login-orange-bg: var(--card); --login-orange-edge: var(--border); --login-orange-ink: var(--foreground);
   color-scheme: light;
 }
 :global(.dark) .page, :global(.dark) .loadingOverlay {
-  --login-blue-bg: #1b2e43; --login-blue-edge: #304f6a; --login-blue-ink: #9cc8ff;
-  --login-green-bg: #19372c; --login-green-edge: #315a47; --login-green-ink: #8cddaf;
-  --login-sky-bg: #19343f; --login-sky-edge: #315866; --login-sky-ink: #8ed6ec;
-  --login-amber-bg: #383323; --login-amber-edge: #645735; --login-amber-ink: #f4d38a;
-  --login-teal-bg: #1a3835; --login-teal-edge: #315b55; --login-teal-ink: #8be0ce;
-  --login-orange-bg: #3a2c25; --login-orange-edge: #654b3b; --login-orange-ink: #f6ba94;
   color-scheme: dark;
 }
 :global(html):has(.page) { scroll-padding-top: 4rem; }
@@ -94,19 +88,40 @@
 .footer { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px; font-size: 11px; color: var(--login-muted); }
 .footer span:last-child { display: inline-flex; align-items: center; gap: 5px; }
 .footer svg { width: 14px; height: 14px; }
-.loadingOverlay { color: var(--login-ink); }
-.loadingCard { border-color: var(--login-border) !important; background: var(--login-surface) !important; }
+.loadingOverlay {
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
+  display: grid;
+  min-height: 100vh;
+  min-height: 100dvh;
+  place-items: center;
+  background: rgb(15 23 42 / 42%);
+  backdrop-filter: blur(12px);
+  color: var(--login-ink);
+}
+.loadingRing { animation: loadingSpin 1.1s linear infinite; }
+.loadingProgress { animation: loadingProgress 1.8s ease-in-out infinite; }
+
+@keyframes loadingSpin {
+  to { transform: rotate(360deg); }
+}
+@keyframes loadingCardEnter {
+  from { opacity: 0; transform: translateY(10px) scale(.98); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+@keyframes loadingProgress {
+  from { transform: translateX(-100%); }
+  to { transform: translateX(340%); }
+}
+.loadingCard { border-color: var(--login-border) !important; background: var(--login-surface) !important; animation: loadingCardEnter .25s ease-out both; }
 .loadingCard h3 { color: var(--login-ink) !important; }
 .loadingCard p { color: var(--login-muted) !important; }
 .loadingCard p:first-of-type { color: var(--login-accent) !important; }
 
-.desktopLayout { position: relative; isolation: isolate; overflow: hidden; flex: 1; display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, .85fr); width: 100%; background: var(--login-canvas); }
-.desktopLayout::before { content: ""; position: absolute; z-index: 0; inset: -72px; pointer-events: none; background: radial-gradient(ellipse at 15% 18%, rgb(38 133 104 / 24%), transparent 38%), radial-gradient(ellipse at 79% 76%, rgb(69 139 166 / 20%), transparent 38%), radial-gradient(ellipse at 52% 46%, rgb(232 190 126 / 14%), transparent 47%); filter: blur(38px); }
-.desktopLayout > .services, .desktopLayout > .main { position: relative; z-index: 1; }
-.desktopLayout > .services { grid-area: 1 / 1; }
-.desktopLayout > .main { grid-area: 1 / 2; }
-.desktopLayout .formContent { display: block; max-width: 560px; }
-.desktopLayout .formCard { margin-top: 18px; border-color: color-mix(in srgb, var(--login-border) 78%, transparent); background: color-mix(in srgb, var(--login-surface) 82%, transparent); box-shadow: 0 24px 70px rgb(22 51 42 / 12%); -webkit-backdrop-filter: blur(18px); backdrop-filter: blur(18px); }
+.desktopLayout { display: grid; flex: 1; width: 100%; background: var(--login-canvas); }
+.desktopLayout .formContent { display: block; max-width: 520px; }
+.desktopLayout .formCard { margin-top: 18px; }
 .columns { flex: 1; display: grid; grid-template-columns: minmax(0, 1fr); width: 100%; max-width: 1536px; margin-inline: auto; }
 @media (min-width: 1024px) {
   .columns { grid-template-columns: minmax(0, 1.15fr) minmax(0, .85fr); }
@@ -176,4 +191,15 @@
 }
 @media (prefers-reduced-motion: reduce) {
   .field, .submit { transition: none; }
+  .loadingCard, .loadingRing, .loadingProgress { animation: none; }
 }
+
+.page .brandIcon {
+  border: 1px solid var(--login-border);
+  background: var(--login-surface);
+}
+.page .formCard {
+  border-radius: 20px;
+  box-shadow: var(--system-glass-shadow);
+}
+.page .serviceCard { border-radius: 16px; }

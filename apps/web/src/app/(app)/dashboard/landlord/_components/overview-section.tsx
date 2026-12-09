@@ -21,10 +21,10 @@ export function OverviewSection({
         <div className="m-5 rounded-2xl border border-border bg-muted/20 p-4 sm:m-6">
           <div className="flex items-center justify-between gap-3">
             <div>
-              <p className="text-xs font-medium text-neutral-500">
+              <p className="text-xs font-medium text-muted-foreground">
                 Collection rate
               </p>
-              <p className="mt-1 text-3xl font-bold text-neutral-950">
+              <p className="mt-1 text-3xl font-bold text-foreground">
                 {formatPercent(data.collectionRate)}
               </p>
             </div>
@@ -32,13 +32,13 @@ export function OverviewSection({
               <BarChart3 className="h-5 w-5" />
             </span>
           </div>
-          <div className="mt-4 h-2 overflow-hidden rounded-full bg-white ring-1 ring-neutral-200">
+          <div className="mt-4 h-2 overflow-hidden rounded-full bg-card ring-1 ring-border">
             <div
               className="h-full rounded-full bg-emerald-500"
               style={{ width: `${Math.min(data.collectionRate, 100)}%` }}
             />
           </div>
-          <p className="mt-2 text-xs text-neutral-500">
+          <p className="mt-2 text-xs text-muted-foreground">
             {formatCurrency(data.monthlyAmountPaid)} received from{" "}
             {formatCurrency(data.monthlyAmountDue)} expected.
           </p>

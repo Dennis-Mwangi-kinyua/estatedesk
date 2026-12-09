@@ -1,3 +1,4 @@
+import { MembershipRoleError } from "@/features/platform-users/change-membership-role";
 import { executeNativeBankException } from "@/lib/mobile/native-bank-exceptions";
 import { executeNativePaymentAction } from "@/lib/mobile/native-payment-actions";
 import { executeNativeCollectionAction } from "@/lib/mobile/native-collections";
@@ -186,6 +187,7 @@ export async function POST(request: Request) {
       return mobileJson({ ok: true, message: `${definition.title} completed.` });
     } catch (cause) {
       if (cause instanceof CurrentPasswordError) return mobileJson({ error: cause.message }, 400);
+      if (cause instanceof MembershipRoleError) return mobileJson({ error: cause.message }, 400);
       if (!isRedirectError(cause)) return mobileJson({ error: safeServerActionError("nativeWorkspaceAction", cause, "Unable to complete this action. Check the current state before retrying.") }, 400);
       const url = new URL(getURLFromRedirectError(cause) ?? "/", "https://estatedesk.invalid");
       if (url.origin !== "https://estatedesk.invalid") throw cause;

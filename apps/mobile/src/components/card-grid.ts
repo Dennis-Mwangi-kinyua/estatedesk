@@ -26,6 +26,6 @@ export const cardGridStyles = StyleSheet.create({
   },
   pressed: { backgroundColor: mobileTheme.color.soft, borderColor: mobileTheme.color.brand },
   disabled: { opacity: 0.5 },
-  footer: { marginTop: "auto", paddingTop: 12, borderTopWidth: 1, borderTopColor: "#e8eee9", flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 8 },
+  footer: { marginTop: "auto", paddingTop: 12, borderTopWidth: 1, borderTopColor: mobileTheme.color.border, flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 8 },
   footerText: { color: "#236446", fontSize: 12, fontWeight: "600" },
 });

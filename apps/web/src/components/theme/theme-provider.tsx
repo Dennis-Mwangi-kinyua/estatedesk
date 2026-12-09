@@ -22,7 +22,6 @@ type ThemeContextValue = {
   theme: Theme;
   resolvedTheme: ResolvedTheme;
   setTheme: (theme: Theme) => void;
-  setThemeOverride: (theme: ResolvedTheme | null) => void;
 };
 
 const THEME_CLASSES: ResolvedTheme[] = ["light", "dark"];
@@ -60,14 +59,17 @@ function disableTransitionsTemporarily() {
   }, 1);
 }
 
-function applyTheme(theme: Theme, resolvedTheme: ResolvedTheme) {
+function applyTheme(theme: Theme) {
   const root = document.documentElement;
 
   root.classList.remove(...THEME_CLASSES);
-  root.classList.add(resolvedTheme);
-  root.style.colorScheme = resolvedTheme;
+  root.classList.add(theme);
+  root.style.colorScheme = theme;
   root.dataset.theme = theme;
-  root.dataset.resolvedTheme = resolvedTheme;
+  root.dataset.resolvedTheme = theme;
+  document.querySelectorAll<HTMLMetaElement>('meta[name="theme-color"]').forEach((meta) => {
+    meta.content = theme === "dark" ? "#000000" : "#ffffff";
+  });
 
   try {
     window.localStorage.setItem(THEME_STORAGE_KEY, theme);
@@ -80,13 +82,11 @@ function applyTheme(theme: Theme, resolvedTheme: ResolvedTheme) {
 
 export function ThemeProvider({ children }: { children: React.ReactNode }) {
   const [theme, setThemeState] = useState<Theme>(getStoredTheme);
-  const [themeOverride, setThemeOverride] = useState<ResolvedTheme | null>(null);
-  const resolvedTheme = themeOverride ?? theme;
 
   useEffect(() => {
     disableTransitionsTemporarily();
-    applyTheme(theme, resolvedTheme);
-  }, [resolvedTheme, theme]);
+    applyTheme(theme);
+  }, [theme]);
 
   const setTheme = useCallback((nextTheme: Theme) => {
     setThemeState(nextTheme);
@@ -95,11 +95,10 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
   const value = useMemo(
     () => ({
       theme,
-      resolvedTheme,
+      resolvedTheme: theme,
       setTheme,
-      setThemeOverride,
     }),
-    [resolvedTheme, setTheme, theme],
+    [setTheme, theme],
   );
 
   return <ThemeContext.Provider value={value}>{children}</ThemeContext.Provider>;

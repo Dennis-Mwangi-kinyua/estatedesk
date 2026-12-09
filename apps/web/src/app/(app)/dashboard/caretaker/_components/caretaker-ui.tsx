@@ -8,6 +8,9 @@ export const panelShellClassName =
 
 export const panelBodyClassName = "p-5 sm:p-6";
 
+export const caretakerCardGridClassName =
+  "grid grid-cols-1 items-stretch gap-3.5 md:grid-cols-[repeat(auto-fit,minmax(min(100%,23rem),1fr))] md:gap-4 [&>*]:min-w-0 [&>:only-child]:col-span-full";
+
 type IconType = ComponentType<{ className?: string }>;
 
 export function StatCard({

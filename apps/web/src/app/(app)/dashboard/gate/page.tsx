@@ -31,7 +31,7 @@ export default async function GatePage() {
   ];
 
   return <div data-gate-dashboard className="min-w-0 space-y-5 sm:space-y-6">
-    <header className="rounded-2xl border border-border bg-card p-5 text-card-foreground sm:p-6">
+    <header className="workspace-masthead rounded-2xl border border-border bg-card p-5 text-card-foreground sm:p-6">
       <div className="flex items-start gap-3 sm:gap-4">
         <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary"><ShieldCheck aria-hidden="true" className="h-6 w-6" /></span>
         <div className="min-w-0"><p className="text-xs font-semibold uppercase tracking-wider text-primary">Visitor entry & security</p><h1 className="mt-1 text-2xl font-semibold tracking-tight sm:text-3xl">Gate access</h1><p className="mt-2 max-w-2xl text-sm leading-6 text-muted-foreground">Check visitor passes, confirm arrival details, and record each admission once.</p></div>

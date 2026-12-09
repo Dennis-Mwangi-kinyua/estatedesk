@@ -1,3 +1,4 @@
+import { PRODUCT_UPDATES } from "../../apps/web/src/features/updates/catalog";
 import { test, expect } from "playwright/test";
 import { readFile } from "node:fs/promises";
 import { PrismaClient } from "@prisma/client";
@@ -28,12 +29,11 @@ test("tenant creation stays successful, first login works, and payments issue ac
   page.on("console", message => { if (message.type() === "error") console.info("Browser console:", message.text().slice(0, 900)); });
   page.on("requestfailed", request => console.info("Failed request:", new URL(request.url()).pathname, request.failure()?.errorText));
   const manager = await db.membership.findFirstOrThrow({ where: { orgId: fixture.orgId, role: "MANAGER" } });
-  const updatesDismissed = await db.productUpdateRead.findUnique({ where: { userId_updateId: { userId: manager.userId, updateId: "product-updates-dismissed-permanently" } } });
+  await db.productUpdateRead.createMany({
+    data: PRODUCT_UPDATES.map(update => ({ userId: manager.userId, updateId: update.id })),
+    skipDuplicates: true,
+  });
   await page.goto("/dashboard/org/tenants/new");
-  if (!updatesDismissed) {
-   await page.getByRole("button", { name: "Close what’s new", exact: true }).click();
-   await expect(page.locator("dialog[data-product-updates]")).toHaveCount(0);
-  }
   await expect(page.getByRole("heading", { name: "Welcome a new tenant", exact: true })).toBeVisible();
   await page.getByRole("button", { name: /^Existing tenant/ }).click();
   await expect(page.getByRole("button", { name: /^Existing tenant/ })).toHaveAttribute("aria-pressed", "true");

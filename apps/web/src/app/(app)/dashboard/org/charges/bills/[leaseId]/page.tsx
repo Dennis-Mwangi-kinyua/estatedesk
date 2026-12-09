@@ -106,7 +106,7 @@ export default async function PeriodBillPage({ params, searchParams }: { params:
   const message = query.notice ? notices[query.notice] : null;
 
   return (
-    <main className="mx-auto w-full max-w-3xl space-y-5 p-4 pb-12 sm:p-6">
+    <div className="mx-auto w-full max-w-3xl space-y-5 p-4 pb-12 sm:p-6">
       <header>
         <Link href={`/dashboard/org/charges/bills?period=${period}`} className="inline-flex min-h-11 items-center text-sm font-semibold underline">All bills for {period}</Link>
         <h1 className="mt-2 text-2xl font-semibold">{lease.tenant.fullName}</h1>
@@ -193,6 +193,6 @@ export default async function PeriodBillPage({ params, searchParams }: { params:
         </ul>
         {!payments.length ? <p className="mt-3 text-sm text-muted-foreground">No M-Pesa prompt or manual proof is attached to this month yet.</p> : null}
       </section>
-    </main>
+    </div>
   );
 }

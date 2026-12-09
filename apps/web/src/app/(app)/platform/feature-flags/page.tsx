@@ -1,3 +1,4 @@
+import { EmptyState } from "@/components/shared/empty-state";
 import { prisma } from "@/lib/prisma";
 import { requirePlatformRole } from "@/lib/permissions/guards";
 import { getPlatformControl } from "@/lib/platform/control";
@@ -152,9 +153,7 @@ export default async function FeatureFlagsPage({ searchParams }: { searchParams:
         description="Tap a flag badge to toggle org storage. Values shown include global overrides."
       >
         {organizations.length === 0 ? (
-          <p className="px-4 py-10 text-center text-sm text-muted-foreground">
-            No organizations found.
-          </p>
+          <EmptyState message="No organizations found." />
         ) : (
           <ResponsiveDataList
             desktopBreakpoint="2xl"

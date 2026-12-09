@@ -1,3 +1,4 @@
+import { PRODUCT_UPDATES } from "../../apps/web/src/features/updates/catalog";
 import { createHash, randomBytes, randomUUID } from "node:crypto";
 import { PrismaClient } from "@prisma/client";
 import { PrismaPg } from "@prisma/adapter-pg";
@@ -18,7 +19,7 @@ test("Today shares scoped personal work with native clients, filters overdue tas
   const org = await db.organization.create({ data: { name: `Today workspace ${tag}`, slug: `today-browser-${tag}`, subscription: { create: { plan: "FREE", status: "ACTIVE", currentPeriodStart: new Date(), currentPeriodEnd: new Date(Date.now() + 86400000 * 30) } } } });
   const membership = await db.membership.create({ data: { orgId: org.id, userId: user.id, role: "OFFICE", scopeType: "ORG", scopeId: org.id } });
   try {
-    await db.productUpdateRead.create({ data: { userId: user.id, updateId: "product-updates-dismissed-permanently" } });
+    await db.productUpdateRead.createMany({ data: PRODUCT_UPDATES.map(update => ({ userId: user.id, updateId: update.id })), skipDuplicates: true });
     const tenant = await db.tenant.create({ data: { orgId: org.id, fullName: "Today customer", phone: "0700000000" } });
     const task = await db.crmActivity.create({ data: { scopeOrgId: org.id, tenantId: tenant.id, assigneeId: user.id, authorId: user.id, kind: "TASK", body: "Call this customer today", dueAt: new Date(Date.now() - 86400000) } });
     await db.crmActivity.create({ data: { scopeOrgId: org.id, tenantId: tenant.id, assigneeId: other.id, authorId: user.id, kind: "TASK", body: "Another user's private follow-up", dueAt: new Date() } });

@@ -1,4 +1,3 @@
-import { ProductUpdatesBanner } from "@/features/updates/banner";
 import { ReactNode } from "react";
 import { requirePlatformRole } from "@/lib/permissions/guards";
 import { prisma } from "@/lib/prisma";
@@ -27,7 +26,6 @@ export default async function PlatformLayout({
       pendingProviderCount={pendingProviderCount}
       pendingDemoCount={pendingDemoCount}
     >
-      <ProductUpdatesBanner userId={session.userId} audience={session.platformRole as "PLATFORM_ADMIN" | "SUPER_ADMIN"} />
       {children}
     </PlatformShell>
   );

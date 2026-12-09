@@ -1,6 +1,7 @@
 import { DeferredLink } from "@/components/navigation/app-links";
 import { getCaretakerUnitHref } from "@/app/(app)/dashboard/caretaker/_lib/paths";
 import {
+  caretakerCardGridClassName,
   panelBodyClassName,
   panelShellClassName,
   SectionIntro,
@@ -36,7 +37,7 @@ export function UnitsList({
         }
       />
 
-      <div className={`caretaker-card-grid ${panelBodyClassName} pt-0`}>
+      <div className={`${caretakerCardGridClassName} ${panelBodyClassName} pt-0`}>
         {data.units.length === 0 ? (
           <div className="rounded-2xl border border-dashed border-border bg-muted/10 p-6 text-sm text-muted-foreground">
             No units match your search in the current assignment scope.

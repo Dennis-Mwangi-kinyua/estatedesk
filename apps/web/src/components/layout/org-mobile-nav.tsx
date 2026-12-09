@@ -1,8 +1,7 @@
 import { activeNavigationHref } from "@/lib/navigation/workspace-navigation";
 import { usePathname } from "next/navigation";
-import { DeferredLink } from "@/components/navigation/app-links";
+import { WorkspaceMobileDock } from "@/components/navigation/workspace-mobile-dock";
 import { useWorkspaceAccess } from "@/components/navigation/workspace-link";
-import { WorkspaceIcon } from "@/components/shared/workspace-icon";
 import { canDiscoverWorkspaceHref } from "@/lib/permissions/workspace-access";
 import { SIDEBAR_LINKS, type OrgRole } from "./org-sidebar-links";
 
@@ -35,21 +34,14 @@ export function OrgMobileNav({
   const activeHref = activeNavigationHref(pathname, links);
 
   return (
-    <nav aria-label="Organisation quick navigation" className="tenant-mobile-dock org-mobile-dock fixed inset-x-0 bottom-0 z-[85] lg:hidden">
-      {links.map(({ href, label }) => {
-        const active = href === activeHref;
-        const shortLabel = label === "Overview" ? "Home" : label === "Accounting requests" ? "Requests" : label;
-        return (
-          <DeferredLink key={href} href={href} aria-current={active ? "page" : undefined} className="tenant-mobile-dock__item">
-            <span className="tenant-mobile-dock__icon"><WorkspaceIcon label={href} className="h-6 w-6" /></span>
-            <span>{shortLabel}</span>
-          </DeferredLink>
-        );
-      })}
-      <button type="button" onClick={onMenuClick} aria-label="Open organisation navigation" aria-expanded={menuOpen} className="tenant-mobile-dock__item">
-        <span className="tenant-mobile-dock__icon"><WorkspaceIcon label="more" className="h-6 w-6" /></span>
-        <span>More</span>
-      </button>
-    </nav>
+    <WorkspaceMobileDock
+      className="org-mobile-dock"
+      label="Organisation quick navigation"
+      menuLabel="Open organisation navigation"
+      links={links.map(({ href, label }) => ({ href, label: label === "Overview" ? "Home" : label === "Accounting requests" ? "Requests" : label }))}
+      activeHref={activeHref}
+      menuOpen={menuOpen}
+      onMenuClick={onMenuClick}
+    />
   );
 }

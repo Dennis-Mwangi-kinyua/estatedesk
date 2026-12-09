@@ -1,3 +1,4 @@
+import { mobileTheme } from "../design-tokens";
 import type { ReactNode } from "react";
 import { Modal, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
@@ -53,24 +54,24 @@ export function WorkspaceRecordPage({ record, workspace, emoji, close, act, open
 }
 
 const s = StyleSheet.create({
-  surface: { flex: 1, backgroundColor: "#f3f6f4" },
+  surface: { flex: 1, backgroundColor: mobileTheme.color.surface },
   toolbar: { width: "100%", maxWidth: 760, alignSelf: "center", paddingHorizontal: 20, paddingVertical: 12, borderBottomWidth: 1, borderBottomColor: "#dce6df" },
   content: { width: "100%", maxWidth: 760, alignSelf: "center", padding: 20, gap: 26, paddingBottom: 40 },
-  status: { alignSelf: "flex-start", backgroundColor: "#ffffff", borderRadius: 8 },
+  status: { alignSelf: "flex-start", backgroundColor: mobileTheme.color.surface, borderRadius: 8 },
   fields: { flexDirection: "row", flexWrap: "wrap", gap: 10 },
-  fieldCard: { flexGrow: 1, flexBasis: "46%", minWidth: 145, minHeight: 106, gap: 11, padding: 14, borderRadius: 16, borderWidth: 1, borderColor: "#dce6df", backgroundColor: "#ffffff" },
+  fieldCard: { flexGrow: 1, flexBasis: "46%", minWidth: 145, minHeight: 106, gap: 11, padding: 14, borderRadius: 16, borderWidth: 1, borderColor: mobileTheme.color.border, backgroundColor: mobileTheme.color.surface },
   fieldHeading: { flexDirection: "row", alignItems: "center", gap: 9 },
   fieldIcon: { width: 36, height: 36, borderRadius: 12, alignItems: "center", justifyContent: "center", borderWidth: 1 },
-  label: { color: "#62766a", fontSize: 12, fontWeight: "600" },
-  value: { color: "#173e32", fontSize: 15, lineHeight: 22, fontWeight: "600" },
+  label: { color: mobileTheme.color.muted, fontSize: 12, fontWeight: "600" },
+  value: { color: mobileTheme.color.ink, fontSize: 15, lineHeight: 22, fontWeight: "600" },
   cards: { gap: 10 },
-  actionCard: { minHeight: 104, flexDirection: "row", alignItems: "center", gap: 12, padding: 14, borderRadius: 18, borderWidth: 1, borderColor: "#dce6df", backgroundColor: "#ffffff" },
+  actionCard: { minHeight: 104, flexDirection: "row", alignItems: "center", gap: 12, padding: 14, borderRadius: 18, borderWidth: 1, borderColor: mobileTheme.color.border, backgroundColor: mobileTheme.color.surface },
   destructiveCard: { borderColor: "#f0d4d4", backgroundColor: "#fffafa" },
   actionCopy: { flex: 1, minWidth: 0, gap: 4 },
-  actionTitle: { color: "#173e32", fontSize: 15, lineHeight: 20, fontWeight: "700" },
-  actionDescription: { color: "#62766a", fontSize: 12, lineHeight: 17 },
+  actionTitle: { color: mobileTheme.color.ink, fontSize: 15, lineHeight: 20, fontWeight: "700" },
+  actionDescription: { color: mobileTheme.color.muted, fontSize: 12, lineHeight: 17 },
   nativeLabel: { marginTop: 2, color: "#14634e", fontSize: 11, fontWeight: "700" },
-  pressed: { backgroundColor: "#edf5f0", opacity: 0.8 },
+  pressed: { backgroundColor: mobileTheme.color.surface, opacity: 0.8 },
   recentCard: { flexDirection: "row", alignItems: "center", gap: 13, padding: 16, borderRadius: 18, borderWidth: 1, borderColor: "#e4dcf4", backgroundColor: "#faf8ff" },
   recentIcon: { width: 42, height: 42, borderRadius: 14, alignItems: "center", justifyContent: "center", backgroundColor: "#eee8fb" },
   recentEyebrow: { color: "#7655b5", fontSize: 10, lineHeight: 15, fontWeight: "800", letterSpacing: 1 },

@@ -1,3 +1,4 @@
+import { mobileTheme } from "../design-tokens";
 import { useWorkspaceRealtime } from "../use-workspace-realtime";
 import { TodayPanel } from "./today-panel";
 import { AccountPage } from "./account-page";
@@ -289,12 +290,12 @@ export function Workflows({ session, refreshSession, onError, logout, loggingOut
     {!session.requiresAccountSetup ? <Button label="Today · my work and messages" icon="check-circle" secondary disabled={busy} onPress={() => void load("today")} /> : null}
     <View style={{ flexDirection: "row", alignItems: "center", gap: 10, minHeight: 46, marginBottom: -8 }}>
       <View style={{ width: 38, height: 38, borderRadius: 12, alignItems: "center", justifyContent: "center", backgroundColor: "#14634e" }}><AppIcon name="home" size={20} color="#ffffff" /></View>
-      <Text style={{ color: "#12392f", fontSize: 19, lineHeight: 24, fontWeight: "700", letterSpacing: -0.35 }}>EstateDesk</Text>
+      <Text style={{ color: mobileTheme.color.ink, fontSize: 19, lineHeight: 24, fontWeight: "700", letterSpacing: -0.35 }}>EstateDesk</Text>
       <View style={{ flex: 1 }} />
       {!session.requiresAccountSetup ? <Pressable accessibilityRole="button" accessibilityLabel={`My account, ${session.fullName}`} accessibilityHint="Open your profile and account settings" accessibilityState={{ disabled: busy }} disabled={busy}
         onPress={() => { if (session.role === "TENANT") { setScreen("home"); selectTenantTab("account"); } else if (screen !== "account") void load("account"); }}
-        style={({ pressed }) => [{ width: 46, height: 46, borderRadius: 23, alignItems: "center", justifyContent: "center", backgroundColor: "#e3efe7", borderWidth: 1, borderColor: "#cbdccf" }, (pressed || busy) && { opacity: 0.6, transform: [{ scale: 0.96 }] }]}>
-        {accountImageUrl && failedAccountImageUrl !== accountImageUrl ? <Image source={{ uri: accountImageUrl }} onError={() => setFailedAccountImageUrl(accountImageUrl)} style={{ width: 44, height: 44, borderRadius: 22 }} /> : <Text style={{ color: "#174a3b", fontSize: 14, fontWeight: "700", letterSpacing: 0.2 }}>{accountInitials}</Text>}
+        style={({ pressed }) => [{ width: 46, height: 46, borderRadius: 23, alignItems: "center", justifyContent: "center", backgroundColor: mobileTheme.color.surface, borderWidth: 1, borderColor: mobileTheme.color.border }, (pressed || busy) && { opacity: 0.6, transform: [{ scale: 0.96 }] }]}>
+        {accountImageUrl && failedAccountImageUrl !== accountImageUrl ? <Image source={{ uri: accountImageUrl }} onError={() => setFailedAccountImageUrl(accountImageUrl)} style={{ width: 44, height: 44, borderRadius: 22 }} /> : <Text style={{ color: mobileTheme.color.ink, fontSize: 14, fontWeight: "700", letterSpacing: 0.2 }}>{accountInitials}</Text>}
       </Pressable> : null}
     </View>
     {legal ? <LegalReader kind={legal} close={() => setLegal(null)} onError={onError} /> : null}
@@ -449,13 +450,13 @@ export function Workflows({ session, refreshSession, onError, logout, loggingOut
         <Text style={styles.subtitle}>New workspace updates will appear here.</Text>
       </View> : [...notifications].sort((left, right) =>
         Number(right.id === focusedNotification) - Number(left.id === focusedNotification),
-      ).map(item => <View key={item.id} style={[styles.card, !item.readAt && { borderColor: "#9fcab0", backgroundColor: "#fbfefb" }]}>
+      ).map(item => <View key={item.id} style={[styles.card, !item.readAt && { borderColor: "#9fcab0", backgroundColor: mobileTheme.color.surface }]}>
         <View style={{ flexDirection: "row", alignItems: "flex-start", gap: 12 }}>
           <IconTile name="bell" size={19} />
           <View style={{ flex: 1, minWidth: 0, gap: 5 }}>
             <Text style={styles.cardTitle}>{item.title}</Text>
             <Text style={styles.subtitle}>{item.message}</Text>
-            <Text style={{ color: "#718078", fontSize: 12 }}>{new Date(item.createdAt).toLocaleString()}</Text>
+            <Text style={{ color: mobileTheme.color.muted, fontSize: 12 }}>{new Date(item.createdAt).toLocaleString()}</Text>
           </View>
           {!item.readAt ? <Text style={{ color: "#14634e", fontSize: 12, fontWeight: "700" }}>NEW</Text> : null}
         </View>

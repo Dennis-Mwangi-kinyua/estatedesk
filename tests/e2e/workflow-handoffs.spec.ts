@@ -1,3 +1,4 @@
+import { PRODUCT_UPDATES } from "../../apps/web/src/features/updates/catalog";
 import { createHash, randomBytes, randomUUID } from "node:crypto";
 import { PrismaClient, type OrgRole } from "@prisma/client";
 import { PrismaPg } from "@prisma/adapter-pg";
@@ -27,7 +28,7 @@ async function signIn(db: PrismaClient, context: BrowserContext, origin: string,
     fullName: `Workflow ${role}`, passwordHash: "fixture-only", termsAcceptedAt: new Date(),
     platformRole: role === "PLATFORM_ADMIN" ? role : "USER",
   } });
-  await db.productUpdateRead.create({ data: { userId: user.id, updateId: "product-updates-dismissed-permanently" } });
+  await db.productUpdateRead.createMany({ data: PRODUCT_UPDATES.map(update => ({ userId: user.id, updateId: update.id })), skipDuplicates: true });
   const membership = role === "PLATFORM_ADMIN" ? null : await db.membership.create({ data: { orgId, userId: user.id, role } });
   const token = randomBytes(32).toString("hex");
   await db.userSession.create({ data: { userId: user.id, activeMembershipId: membership?.id, tokenHash: createHash("sha256").update(token).digest("hex"), expiresAt: new Date(Date.now() + 3_600_000) } });

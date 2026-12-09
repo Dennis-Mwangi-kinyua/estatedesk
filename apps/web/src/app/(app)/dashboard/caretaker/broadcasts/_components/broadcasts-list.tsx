@@ -1,6 +1,7 @@
 import { Megaphone } from "@/components/shared/colored-icons";
 import { ErrorStateCard } from "@/app/(app)/dashboard/caretaker/_components/caretaker-ui";
 import {
+  caretakerCardGridClassName,
   panelBodyClassName,
   panelShellClassName,
   SectionIntro,
@@ -17,7 +18,7 @@ export function BroadcastsList({
   return (
     <section className={panelShellClassName}>
       <SectionIntro eyebrow="Inbox" title="Office broadcasts" />
-      <div className={`caretaker-card-grid ${panelBodyClassName} pt-0`}>
+      <div className={`${caretakerCardGridClassName} ${panelBodyClassName} pt-0`}>
         {!data.ok ? (
           <ErrorStateCard message={data.errorMessage} />
         ) : data.broadcasts.length === 0 ? (

@@ -1,4 +1,4 @@
-import { PRODUCT_UPDATES_DISMISSED_ID } from "../../apps/web/src/features/updates/catalog";
+import { PRODUCT_UPDATES } from "../../apps/web/src/features/updates/catalog";
 import { createHash, randomBytes, randomUUID } from "node:crypto";
 import { PrismaClient } from "@prisma/client";
 import { PrismaPg } from "@prisma/adapter-pg";
@@ -16,7 +16,7 @@ test("job advertisements and public recruitment work from posting through applic
   const platform = await db.user.create({ data: { fullName: "Recruitment browser platform", passwordHash: "test-only", termsAcceptedAt: new Date(), platformRole: "PLATFORM_ADMIN" } });
   const org = await db.organization.create({ data: { name: `Browser employer ${tag}`, slug: `hiring-browser-${tag}`, subscription: { create: { plan: "FREE", status: "ACTIVE", currentPeriodStart: new Date(), currentPeriodEnd: new Date(Date.now() + 365 * 86400000) } } } });
   const member = await db.membership.create({ data: { orgId: org.id, userId: staff.id, role: "ADMIN", scopeType: "ORG", scopeId: org.id } });
-  await db.productUpdateRead.createMany({ data: [staff, platform].map(user => ({ userId: user.id, updateId: PRODUCT_UPDATES_DISMISSED_ID })) });
+  await db.productUpdateRead.createMany({ data: [staff, platform].flatMap(user => PRODUCT_UPDATES.map(update => ({ userId: user.id, updateId: update.id }))) });
   const login = async (userId: string, activeMembershipId?: string) => {
     const token = randomBytes(32).toString("hex");
     await db.userSession.create({ data: { userId, activeMembershipId, tokenHash: createHash("sha256").update(token).digest("hex"), expiresAt: new Date(Date.now() + 3600000) } });

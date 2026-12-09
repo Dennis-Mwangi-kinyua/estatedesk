@@ -1,6 +1,6 @@
 {
   "name": "@estatedesk/desktop",
-  "version": "0.2.2",
+  "version": "0.2.3",
   "private": true,
   "description": "EstateDesk desktop workspace",
   "author": "EstateDesk",
@@ -14,13 +14,21 @@
   "build": {
     "appId": "ke.co.estatedesk.desktop",
     "productName": "EstateDesk",
-    "protocols": [{ "name": "EstateDesk workspace", "schemes": ["estatedesk"] }],
+    "protocols": [
+      {
+        "name": "EstateDesk workspace",
+        "schemes": [
+          "estatedesk"
+        ]
+      }
+    ],
     "asar": true,
     "directories": {
       "output": "release"
     },
     "files": [
       "main.cjs",
+      "loading.html",
       "notifications.cjs",
       "policy.cjs",
       "permissions.cjs",
@@ -39,8 +47,15 @@
       }
     },
     "win": {
-      "target": ["nsis"],
-      "extraResources": [{ "from": "../web/public/icons/icon-192.png", "to": "tray-icon.png" }]
+      "target": [
+        "nsis"
+      ],
+      "extraResources": [
+        {
+          "from": "../web/public/icons/icon-192.png",
+          "to": "tray-icon.png"
+        }
+      ]
     },
     "nsis": {
       "oneClick": false,

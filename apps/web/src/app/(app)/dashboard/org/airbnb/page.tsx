@@ -27,7 +27,7 @@ export default async function AirbnbPage({ searchParams }: { searchParams: Promi
     prisma.organization.findUniqueOrThrow({ where: { id: session.activeOrgId! }, select: { currencyCode: true } }),
   ]);
   const pageUrl = (next: number) => `/dashboard/org/airbnb?${new URLSearchParams({ q, ...(status ? { status } : {}), page: String(next) })}`;
-  return <main id="main-content" className="mx-auto max-w-7xl space-y-6 p-4 sm:p-6 lg:p-8">
+  return <div className="mx-auto max-w-7xl space-y-6 p-4 sm:p-6 lg:p-8">
     <WorkspaceHero kind="org" eyebrow="Short stays" title="Airbnb" description="Post beautiful BnB stays, manage nightly rates, and share your listings with guests." actions={<div className="flex flex-wrap gap-2"><Button asChild><Link href="/dashboard/org/airbnb/new"><Plus className="h-4 w-4" />Post a BnB</Link></Button><Button asChild variant="outline"><Link href="/stays">Browse public stays</Link></Button></div>} />
     {params.saved === "1" && <p role="status" className="rounded-xl border border-emerald-300 bg-emerald-50 p-4 text-emerald-900 dark:bg-emerald-950 dark:text-emerald-100">Your listing has been saved.</p>}
     <form className="flex flex-col gap-3 rounded-2xl border bg-card p-4 sm:flex-row">
@@ -44,5 +44,5 @@ export default async function AirbnbPage({ searchParams }: { searchParams: Promi
       </div>
     </article>)}</div>}
     {total > 12 && <nav aria-label="Listing pages" className="flex items-center justify-between gap-3">{page > 1 ? <Button asChild variant="outline"><Link href={pageUrl(page - 1)}>Previous</Link></Button> : <span />}<span className="text-sm">Page {page} of {Math.ceil(total / 12)}</span>{page * 12 < total ? <Button asChild variant="outline"><Link href={pageUrl(page + 1)}>Next</Link></Button> : <span />}</nav>}
-  </main>;
+  </div>;
 }

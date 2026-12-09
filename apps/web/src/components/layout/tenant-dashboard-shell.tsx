@@ -45,7 +45,7 @@ export function TenantDashboardShell({
         onMenuClick={() => setMobileOpen(true)}
       />
 
-      <TenantMobileNav menuOpen={mobileOpen} hasActiveLease={hasActiveLease} onMenuClick={() => setMobileOpen(true)} />
+      <TenantMobileNav menuOpen={mobileOpen} hasActiveLease={hasActiveLease} hasVisitorAccess={hasVisitorAccess} onMenuClick={() => setMobileOpen(true)} />
 
       <div data-sidebar-offset="padding" className="lg:pl-72">
         <div className="flex min-h-[calc(100dvh-4.75rem)] flex-col">

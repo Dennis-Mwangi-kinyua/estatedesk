@@ -1,3 +1,4 @@
+import { mobileTheme } from "../design-tokens";
 import { useEffect, useState } from "react";
 import { ActivityIndicator, Modal, ScrollView, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
@@ -22,7 +23,7 @@ export function LegalReader({ kind, close, onError }: { kind: "terms" | "privacy
     });
     return () => { active = false; };
   }, [kind, revision, onError]);
-  return <Modal visible animationType="slide" onRequestClose={close}><SafeAreaView style={{ flex: 1, backgroundColor: "#f3f6f3" }}>
+  return <Modal visible animationType="slide" onRequestClose={close}><SafeAreaView style={{ flex: 1, backgroundColor: mobileTheme.color.surface }}>
     <View style={{ paddingHorizontal: 20, paddingVertical: 10 }}><Button label="Back to account setup" icon="arrow-left" secondary onPress={close} /></View>
     <ScrollView contentContainerStyle={{ width: "100%", maxWidth: 760, alignSelf: "center", padding: 20, paddingBottom: 40, gap: 16 }}>
       <IconTile name={kind === "terms" ? "file-text" : "shield"} />

@@ -119,14 +119,18 @@ if (kind === "platform") {
           return { records: result.groups.map(group => ({ ...card(group.id, group.name, undefined, { Users: group.count }, group.slug || "Accounts without an active organization"), organizationGroup: group.id })), notice: "Choose an organization to view its users. People with multiple organizations appear in each group." };
         }
         const rows = await prisma.user.findMany({ where: { deletedAt: null, ...(recordId ? { id: recordId } : {}), ...(section === "users" ? userOrganizationWhere(organization) : {}), ...(section === "admins" ? { platformRole: { in: ["SUPER_ADMIN", "PLATFORM_ADMIN"] as ("SUPER_ADMIN" | "PLATFORM_ADMIN")[] } } : {}), ...(!recordId && q ? { OR: [{ fullName: contains }, { email: contains }, { username: contains }, { phone: contains }] } : {}) }, skip: recordId ? 0 : limit.skip, take: recordId ? 1 : limit.take, orderBy: newest,
-          select: { identityClaims: recordId ? { select: { number: true }, orderBy: { createdAt: "asc" } } : false, id: true, fullName: true, username: true, email: true, phone: true, status: true, platformRole: true, lastLoginAt: true, twoFactorEnabled: true, createdAt: true,
+          select: { identityClaims: recordId ? { select: { number: true }, orderBy: { createdAt: "asc" } } : false, id: true, fullName: true, username: true, email: true, phone: true, status: true, isRootSuperAdmin: true, platformRole: true, lastLoginAt: true, twoFactorEnabled: true, createdAt: true,
             emailVerified: true, phoneVerified: true, mustChangePassword: true,
-            memberships: { where: { deactivatedAt: null, org: { deletedAt: null } }, take: 10, orderBy: { createdAt: "desc" }, select: { role: true, scopeType: true, org: { select: { name: true } } } },
+            memberships: { where: { deactivatedAt: null, employmentEndedAt: null, org: { deletedAt: null, status: "ACTIVE" } }, take: 10, orderBy: { createdAt: "desc" }, select: { role: true, scopeType: true, org: { select: { name: true } } } },
             _count: { select: { memberships: { where: { deactivatedAt: null, org: { deletedAt: null } } } } } } });
-        return { records: rows.map(row => card(row.id, row.fullName, row.status, { "User ID": row.id, ...(recordId ? { "National ID": row.identityClaims?.map(claim => claim.number).join(", ") || "Not recorded" } : {}), Email: row.email, Phone: row.phone, Username: row.username, Role: row.platformRole,
+        return { records: rows.map(row => ({ ...card(row.id, row.fullName, row.status, { "User ID": row.id, ...(recordId ? { "National ID": row.identityClaims?.map(claim => claim.number).join(", ") || "Not recorded" } : {}), Email: row.email, Phone: row.phone, Username: row.username, Role: row.platformRole,
           "Two-factor enabled": row.twoFactorEnabled, "Email verified": !!row.emailVerified, "Phone verified": !!row.phoneVerified, "Password change required": row.mustChangePassword,
           "Active memberships": row._count.memberships, ...Object.fromEntries(row.memberships.map((membership, index) => [`Workspace ${index + 1}`, `${membership.org.name} · ${membership.role} · ${membership.scopeType}`])),
-          "Last login": row.lastLoginAt, Registered: row.createdAt })) };
+          "Last login": row.lastLoginAt, Registered: row.createdAt }),
+          ...(section === "users" && session.platformRole === "SUPER_ADMIN" && row.status === "ACTIVE" && !row.isRootSuperAdmin && session.userId !== row.id && row.memberships.length
+            ? { actions: [{ id: "user.membership-role", title: "Change organization role" }] }
+            : {}),
+        })) };
       }
       case "subscriptions": case "billing": {
         const rows = await prisma.subscription.findMany({ where: q ? { org: { name: contains } } : {}, ...limit, orderBy: newest, select: { id: true, plan: true, status: true, currentPeriodStart: true, currentPeriodEnd: true, billingEmail: true, trialStartsAt: true, trialEndsAt: true, cancelAt: true, cancelledAt: true, org: { select: { name: true, currencyCode: true } } } });

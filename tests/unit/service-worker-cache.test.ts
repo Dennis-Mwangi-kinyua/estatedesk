@@ -21,10 +21,10 @@ function worker(headers: Record<string, string> = {}) {
   }, URL, Response,
   fetch: async () => { fetches++; return new Response(`asset-${fetches}`, { headers }); },
  });
- async function request(path: string, mode = "cors") {
+ async function request(path: string, mode = "cors", preloadResponse?: Promise<Response>) {
   let response: Promise<Response> | undefined;
   const pending: Promise<unknown>[] = [];
-  handlers.get("fetch")!({ request: { url: `https://example.test${path}`, method: "GET", mode }, respondWith: (value: Promise<Response>) => { response = value; }, waitUntil: (value: Promise<unknown>) => pending.push(value) });
+  handlers.get("fetch")!({ request: { url: `https://example.test${path}`, method: "GET", mode }, preloadResponse, respondWith: (value: Promise<Response>) => { response = value; }, waitUntil: (value: Promise<unknown>) => pending.push(value) });
   const result = await response;
   await Promise.all(pending);
   return result;
@@ -73,6 +73,14 @@ test("authenticated HTML always reaches the network", async () => {
  await sw.request("/dashboard/tenant", "navigate");
  await sw.request("/dashboard/tenant", "navigate");
  assert.equal(sw.fetches(), 2);
+});
+
+test("navigation preload avoids a duplicate network request and stays out of cache", async () => {
+ const sw = worker();
+ const preloaded = Promise.resolve(new Response("fresh workspace"));
+ assert.equal(await (await sw.request("/dashboard/tenant", "navigate", preloaded))?.text(), "fresh workspace");
+ assert.equal(sw.fetches(), 0);
+ assert.deepEqual(sw.cacheNames(), []);
 });
 
 test("worker updates retain recent hashed bundles used by existing tabs", async () => {

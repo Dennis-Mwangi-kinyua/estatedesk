@@ -6,6 +6,7 @@ import { OrgMobileNav } from "@/components/layout/org-mobile-nav";
 import { TenantDashboardSidebar } from "@/components/layout/tenant-dashboard-sidebar";
 import { CaretakerNavigation } from "@/components/layout/caretaker-navigation";
 import { PlatformNavigation } from "@/app/(app)/platform/_components/platform-navigation";
+import { TODAY_PATHS } from "@/features/today/paths";
 import { getNavItemsForMode } from "@/app/(app)/platform/_lib/nav";
 
 type Role = "ADMIN" | "OFFICE" | "ACCOUNTANT" | "SECURITY" | "TENANT" | "CARETAKER" | "PLATFORM_ADMIN";
@@ -40,7 +41,7 @@ function Fixture() {
     {role === "TENANT" ? <TenantDashboardSidebar organizationName="Greenview" hasActiveLease={activeLease} hasVisitorAccess mobileOpen={open} setMobileOpen={setOpen} />
       : role === "CARETAKER" ? <div className="max-w-72 pt-20"><CaretakerNavigation /></div>
       : role === "PLATFORM_ADMIN" ? <div className="max-w-72 pt-20"><input aria-label="Filter tools" value={query} onChange={event => setQuery(event.target.value)} /><nav aria-label="Developer navigation"><PlatformNavigation items={getNavItemsForMode("developer", { isSuperAdmin: false })} mode="developer" query={query} /></nav></div>
-      : <><OrgDashboardSidebar organizationName="Greenview" role={role} mobileOpen={open} setMobileOpen={setOpen} /><OrgMobileNav role={role} menuOpen={open} onMenuClick={() => setOpen(true)} /></>}
+      : <><OrgDashboardSidebar organizationName="Greenview" role={role} todayHref={role === "SECURITY" ? TODAY_PATHS.gate : TODAY_PATHS.org} mobileOpen={open} setMobileOpen={setOpen} /><OrgMobileNav role={role} menuOpen={open} onMenuClick={() => setOpen(true)} /></>}
   </WorkspaceAccessProvider>;
 }
 createRoot(document.getElementById("fixture")!).render(<Fixture />);

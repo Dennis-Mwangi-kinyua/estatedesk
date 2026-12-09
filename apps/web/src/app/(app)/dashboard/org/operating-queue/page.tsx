@@ -13,12 +13,12 @@ export default async function OperatingQueuePage({ searchParams }: { searchParam
   const session = await requireManagementAccess();
   if (!session.activeOrgId) throw new Error("Missing active organization id in session");
   if (session.membershipScope?.scopeType !== "ORG") {
-    return <main className="mx-auto max-w-3xl space-y-4 p-4 sm:p-6"><h1 className="text-2xl font-semibold">Work queue</h1><p className="text-sm text-muted-foreground">This queue is for organisation-wide roles. Your assigned units stay in the unit list.</p><Link className="inline-flex min-h-11 items-center font-semibold underline" href="/dashboard/org/units">Open assigned units</Link></main>;
+    return <div className="mx-auto max-w-3xl space-y-4 p-4 sm:p-6"><h1 className="text-2xl font-semibold">Work queue</h1><p className="text-sm text-muted-foreground">This queue is for organisation-wide roles. Your assigned units stay in the unit list.</p><Link className="inline-flex min-h-11 items-center font-semibold underline" href="/dashboard/org/units">Open assigned units</Link></div>;
   }
   const organization = await prisma.organization.findUnique({ where: { id: session.activeOrgId }, select: { currencyCode: true, name: true } });
   const groups = await getCachedOperatingQueue(session.activeOrgId, organization?.currencyCode ?? "KES");
   return (
-    <main className="mx-auto w-full max-w-5xl space-y-5 p-4 pb-12 sm:p-6">
+    <div className="mx-auto w-full max-w-5xl space-y-5 p-4 pb-12 sm:p-6">
       <header>
         <p className="text-sm text-muted-foreground">{organization?.name}</p>
         <h1 className="text-2xl font-semibold">Work queue</h1>
@@ -26,6 +26,6 @@ export default async function OperatingQueuePage({ searchParams }: { searchParam
       </header>
       {notice ? <p role="status" className="rounded-xl border border-border bg-card px-4 py-3 text-sm">{notice}</p> : null}
       <OperatingQueue groups={groups} returnPath="/dashboard/org/operating-queue" />
-    </main>
+    </div>
   );
 }

@@ -17,7 +17,7 @@ export default async function TenantExpendituresPage({
   });
 
   if (!data) {
-    return <main className="p-6">Tenant profile not found.</main>;
+    return <div className="p-6">Tenant profile not found.</div>;
   }
 
   return <ExpendituresWorkspace data={data} />;

@@ -7,6 +7,7 @@ const { runInNewContext } = require("node:vm");
 test("Windows tray keeps alerts active after the window closes and opens a fresh window from an alert", async () => {
   const loaded = [];
   const enabled = [];
+  const splashFiles = [];
   let quit = false;
   let activeWindow;
   let tray;
@@ -26,9 +27,11 @@ test("Windows tray keeps alerts active after the window closes and opens a fresh
       this.webContents = Object.assign(new EventEmitter(), {
         loadURL: async url => { loaded.push(url); },
         setWindowOpenHandler() {},
-        session: {},
+        session: { preconnect() {} },
       });
     }
+    async loadFile(file) { splashFiles.push(file); }
+    setProgressBar() {}
     isDestroyed() { return !!this.closed; }
     isMinimized() { return false; }
     focus() {}
@@ -41,7 +44,7 @@ test("Windows tray keeps alerts active after the window closes and opens a fresh
   }
   const dependencies = {
     electron: {
-      app, BrowserWindow, Tray, Notification: { isSupported: () => true },
+      app, BrowserWindow, Tray, nativeTheme: { shouldUseDarkColors: false }, Notification: { isSupported: () => true },
       session: { fromPartition: () => ({}) },
       Menu: {
         buildFromTemplate: value => value,
@@ -68,6 +71,9 @@ test("Windows tray keeps alerts active after the window closes and opens a fresh
   assert.deepEqual(enabled, [true]);
   const link = "https://estatedesk.co.ke/dashboard/org/issues/assigned";
   openFromAlert(link);
+  await new Promise(setImmediate);
+  assert.equal(splashFiles.length, 2);
+  assert.match(splashFiles[1], /loading\.html$/);
   assert.equal(activeWindow.isDestroyed(), false);
   assert.equal(loaded.at(-1), link);
   tray.contextMenu.find(entry => entry.label === "Quit EstateDesk").click();

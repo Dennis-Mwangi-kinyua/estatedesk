@@ -1,3 +1,4 @@
+import { AuthSubmitButton } from "../auth-submit-button";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { resetPasswordAction } from "@/app/(auth)/reset-password/actions";
@@ -70,11 +71,11 @@ export default async function ResetPasswordPage({
   const canShowForm = hasToken && status !== "success";
 
   return (
-    <main className="flex min-h-screen items-center justify-center bg-gray-50 px-4">
-      <div className="w-full max-w-md rounded-2xl bg-white p-8 shadow-md">
+    <main className="flex min-h-screen items-center justify-center bg-background px-4">
+      <div className="w-full max-w-md rounded-3xl border border-border bg-card p-8 shadow-sm">
         <div className="mb-6 text-center">
-          <h1 className="text-2xl font-bold text-gray-900">Reset Password</h1>
-          <p className="mt-2 text-sm text-gray-600">
+          <h1 className="text-2xl font-bold text-foreground">Reset Password</h1>
+          <p className="mt-2 text-sm text-muted-foreground">
             Enter your new password below.
           </p>
         </div>
@@ -99,7 +100,7 @@ export default async function ResetPasswordPage({
             <div>
               <label
                 htmlFor="password"
-                className="mb-1 block text-sm font-medium text-gray-700"
+                className="mb-1 block text-sm font-medium text-foreground"
               >
                 New password
               </label>
@@ -111,14 +112,14 @@ export default async function ResetPasswordPage({
                 minLength={12}
                 autoComplete="new-password"
                 placeholder="Enter new password"
-                className="w-full rounded-lg border border-gray-300 px-4 py-3 text-sm outline-none focus:border-black"
+                className="w-full rounded-lg border border-gray-300 px-4 py-3 text-sm outline-none focus:border-foreground"
               />
             </div>
 
             <div>
               <label
                 htmlFor="confirmPassword"
-                className="mb-1 block text-sm font-medium text-gray-700"
+                className="mb-1 block text-sm font-medium text-foreground"
               >
                 Confirm password
               </label>
@@ -130,16 +131,11 @@ export default async function ResetPasswordPage({
                 minLength={12}
                 autoComplete="new-password"
                 placeholder="Confirm new password"
-                className="w-full rounded-lg border border-gray-300 px-4 py-3 text-sm outline-none focus:border-black"
+                className="w-full rounded-lg border border-gray-300 px-4 py-3 text-sm outline-none focus:border-foreground"
               />
             </div>
 
-            <button
-              type="submit"
-              className="w-full rounded-lg bg-black py-3 text-sm font-medium text-white hover:opacity-90"
-            >
-              Update Password
-            </button>
+            <AuthSubmitButton label="Reset Password" pendingLabel="Updating password…" />
           </form>
         ) : (
           <div className="space-y-3">
@@ -155,7 +151,7 @@ export default async function ResetPasswordPage({
         <div className="mt-6 text-center">
           <Link
             href="/login"
-            className="inline-flex min-h-11 items-center text-sm text-gray-700 underline hover:text-black"
+            className="inline-flex min-h-11 items-center text-sm text-foreground underline hover:text-primary"
           >
             Back to Login
           </Link>

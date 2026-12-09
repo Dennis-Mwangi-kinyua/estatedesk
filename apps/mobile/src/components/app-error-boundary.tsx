@@ -1,3 +1,4 @@
+import { mobileTheme } from "../design-tokens";
 import { Platform } from "react-native";
 import Constants from "expo-constants";
 import { digestStringAsync, CryptoDigestAlgorithm, randomUUID } from "expo-crypto";
@@ -18,7 +19,7 @@ export class AppErrorBoundary extends Component<{ children: ReactNode }, { faile
     void digestStringAsync(CryptoDigestAlgorithm.SHA256,`${error.name}:${info.componentStack??"render"}`).then(fingerprint=>reportNativeDiagnostic({eventId:randomUUID(),fingerprint,platform,version:Constants.expoConfig?.version??"unknown",kind:"react-render"})).catch(()=>{});
   }
   render() {
-    if (this.state.failed) return <SafeAreaView style={{ flex: 1, justifyContent: "center", backgroundColor: "#f3f6f3", padding: 24 }}>
+    if (this.state.failed) return <SafeAreaView style={{ flex: 1, justifyContent: "center", backgroundColor: mobileTheme.color.surface, padding: 24 }}>
       <View style={styles.card}><Text accessibilityRole="header" style={styles.cardTitle}>Let’s reopen your workspace</Text>
         <Text accessibilityRole="alert" style={styles.subtitle}>This screen could not be displayed. Your saved work is still on this device.</Text>
         <Button label="Reopen app" onPress={() => this.setState(state => ({ failed: false, revision: state.revision + 1 }))} />

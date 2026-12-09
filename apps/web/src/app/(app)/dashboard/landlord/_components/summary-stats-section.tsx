@@ -40,10 +40,10 @@ export function SummaryStatsSection({
           <div key={item.label} className="workspace-metric ios-card rounded-2xl border border-border p-4">
             <div className="flex items-center justify-between gap-3">
               <div>
-                <p className="text-xs font-medium text-neutral-500">
+                <p className="text-xs font-medium text-muted-foreground">
                   {item.label}
                 </p>
-                <p className="mt-1 text-2xl font-bold text-neutral-950">
+                <p className="mt-1 text-2xl font-bold text-foreground">
                   {item.value}
                 </p>
               </div>

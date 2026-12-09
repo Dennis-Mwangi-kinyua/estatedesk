@@ -1,4 +1,4 @@
-const CACHE_VERSION = "estatedesk-pwa-v0.2.2";
+const CACHE_VERSION = "estatedesk-pwa-v0.2.3";
 const STATIC_CACHE = `${CACHE_VERSION}-static`;
 const OFFLINE_FALLBACKS = ["/offline", "/offline-shell.html"];
 const CARETAKER_OFFLINE_SYNC_TAG = "caretaker-offline-queue-sync";
@@ -6,6 +6,7 @@ const CARETAKER_OFFLINE_SYNC_TAG = "caretaker-offline-queue-sync";
 const PRECACHE_URLS = [
   ...OFFLINE_FALLBACKS,
   "/manifest.webmanifest",
+  "/theme-init.js",
   "/icons/icon-144.png",
   "/icons/icon-192.png",
   "/icons/icon-512.png",
@@ -51,7 +52,10 @@ self.addEventListener("activate", (event) => {
             .map((cacheName) => caches.delete(cacheName)),
         );
       })
-      .then(() => self.clients.claim()),
+      .then(async () => {
+        await self.registration?.navigationPreload?.enable().catch(() => {});
+        await self.clients.claim();
+      }),
   );
 });
 
@@ -74,7 +78,10 @@ self.addEventListener("fetch", (event) => {
 
   if (request.mode === "navigate") {
     event.respondWith(
-      fetch(request).catch(() => matchOfflineFallback()),
+      Promise.resolve(event.preloadResponse)
+        .catch(() => undefined)
+        .then(preloaded => preloaded || fetch(request))
+        .catch(() => matchOfflineFallback()),
     );
     return;
   }
@@ -84,6 +91,11 @@ self.addEventListener("fetch", (event) => {
   ) {
     // Build hashes change whenever code changes, so cached bundles stay valid.
     event.respondWith(cacheFirst(request));
+    return;
+  }
+
+  if (url.pathname === "/theme-init.js") {
+    event.respondWith(fetchAndCache(request).catch(() => caches.match(request).then(cached => cached || Response.error())));
     return;
   }
 

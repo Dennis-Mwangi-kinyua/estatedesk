@@ -1,24 +1,4 @@
 /* Shared visual language for public pages, portals, and portaled UI. */
-body.estate-glass-system {
-  --system-glass-fill: linear-gradient(145deg, rgb(255 255 255 / 88%), rgb(255 255 255 / 62%));
-  --system-glass-border: rgb(148 163 184 / 36%);
-  --system-glass-shadow: 0 12px 36px rgb(54 78 130 / 8%), inset 0 1px 0 rgb(255 255 255 / 92%);
-  --system-glass-control: rgb(255 255 255 / 72%);
-  --system-glass-canvas: #f3f4f6;
-  --system-glass-ink: #17253d;
-  --system-glass-muted: #50617a;
-  background: var(--system-glass-canvas);
-  color: var(--system-glass-ink);
-}
-.dark body.estate-glass-system {
-  --system-glass-fill: linear-gradient(145deg, rgb(32 46 70 / 92%), rgb(21 33 54 / 82%));
-  --system-glass-border: rgb(187 209 255 / 20%);
-  --system-glass-shadow: 0 16px 40px rgb(0 0 0 / 18%), inset 0 1px 0 rgb(214 230 255 / 12%);
-  --system-glass-control: rgb(30 44 67 / 90%);
-  --system-glass-canvas: #111827;
-  --system-glass-ink: #edf3fc;
-  --system-glass-muted: #afbed2;
-}
 @layer utilities {
   body.estate-glass-system :is(.estate-workspace, .app-mobile-canvas, .ed-mobile-surface, .platform-shell-admin, .platform-shell-developer) {
     background: var(--system-glass-canvas) !important;
@@ -31,8 +11,6 @@ body.estate-glass-system {
     background: var(--system-glass-fill) !important;
     border-color: var(--system-glass-border) !important;
     box-shadow: var(--system-glass-shadow);
-    -webkit-backdrop-filter: blur(22px) saturate(145%);
-    backdrop-filter: blur(22px) saturate(145%);
     color: var(--system-glass-ink);
   }
   /* Existing authored card boundaries, rather than every nested container. */
@@ -44,15 +22,13 @@ body.estate-glass-system {
     box-shadow: var(--system-glass-shadow);
   }
   body.estate-glass-system :is(.ios-card, [data-slot="card"], .system-glass-card, .estate-stickers) {
-    -webkit-backdrop-filter: blur(12px) saturate(130%);
-    backdrop-filter: blur(12px) saturate(130%);
   }
   body.estate-glass-system :is(input:not([type="checkbox"]):not([type="radio"]):not([type="hidden"]):not([type="range"]):not([type="color"]), textarea, select, [data-slot="select-trigger"]) {
     background: var(--system-glass-control) !important;
     color: var(--system-glass-ink) !important;
     border-color: var(--input) !important;
     border-radius: .875rem;
-    box-shadow: inset 0 1px 2px rgb(24 51 94 / 4%);
+    box-shadow: inset 0 1px 2px rgb(0 0 0 / 4%);
   }
   body.estate-glass-system :is(input, textarea)::placeholder { color: var(--system-glass-muted); }
   body.estate-glass-system select option { background: var(--background); color: var(--foreground); }
@@ -60,26 +36,17 @@ body.estate-glass-system {
     background: var(--system-glass-control) !important;
     border-color: var(--system-glass-border) !important;
     border-radius: 1rem;
-    box-shadow: inset 0 1px 0 var(--system-glass-border), 0 4px 12px rgb(44 71 121 / 5%);
+    box-shadow: inset 0 1px 0 var(--system-glass-border), 0 4px 12px rgb(0 0 0 / 5%);
   }
   body.estate-glass-system :is(aside, .system-glass-sidebar) { border-color: var(--system-glass-border); }
   body.estate-glass-system :is(aside, header, footer).ed-shell-panel { border-radius: 0; }
   body.estate-glass-system nav a[aria-current="page"] {
     border-radius: 1rem;
-    box-shadow: inset 0 1px 0 var(--system-glass-border), 0 4px 14px rgb(44 71 121 / 6%);
+    box-shadow: inset 0 1px 0 var(--system-glass-border), 0 4px 14px rgb(0 0 0 / 6%);
   }
   body.estate-glass-system :is(.ed-nav-icon, .ed-brand-mark) { border-radius: .875rem; }
   body.estate-glass-system table { border-collapse: separate; border-spacing: 0; }
   body.estate-glass-system thead { background: var(--system-glass-control); }
-}
-@supports not (backdrop-filter: blur(1px)) {
-  body.estate-glass-system { --system-glass-fill: #f7f9fd; --system-glass-control: #fff; }
-  .dark body.estate-glass-system { --system-glass-fill: #19263b; --system-glass-control: #1e2c43; }
-}
-@media (prefers-reduced-transparency: reduce) {
-  body.estate-glass-system { --system-glass-fill: #f7f9fd; --system-glass-control: #fff; }
-  .dark body.estate-glass-system { --system-glass-fill: #19263b; --system-glass-control: #1e2c43; }
-  body.estate-glass-system :is(.ed-shell-panel, .system-glass-sidebar, header, footer, .ios-card, [data-slot="card"], [data-slot$="content"], .system-glass-card, .estate-stickers) { -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
 }
 @media print {
   body.estate-glass-system { background: white !important; }
@@ -176,11 +143,6 @@ body.estate-glass-system {
     animation-iteration-count: 1 !important;
     transition-duration: .01ms !important;
   }
-}
-
-@layer utilities {
-  body.estate-glass-system .login-screen { background: var(--system-glass-canvas) !important; }
-  body.estate-glass-system .login-shell > .absolute.inset-0 { background: transparent !important; }
 }
 
 /* Size the engineering workspace by its available space beside the sidebar. */

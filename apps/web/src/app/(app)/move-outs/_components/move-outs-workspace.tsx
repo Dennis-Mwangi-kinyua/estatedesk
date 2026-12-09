@@ -1,3 +1,4 @@
+import { EmptyState } from "@/components/shared/empty-state";
 import Link from "@/components/navigation/workspace-link";
 import type { ReactNode } from "react";
 import { ArrowUpRight, FileText } from "lucide-react";
@@ -137,17 +138,14 @@ export function MoveOutsWorkspace({
         </div>
 
         {notices.length === 0 ? (
-          <div className="p-8 text-center text-sm text-muted-foreground">
-            <p>No move-out notices found.</p>
-            <div className="mt-4 flex justify-center">
-              <InAppGuideLink
-                topic="moveOut"
-                workspace="org"
-                orgRole={session.activeOrgRole}
-                variant="card"
-              />
-            </div>
-          </div>
+          <EmptyState message="No move-out notices found." className="p-8">
+            <InAppGuideLink
+              topic="moveOut"
+              workspace="org"
+              orgRole={session.activeOrgRole}
+              variant="card"
+            />
+          </EmptyState>
         ) : (
           <div className="grid items-stretch gap-4 bg-muted/15 p-4 sm:p-5 xl:grid-cols-2">
             {notices.map((notice) => {

@@ -1,6 +1,8 @@
 name: Cross-platform artifacts
 
 on:
+  push:
+    tags: ["v[0-9]+.[0-9]+.[0-9]+"]
   workflow_dispatch:
     inputs:
       signed:
@@ -35,7 +37,7 @@ jobs:
         if: runner.os != 'Linux'
         run: npm run desktop:smoke
       - name: Validate signing configuration
-        if: inputs.signed && runner.os != 'Linux'
+        if: (github.event_name == 'push' || inputs.signed) && runner.os != 'Linux'
         shell: bash
         env:
           CSC_LINK: ${{ secrets.DESKTOP_CSC_LINK }}
@@ -52,12 +54,12 @@ jobs:
             test -n "$CSC_LINK" && test -n "$CSC_KEY_PASSWORD" && test -n "$APPLE_ID" && test -n "$APPLE_APP_SPECIFIC_PASSWORD" && test -n "$APPLE_TEAM_ID" || { echo 'Configure macOS certificate and notarization secrets.'; exit 1; }
           fi
       - name: Build unsigned review artifacts
-        if: ${{ !inputs.signed || runner.os == 'Linux' }}
+        if: runner.os == 'Linux' || (github.event_name == 'workflow_dispatch' && !inputs.signed)
         env:
           CSC_IDENTITY_AUTO_DISCOVERY: "false"
         run: npm run desktop:package
       - name: Build signed desktop installers
-        if: inputs.signed && runner.os != 'Linux'
+        if: (github.event_name == 'push' || inputs.signed) && runner.os != 'Linux'
         env:
           CSC_LINK: ${{ secrets.DESKTOP_CSC_LINK }}
           CSC_KEY_PASSWORD: ${{ secrets.DESKTOP_CSC_KEY_PASSWORD }}

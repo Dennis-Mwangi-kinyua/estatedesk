@@ -50,7 +50,8 @@ export function SiteExperience() {
       });
       root.querySelectorAll<HTMLTableElement>("table").forEach(table => {
         const headerRows = table.tHead?.rows;
-        if (!headerRows || headerRows.length !== 1 || table.dataset.tableLayout === "comparison" || table.tFoot) return;
+        if (!headerRows || headerRows.length !== 1 || table.tFoot) return;
+        if (table.dataset.tableLayout === "comparison" || table.dataset.tableLayout === "desktop") return;
         const headers = Array.from(headerRows[0].cells);
         if (!headers.length || headers.some(cell => cell.colSpan > 1 || cell.rowSpan > 1)) return;
         const rows = Array.from(table.tBodies).flatMap(body => Array.from(body.rows));

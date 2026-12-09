@@ -1,3 +1,4 @@
+import { mobileTheme } from "../design-tokens";
 import { useEffect, useState } from "react";
 import { ActivityIndicator, Image, Pressable, Text, TextInput, View } from "react-native";
 import type { NativeVacancyDetail, NativeVacancyInquiry } from "@estatedesk/contracts/mobile";
@@ -52,7 +53,7 @@ export function NativeVacancies({ back }: { back: () => void }) {
     {error ? <Text accessibilityRole="alert" style={styles.error}>{error}</Text> : null}
     {loading ? <View style={styles.card}><ActivityIndicator accessibilityLabel="Loading vacancies" color="#14634e" /><Text style={styles.subtitle}>Loading available listings…</Text></View> : null}
     {detail ? <>
-      {detail.imageUrl ? <Image accessibilityLabel={`${detail.title} vacancy photo`} source={{ uri: detail.imageUrl }} resizeMode="cover" style={{ height: 220, borderRadius: 20, backgroundColor: "#e4ece6" }} /> : null}
+      {detail.imageUrl ? <Image accessibilityLabel={`${detail.title} vacancy photo`} source={{ uri: detail.imageUrl }} resizeMode="cover" style={{ height: 220, borderRadius: 20, backgroundColor: mobileTheme.color.surface }} /> : null}
       <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 10 }}>
         {[["Monthly rent", money(detail.rent), "credit-card"], ["Deposit", money(detail.deposit), "shield"], ["Bedrooms", detail.bedrooms === null ? "Not listed" : String(detail.bedrooms), "home"], ["Bathrooms", detail.bathrooms === null ? "Not listed" : String(detail.bathrooms), "droplet"]].map(([label, value, icon]) => <View key={label} style={[styles.card, { flexGrow: 1, flexBasis: "45%", minWidth: 140, flexDirection: "row", alignItems: "center", gap: 10 }]}><AppIcon name={icon as "home"} /><View style={{ gap: 4, flex: 1 }}><Text style={styles.label}>{label}</Text><Text style={styles.cardTitle}>{value}</Text></View></View>)}
       </View>
@@ -62,7 +63,7 @@ export function NativeVacancies({ back }: { back: () => void }) {
     </> : <>
       <View style={styles.card}><Text style={styles.label}>Search by property or unit</Text><TextInput accessibilityLabel="Search vacancies" value={q} onChangeText={setQ} placeholder="e.g. Kilimani, studio" style={styles.input} returnKeyType="search" editable={!loading} /><Text style={styles.label}>Town or neighborhood</Text><TextInput accessibilityLabel="Vacancy location" value={location} onChangeText={setLocation} placeholder="e.g. Nairobi" style={styles.input} editable={!loading} /><Button label="Search vacancies" icon="search" disabled={loading} onPress={() => { setAppliedQ(q.trim()); setAppliedLocation(location.trim()); void load(q.trim(), location.trim(), 1); }} /></View>
       {items.map(item => <Pressable key={item.id} accessibilityRole="button" accessibilityLabel={`View ${item.title}, ${item.subtitle}`} onPress={() => void open(item.slug)} style={({ pressed }) => [styles.card, pressed && { opacity: 0.78 }]}>
-        {item.imageUrl ? <Image accessibilityLabel={`${item.title} vacancy photo`} source={{ uri: item.imageUrl }} resizeMode="cover" style={{ height: 155, borderRadius: 14, backgroundColor: "#e4ece6" }} /> : <IconTile name="home" />}
+        {item.imageUrl ? <Image accessibilityLabel={`${item.title} vacancy photo`} source={{ uri: item.imageUrl }} resizeMode="cover" style={{ height: 155, borderRadius: 14, backgroundColor: mobileTheme.color.surface }} /> : <IconTile name="home" />}
         <Text style={styles.cardTitle}>{item.title}</Text><Text style={styles.subtitle}>{item.subtitle}</Text><Text style={styles.label}>{item.type.replaceAll("_", " ")}{item.bedrooms !== null ? ` · ${item.bedrooms} bedroom(s)` : ""}</Text><Text style={[styles.cardTitle, { color: "#14634e" }]}>{money(item.rent)} / month</Text><Text style={styles.label}>View details & enquire  ›</Text>
       </Pressable>)}
       {!loading && !items.length ? <View style={styles.card}><IconTile name="search" /><Text style={styles.cardTitle}>No vacancies found</Text><Text style={styles.subtitle}>Try another search or location.</Text></View> : null}

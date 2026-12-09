@@ -1,3 +1,4 @@
+import { mobileTheme } from "../design-tokens";
 import { FeatureCard } from "./feature-card";
 import { useEffect, useMemo, useState } from "react";
 import { ActivityIndicator, Keyboard, Pressable, Text, TextInput, View } from "react-native";
@@ -29,7 +30,7 @@ export function ManagementHome({ session, busy, onError, initialKind, openNative
   const [revision, setRevision] = useState(0);
   const [query, setQuery] = useState("");
   const grid = useCardGrid();
-  const refresh = () => { if (!busy && !loading) setRevision(value => value + 1); };
+  const refresh = () => { if (!busy && !loading) { api.invalidateWorkspaceReads(); setRevision(value => value + 1); } };
   useEffect(() => {
     if (!active) return;
     let current = true;
@@ -66,7 +67,7 @@ export function ManagementHome({ session, busy, onError, initialKind, openNative
   return <View style={s.root} onLayout={grid.onLayout}>
     <View style={styles.card}>
       <View style={{ flexDirection: "row", alignItems: "center", gap: 12 }}><IconTile name={mode === "organization" ? "briefcase" : "shield"} /><View style={{ flex: 1, minWidth: 0, gap: 3 }}>
-        <Text style={[s.eyebrow, { color: "#718279" }]}>{mode === "organization" ? "WORKSPACE" : "PLATFORM"}</Text>
+        <Text style={[s.eyebrow, { color: mobileTheme.color.muted }]}>{mode === "organization" ? "WORKSPACE" : "PLATFORM"}</Text>
         <Text accessibilityRole="header" style={[styles.cardTitle, { fontSize: 22, lineHeight: 29 }]}>{mode === "organization" ? session.organizationName ?? "Dashboard" : "Platform command centre"}</Text>
       </View></View>
       <Text style={s.body}>{mode === "organization" ? "Properties and daily operations" : "Customers, revenue, security and system operations"}</Text>
@@ -80,7 +81,7 @@ export function ManagementHome({ session, busy, onError, initialKind, openNative
     {data ? <DashboardSection title="Overview"><View style={g.grid}>{data.metrics.map(metric => <Pressable key={metric.title} accessibilityRole="button" accessibilityLabel={`${metric.title}: ${metric.value}`} disabled={busy} onPress={() => open(metric.path)} style={({ pressed }) => [g.card, grid.cell, pressed && g.pressed, busy && g.disabled]}>
       <IconTile badge={metric.emoji} /><Text style={s.metricLabel}>{metric.title}</Text><Text style={s.metricValue}>{metric.value}</Text><Text style={s.caption}>{metric.detail}</Text><View style={g.footer}><Text style={g.footerText}>View details</Text><AppIcon name="arrow-right" size={16} /></View>
     </Pressable>)}</View></DashboardSection> : null}
-    <TextInput accessibilityLabel="Search dashboard tools" placeholder="Search tools…" placeholderTextColor="#62766a" value={query} onChangeText={setQuery} style={[styles.input, { backgroundColor: "#ffffff" }]} returnKeyType="search" onSubmitEditing={Keyboard.dismiss} autoCorrect={false} />
+    <TextInput accessibilityLabel="Search dashboard tools" placeholder="Search tools…" placeholderTextColor="#62766a" value={query} onChangeText={setQuery} style={[styles.input, { backgroundColor: mobileTheme.color.surface }]} returnKeyType="search" onSubmitEditing={Keyboard.dismiss} autoCorrect={false} />
     {groups.map(([group, links]) => <DashboardSection key={group} title={group}><View style={g.grid}>{links.map(link => <FeatureCard key={link.path} title={link.title} description={link.description} badge={link.emoji} disabled={busy} style={grid.cell} onPress={() => open(link.path)} />)}</View></DashboardSection>)}
     {!loading && groups.length === 0 ? <Text style={s.body}>{query ? "No tools match your search." : "No tools are available for this account."}</Text> : null}
     {data ? <DashboardSection title="Recent activity" description={`Updated ${new Date(data.updatedAt).toLocaleTimeString("en-KE", { hour: "2-digit", minute: "2-digit" })} · Latest updates for your account.`}>

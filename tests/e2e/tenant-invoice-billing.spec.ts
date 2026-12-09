@@ -2,7 +2,7 @@ import { readFile } from "node:fs/promises";
 import { test, expect } from "playwright/test";
 import { Prisma, PrismaClient } from "@prisma/client";
 import { PrismaPg } from "@prisma/adapter-pg";
-import { PRODUCT_UPDATES_DISMISSED_ID } from "../../apps/web/src/features/updates/catalog";
+import { PRODUCT_UPDATES } from "../../apps/web/src/features/updates/catalog";
 import { configureTestDatabase } from "../integration/database-safety";
 
 test.describe.configure({ mode: "serial" });
@@ -32,7 +32,7 @@ test("tenant filters invoices and sees the exact checkout amount on a 320px scre
   try {
     const tenant = await db.tenant.findUniqueOrThrow({ where: { id: fixture.tenantId } });
     await db.productUpdateRead.createMany({
-      data: [{ userId: tenant.userId!, updateId: PRODUCT_UPDATES_DISMISSED_ID }],
+      data: PRODUCT_UPDATES.map(update => ({ userId: tenant.userId!, updateId: update.id })),
       skipDuplicates: true,
     });
     const rent = await db.rentCharge.findFirstOrThrow({
@@ -91,7 +91,7 @@ test("tenants can review archived bills, final statements and interrupted STK at
   });
   try {
     await db.productUpdateRead.createMany({
-      data: [{ userId: tenant.userId!, updateId: PRODUCT_UPDATES_DISMISSED_ID }],
+      data: PRODUCT_UPDATES.map(update => ({ userId: tenant.userId!, updateId: update.id })),
       skipDuplicates: true,
     });
     await db.$transaction([

@@ -97,7 +97,10 @@ function NativeRecordWorkspace({ target, open, onBack, onError, reviewPayments, 
     return () => { active = false; detailRequest.current++; };
   }, [target.kind, target.path, target.recordId, search, page, revision, liveRevision, onError, help, organizationId]);
   const applySearch = () => { if (!busy) { Keyboard.dismiss(); setPage(1); setSearch(query.trim()); setRevision(value => value + 1); } };
-  const actionForm = action ? <NativeActionForm request={{ kind: target.kind, path: target.path, ...action }} onError={onError} onBusyChange={onMutationBusy} close={(completed, contextChanged) => { setAction(null); if (contextChanged && onContextChange) void onContextChange().catch(onError); else if (completed) setRevision(value => value + 1); }} /> : null;
+  const actionForm = action ? <NativeActionForm request={{ kind: target.kind, path: target.path, ...action }} onError={onError} onBusyChange={onMutationBusy} close={(completed, contextChanged) => { setAction(null); if (contextChanged && onContextChange) void onContextChange().catch(onError); else if (completed) {
+    if (action.actionId === "user.membership-role" && userDirectory) { setUserDetail(null); setExpanded(null); }
+    setRevision(value => value + 1);
+  } }} /> : null;
   return <View style={{ gap: 22 }} onLayout={grid.onLayout}>
     {detail ? <WorkspaceRecordPage record={detail} workspace={userDirectory && organization ? `${organization.name} users` : target.title} emoji={target.emoji} close={() => target.recordId && !rentStatement ? onBack() : closeDetail()} open={link => { closeDetail(); open({ ...link, kind: target.kind }); }} act={(actionId, recordId) => setAction({ actionId, recordId })}>
       {detailBusy ? <View style={styles.card}><ActivityIndicator accessibilityLabel="Loading user identity details" /><Text style={styles.subtitle}>Loading identity details…</Text></View> : null}

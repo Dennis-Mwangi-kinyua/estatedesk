@@ -3,6 +3,7 @@ import { ContactActions } from "@/app/(app)/dashboard/caretaker/_components/cont
 import { CaretakerI18nLabel } from "@/app/(app)/dashboard/caretaker/_components/caretaker-i18n-label";
 import { ErrorStateCard } from "@/app/(app)/dashboard/caretaker/_components/caretaker-ui";
 import {
+  caretakerCardGridClassName,
   panelBodyClassName,
   panelShellClassName,
   SectionIntro,
@@ -23,7 +24,7 @@ export function VendorsList({
         eyebrow={<CaretakerI18nLabel labelKey="vendorDirectory" />}
         title={<CaretakerI18nLabel labelKey="approvedVendors" />}
       />
-      <div className={`caretaker-card-grid ${panelBodyClassName} pt-0`}>
+      <div className={`${caretakerCardGridClassName} ${panelBodyClassName} pt-0`}>
         {!data.ok ? (
           <ErrorStateCard message={data.errorMessage} />
         ) : data.vendors.length === 0 ? (

@@ -1,3 +1,4 @@
+import { mobileTheme } from "../design-tokens";
 import * as DocumentPicker from "expo-document-picker";
 import { File } from "expo-file-system";
 import { PropertyChoice } from "./property-choice";
@@ -27,7 +28,7 @@ function Choice({ field, value, change, disabled }: { field: NativeActionField; 
   const choices = (field.options ?? []).map((option, index) => ({ ...option, key: `${index}:${option.value}` })).filter(option => option.label.toLowerCase().includes(query.trim().toLowerCase()));
   return <View style={{ gap: 8 }}><Text style={styles.label}>{field.label}{field.required ? " *" : ""}</Text><Pressable accessibilityRole="button" accessibilityLabel={field.label} accessibilityHint="Choose an option" disabled={disabled} onPress={() => { Keyboard.dismiss(); setQuery(""); setOpened(true); }} style={[styles.input, { flexDirection: "row", alignItems: "center", gap: 12 }]}>
     <Text style={[styles.subtitle, { flex: 1 }]}>{field.options?.find(option => option.value === value)?.label ?? "Choose…"}</Text><AppIcon name="chevron-down" size={18} />
-  </Pressable><Modal visible={opened} animationType="slide" presentationStyle="pageSheet" onRequestClose={() => setOpened(false)}><SafeAreaView style={{ flex: 1, padding: 20, gap: 16, backgroundColor: "#f3f6f3" }}>
+  </Pressable><Modal visible={opened} animationType="slide" presentationStyle="pageSheet" onRequestClose={() => setOpened(false)}><SafeAreaView style={{ flex: 1, padding: 20, gap: 16, backgroundColor: mobileTheme.color.surface }}>
     <Button label="Back to form" icon="arrow-left" secondary onPress={() => setOpened(false)} /><Text accessibilityRole="header" style={styles.cardTitle}>{field.label}</Text>
     <TextInput accessibilityLabel={`Find ${field.label}`} placeholder="Search options…" placeholderTextColor="#62766a" value={query} onChangeText={setQuery} style={styles.input} autoCorrect={false} />
     <FlatList data={choices} keyboardShouldPersistTaps="handled" keyExtractor={option => option.key} ListEmptyComponent={<Text style={styles.subtitle}>No matching options.</Text>} renderItem={({ item }) => <Pressable accessibilityRole="radio" accessibilityLabel={item.label} accessibilityState={{ checked: value === item.value }} onPress={() => { change(item.value); setOpened(false); }} style={[styles.card, { marginBottom: 10, flexDirection: "row", alignItems: "center" }]}><Text style={[styles.subtitle, { flex: 1 }]}>{item.label}</Text>{value === item.value ? <AppIcon name="check-circle" /> : null}</Pressable>} />
@@ -211,7 +212,7 @@ export function NativeActionForm({ request, close, onError, onBusyChange }: { re
     return pairs;
   }
   const group = definition?.groups[step];
-  return <Modal visible animationType="slide" onRequestClose={leave}><SafeAreaView style={{ flex: 1, backgroundColor: "#f3f6f3" }}><KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === "ios" ? "padding" : undefined}>
+  return <Modal visible animationType="slide" onRequestClose={leave}><SafeAreaView style={{ flex: 1, backgroundColor: mobileTheme.color.surface }}><KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === "ios" ? "padding" : undefined}>
     <View style={{ paddingHorizontal: 20, paddingVertical: 8 }}><Button label={result ? "Done" : "Back to workspace"} icon="arrow-left" secondary disabled={busy} onPress={leave} /></View>
     <ScrollView ref={scroll} keyboardShouldPersistTaps="handled" contentContainerStyle={{ width: "100%", maxWidth: 760, alignSelf: "center", padding: 20, paddingBottom: 48, gap: 18 }}>
       <IconTile name={definition?.destructive ? "alert-triangle" : "edit-3"} /><Text accessibilityRole="header" style={styles.title}>{definition?.title ?? "Loading form"}</Text>
@@ -240,16 +241,16 @@ export function NativeActionForm({ request, close, onError, onBusyChange }: { re
 }
 
 const s = StyleSheet.create({
-  stepCard: { minHeight: 76, flexDirection: "row", alignItems: "center", gap: 12, padding: 14, borderRadius: 18, borderWidth: 1, borderColor: "#dce6df", backgroundColor: "#ffffff" },
-  stepEyebrow: { color: "#718278", fontSize: 10, fontWeight: "800", letterSpacing: 1 },
+  stepCard: { minHeight: 76, flexDirection: "row", alignItems: "center", gap: 12, padding: 14, borderRadius: 18, borderWidth: 1, borderColor: mobileTheme.color.border, backgroundColor: mobileTheme.color.surface },
+  stepEyebrow: { color: mobileTheme.color.muted, fontSize: 10, fontWeight: "800", letterSpacing: 1 },
   stepCount: { color: "#14634e", fontSize: 13, fontWeight: "800" },
   accessFieldGrid: { gap: 12 },
-  accessFieldCard: { gap: 13, padding: 14, borderWidth: 1, borderColor: "#dce6df", borderRadius: 18, backgroundColor: "#ffffff" },
+  accessFieldCard: { gap: 13, padding: 14, borderWidth: 1, borderColor: mobileTheme.color.border, borderRadius: 18, backgroundColor: mobileTheme.color.surface },
   accessFieldHeading: { flexDirection: "row", alignItems: "center", gap: 11 },
   accessOptions: { gap: 8 },
-  accessOption: { minHeight: 62, flexDirection: "row", alignItems: "center", gap: 10, padding: 10, borderWidth: 1, borderColor: "#e1e9e3", borderRadius: 14, backgroundColor: "#f9fbf9" },
+  accessOption: { minHeight: 62, flexDirection: "row", alignItems: "center", gap: 10, padding: 10, borderWidth: 1, borderColor: mobileTheme.color.border, borderRadius: 14, backgroundColor: mobileTheme.color.surface },
   accessOptionSelected: { borderColor: "#e9d8b8", backgroundColor: "#fff9ed" },
-  accessOptionIcon: { width: 34, height: 34, borderRadius: 11, alignItems: "center", justifyContent: "center", backgroundColor: "#e9f2eb" },
+  accessOptionIcon: { width: 34, height: 34, borderRadius: 11, alignItems: "center", justifyContent: "center", backgroundColor: mobileTheme.color.surface },
   accessOptionIconSelected: { backgroundColor: "#f8ecd6" },
-  accessOptionHint: { color: "#718278", fontSize: 11, lineHeight: 16 },
+  accessOptionHint: { color: mobileTheme.color.muted, fontSize: 11, lineHeight: 16 },
 });

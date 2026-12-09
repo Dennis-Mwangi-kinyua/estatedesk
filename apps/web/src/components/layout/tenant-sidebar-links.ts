@@ -117,11 +117,3 @@ export function getTenantSidebarLinks(hasActiveLease: boolean, hasVisitorAccess 
     (item) => (hasActiveLease || !item.requiresActiveLease) && (item.href !== "/dashboard/tenant/visitors" || hasVisitorAccess),
   );
 }
-
-export function isTenantActivePath(pathname: string, href: string) {
-  if (href === "/dashboard/tenant") {
-    return pathname === href;
-  }
-
-  return pathname === href || pathname.startsWith(`${href}/`);
-}
