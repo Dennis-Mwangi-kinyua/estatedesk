@@ -28,7 +28,7 @@ export function LegalReader({ kind, close, onError }: { kind: "terms" | "privacy
     <ScrollView contentContainerStyle={{ width: "100%", maxWidth: 760, alignSelf: "center", padding: 20, paddingBottom: 40, gap: 16 }}>
       <IconTile name={kind === "terms" ? "file-text" : "shield"} />
       <Text accessibilityRole="header" style={styles.title}>{data?.title ?? (kind === "terms" ? "Terms of service" : "Privacy policy")}</Text>
-      {!data && !error ? <ActivityIndicator accessibilityLabel="Loading document" color="#14634e" /> : null}
+      {!data && !error ? <ActivityIndicator accessibilityLabel="Loading document" color={mobileTheme.color.brand} /> : null}
       {error ? <View style={styles.card}><Text accessibilityRole="alert" style={styles.subtitle}>{error}</Text><Button label="Try again" onPress={() => setRevision(value => value + 1)} /></View> : null}
       {data ? <><Text style={styles.subtitle}>{data.description}</Text><Text style={styles.label}>Updated {data.updatedAt}</Text>{data.sections.map(section => <View key={section.title} style={styles.card}><Text accessibilityRole="header" style={styles.cardTitle}>{section.title}</Text>{section.body.map((paragraph, index) => <Text selectable key={index} style={styles.subtitle}>{paragraph}</Text>)}</View>)}</> : null}
     </ScrollView>

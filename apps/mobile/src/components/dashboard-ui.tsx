@@ -1,7 +1,7 @@
 import { AppIcon, IconTile } from "./app-icon";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import type { ReactNode } from "react";
-import { mobileTheme } from "./ui";
+import { mobileTheme, styles } from "./ui";
 
 export function DashboardAction({ title, hint, emoji, onPress, disabled, dark = false, centered = false }: { title: string; hint?: string; emoji?: string; onPress: () => void; disabled?: boolean; dark?: boolean; centered?: boolean }) {
   return <Pressable accessibilityRole="button" accessibilityLabel={title} accessibilityHint={hint} accessibilityState={{ disabled: !!disabled }} disabled={disabled} onPress={onPress}
@@ -14,7 +14,7 @@ export function DashboardSection({ title, description, emoji, children }: { titl
   return <View style={dashboardStyles.section}><View style={dashboardStyles.sectionHeading}><View style={dashboardStyles.sectionTitleRow}>{emoji ? <IconTile badge={emoji} size={18} /> : null}<Text accessibilityRole="header" style={[dashboardStyles.sectionTitle, dashboardStyles.flex]}>{title}</Text></View>{description ? <Text style={dashboardStyles.body}>{description}</Text> : null}</View>{children}</View>;
 }
 export const dashboardStyles = StyleSheet.create({
-  searchInput: { minHeight: 50, backgroundColor: mobileTheme.color.surface, color: mobileTheme.color.ink, borderColor: mobileTheme.color.border, borderWidth: 1, borderRadius: mobileTheme.radius.control, paddingHorizontal: 16 },
+  searchInput: styles.input,
   root: { gap: 28 }, flex: { flex: 1, minWidth: 0 },
   hero: { backgroundColor: mobileTheme.color.surface, borderWidth: 1, borderColor: mobileTheme.color.border, borderRadius: mobileTheme.radius.panel, padding: 24, gap: 18, overflow: "hidden" },
   heroTop: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: 10, justifyContent: "space-between" },
@@ -35,7 +35,7 @@ export const dashboardStyles = StyleSheet.create({
   homeMark: { width: 52, height: 52, borderRadius: 15, backgroundColor: mobileTheme.color.soft, alignItems: "center", justifyContent: "center" }, homeEmoji: { fontSize: 28, lineHeight: 36 },
   cardTitle: { fontSize: 16, lineHeight: 23, fontWeight: "700", color: mobileTheme.color.ink }, status: { fontSize: 14, color: mobileTheme.color.text, fontWeight: "600", marginTop: 4 }, detail: { fontSize: 14, color: mobileTheme.color.ink, marginTop: 4 },
   action: { borderRadius: 12, borderWidth: 1, borderColor: mobileTheme.color.border, backgroundColor: mobileTheme.color.buttonSecondary, minHeight: 50, padding: 14, flexDirection: "row", alignItems: "center", gap: 12 },
-  actionDark: { backgroundColor: mobileTheme.color.brand, borderColor: mobileTheme.color.brand }, actionText: { flex: 1, color: mobileTheme.color.brand, fontSize: 14, fontWeight: "600", lineHeight: 20 }, arrow: { color: mobileTheme.color.brand, fontSize: 18 }, white: { color: "#ffffff" },
+  actionDark: { backgroundColor: mobileTheme.color.brand, borderColor: mobileTheme.color.brand }, actionText: { flex: 1, color: mobileTheme.color.brand, fontSize: 14, fontWeight: "600", lineHeight: 20 }, arrow: { color: mobileTheme.color.brand, fontSize: 18 }, white: { color: mobileTheme.color.onBrand },
   activity: { gap: 6, paddingBottom: 16, borderBottomWidth: 1, borderBottomColor: mobileTheme.color.border },
   featureCard: { borderWidth: 1, borderColor: mobileTheme.color.border, backgroundColor: mobileTheme.color.surface, borderRadius: 18, padding: 18, gap: 12, minHeight: 180, justifyContent: "space-between" },
   iconBadge: { width: 48, height: 48, borderRadius: 14, alignItems: "center", justifyContent: "center" }, featureEmoji: { fontSize: 25, lineHeight: 34 }, featureArrow: { marginLeft: "auto", color: mobileTheme.color.muted, fontSize: 19 },

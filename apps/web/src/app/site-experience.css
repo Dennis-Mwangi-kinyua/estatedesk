@@ -163,13 +163,13 @@ body.estate-glass-system .organisation-detail-page :is(.workspace-panel, .org-su
 .visual-sticker--xs { width: 1.875rem; height: 1.875rem; border-radius: .625rem; }
 .visual-sticker--lg { width: 4rem; height: 4rem; border-radius: 1.25rem; }
 :is(.estate-workspace, .estate-glass-system) .visual-sticker[data-sticker-tone] { background: var(--sticker-wash); border-color: var(--sticker-edge); color: var(--sticker-ink); }
-.visual-sticker[data-sticker-tone="mint"] { --sticker-wash: #eaf7f1; --sticker-edge: #cce9dd; --sticker-ink: #206b50; }
+.visual-sticker[data-sticker-tone="mint"] { --sticker-wash: #f4f4f4; --sticker-edge: #e2e2e2; --sticker-ink: #595959; }
 .visual-sticker[data-sticker-tone="peach"] { --sticker-wash: #fff3e9; --sticker-edge: #f3ddc7; --sticker-ink: #975321; }
-.visual-sticker[data-sticker-tone="teal"] { --sticker-wash: #f0fdfa; --sticker-edge: #ccfbf1; --sticker-ink: #0f766e; }
+.visual-sticker[data-sticker-tone="teal"] { --sticker-wash: #fafafa; --sticker-edge: #f0f0f0; --sticker-ink: #606060; }
 .dark .visual-sticker { --sticker-wash: #20334b; --sticker-edge: #354e70; --sticker-ink: #8fc5ff; box-shadow: inset 0 1px 0 rgb(255 255 255 / 6%); }
-.dark .visual-sticker[data-sticker-tone="mint"] { --sticker-wash: #203d33; --sticker-edge: #345b49; --sticker-ink: #79edb6; }
+.dark .visual-sticker[data-sticker-tone="mint"] { --sticker-wash: #363636; --sticker-edge: #515151; --sticker-ink: #d0d0d0; }
 .dark .visual-sticker[data-sticker-tone="peach"] { --sticker-wash: #423224; --sticker-edge: #66503a; --sticker-ink: #ffc48a; }
-.dark .visual-sticker[data-sticker-tone="teal"] { --sticker-wash: #115e59; --sticker-edge: #0d9488; --sticker-ink: #99f6e4; }
+.dark .visual-sticker[data-sticker-tone="teal"] { --sticker-wash: #4d4d4d; --sticker-edge: #767676; --sticker-ink: #e1e1e1; }
 @media print { .visual-sticker { display: none !important; } }
 
 /* Consistent outline icons for headings and automatically enhanced metrics. */
@@ -405,9 +405,9 @@ body.estate-glass-system .organisation-detail-page :is(.workspace-panel, .org-su
   box-shadow: 0 8px 30px -24px color-mix(in srgb, var(--foreground) 25%, transparent);
 }
 .organisation-detail-page .org-summary-card { border-top: 3px solid var(--org-accent); }
-.organisation-detail-page .org-summary-card[data-tone="emerald"] { --org-accent: #10b981; --org-icon-bg: #10b98118; }
+.organisation-detail-page .org-summary-card[data-tone="emerald"] { --org-accent: #919191; --org-icon-bg: #91919118; }
 .organisation-detail-page .org-summary-card[data-tone="blue"] { --org-accent: #3b82f6; --org-icon-bg: #3b82f618; }
-.organisation-detail-page .org-summary-card[data-tone="teal"] { --org-accent: #0d9488; --org-icon-bg: #5eead418; }
+.organisation-detail-page .org-summary-card[data-tone="teal"] { --org-accent: #767676; --org-icon-bg: #cbcbcb18; }
 .organisation-detail-page .org-summary-card[data-tone="amber"] { --org-accent: #d97706; --org-icon-bg: #d9770618; }
 .organisation-detail-page .org-metric-icon { color: var(--org-accent); background: var(--org-icon-bg); }
 .organisation-detail-page .org-detail-panel { border-radius: 1rem; }

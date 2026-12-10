@@ -1,5 +1,6 @@
 import { useState } from "react";
 import Link from "@/components/navigation/workspace-link";
+import { Button } from "@/components/ui/button";
 import { AlertTriangle, Check, Copy, RefreshCw } from "lucide-react";
 
 export function ErrorState({ title = "This page could not load", description = "Please try again. If the problem continues, contact support with the reference below.", reference, supportInstructions, retry, homeHref = "/", homeLabel = "Go home" }: { title?: string; description?: string; reference?: string; supportInstructions?: string; retry: () => void; homeHref?: string; homeLabel?: string }) {
@@ -39,10 +40,10 @@ export function ErrorState({ title = "This page could not load", description = "
           <p className="text-xs font-medium text-muted-foreground">Error reference (for support)</p>
           <div className="mt-2 flex items-center gap-2">
             <code className="min-w-0 flex-1 break-all font-mono text-xs text-foreground">{reference}</code>
-            <button type="button" onClick={copyReference} className="inline-flex min-h-10 shrink-0 items-center gap-2 rounded-lg border border-border px-3 text-xs font-semibold" aria-label="Copy error reference">
+            <Button type="button" variant="outline" size="sm" onClick={copyReference} aria-label="Copy error reference">
               {copied ? <Check aria-hidden="true" className="h-4 w-4" /> : <Copy aria-hidden="true" className="h-4 w-4" />}
               {copied ? "Copied" : "Copy code"}
-            </button>
+            </Button>
           </div>
           {copyFailed && <p role="status" className="mt-2 text-xs text-muted-foreground">Copy was blocked by your browser. Select the reference above and copy it manually.</p>}
         </div>}
@@ -51,8 +52,8 @@ export function ErrorState({ title = "This page could not load", description = "
           <p className="mt-1">{supportInstructions}</p>
         </div>}
         <div className="mt-6 flex flex-col gap-3 sm:flex-row">
-          <button data-workspace-action="true" type="button" onClick={retry} className="inline-flex min-h-11 flex-1 items-center justify-center gap-2 rounded-xl bg-primary px-4 py-3 text-sm font-semibold text-primary-foreground"><RefreshCw aria-hidden="true" className="h-4 w-4" />Try again</button>
-          <Link data-workspace-action="true" href={homeHref} className="inline-flex min-h-11 flex-1 items-center justify-center rounded-xl border border-border px-4 py-3 text-sm font-semibold">{homeLabel}</Link>
+          <Button type="button" onClick={retry} className="flex-1"><RefreshCw aria-hidden="true" className="h-4 w-4" />Try again</Button>
+          <Button variant="outline" asChild className="flex-1"><Link href={homeHref}>{homeLabel}</Link></Button>
         </div>
       </section>
     </div>

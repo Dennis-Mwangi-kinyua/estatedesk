@@ -289,7 +289,7 @@ export function Workflows({ session, refreshSession, onError, logout, loggingOut
   return <>
     {!session.requiresAccountSetup ? <Button label="Today · my work and messages" icon="check-circle" secondary disabled={busy} onPress={() => void load("today")} /> : null}
     <View style={{ flexDirection: "row", alignItems: "center", gap: 10, minHeight: 46, marginBottom: -8 }}>
-      <View style={{ width: 38, height: 38, borderRadius: 12, alignItems: "center", justifyContent: "center", backgroundColor: "#14634e" }}><AppIcon name="home" size={20} color="#ffffff" /></View>
+      <View style={{ width: 38, height: 38, borderRadius: 12, alignItems: "center", justifyContent: "center", backgroundColor: mobileTheme.color.brand }}><AppIcon name="home" size={20} color={mobileTheme.color.onBrand} /></View>
       <Text style={{ color: mobileTheme.color.ink, fontSize: 19, lineHeight: 24, fontWeight: "700", letterSpacing: -0.35 }}>EstateDesk</Text>
       <View style={{ flex: 1 }} />
       {!session.requiresAccountSetup ? <Pressable accessibilityRole="button" accessibilityLabel={`My account, ${session.fullName}`} accessibilityHint="Open your profile and account settings" accessibilityState={{ disabled: busy }} disabled={busy}
@@ -299,7 +299,7 @@ export function Workflows({ session, refreshSession, onError, logout, loggingOut
       </Pressable> : null}
     </View>
     {legal ? <LegalReader kind={legal} close={() => setLegal(null)} onError={onError} /> : null}
-    {busy ? <ActivityIndicator accessibilityLabel="Loading workspace" color="#14634e" /> : null}
+    {busy ? <ActivityIndicator accessibilityLabel="Loading workspace" color={mobileTheme.color.brand} /> : null}
     {notice ? <Text accessibilityRole="alert" style={styles.subtitle}>{notice}</Text> : null}
     {screen !== "home" ? <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 12 }}>
       <Pressable accessibilityRole="button" accessibilityLabel={screen === "native-workspace" && workspaceStack.length > 1 ? "Back to previous page" : "Back to home"} disabled={busy} accessibilityState={{ disabled: busy }} onPress={back} style={({ pressed }) => [{ flexDirection: "row", alignItems: "center", gap: 8, minHeight: 44, paddingRight: 12 }, (pressed || busy) && { opacity: 0.5 }]}><AppIcon name="chevron-left" size={22} /><Text style={styles.label}>Back</Text></Pressable>
@@ -450,7 +450,7 @@ export function Workflows({ session, refreshSession, onError, logout, loggingOut
         <Text style={styles.subtitle}>New workspace updates will appear here.</Text>
       </View> : [...notifications].sort((left, right) =>
         Number(right.id === focusedNotification) - Number(left.id === focusedNotification),
-      ).map(item => <View key={item.id} style={[styles.card, !item.readAt && { borderColor: "#9fcab0", backgroundColor: mobileTheme.color.surface }]}>
+      ).map(item => <View key={item.id} style={[styles.card, !item.readAt && { borderColor: "#bfbfbf", backgroundColor: mobileTheme.color.surface }]}>
         <View style={{ flexDirection: "row", alignItems: "flex-start", gap: 12 }}>
           <IconTile name="bell" size={19} />
           <View style={{ flex: 1, minWidth: 0, gap: 5 }}>
@@ -458,7 +458,7 @@ export function Workflows({ session, refreshSession, onError, logout, loggingOut
             <Text style={styles.subtitle}>{item.message}</Text>
             <Text style={{ color: mobileTheme.color.muted, fontSize: 12 }}>{new Date(item.createdAt).toLocaleString()}</Text>
           </View>
-          {!item.readAt ? <Text style={{ color: "#14634e", fontSize: 12, fontWeight: "700" }}>NEW</Text> : null}
+          {!item.readAt ? <Text style={{ color: mobileTheme.color.brand, fontSize: 12, fontWeight: "700" }}>NEW</Text> : null}
         </View>
         {notificationDestination(item.actionUrl) ? <Button label="Open related work" disabled={busy} onPress={() => {
           const destination = notificationDestination(item.actionUrl);

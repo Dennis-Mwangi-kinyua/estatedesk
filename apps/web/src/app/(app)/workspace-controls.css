@@ -1,6 +1,6 @@
 /* One action system for all authenticated workspaces, including legacy controls. */
 :is(.estate-workspace, body[data-workspace-theme="true"]) {
-  --workspace-action-primary: var(--ed-brand, #14634e);
+  --workspace-action-primary: var(--ed-brand, #515151);
   --workspace-action-primary-ink: var(--ed-onBrand, #ffffff);
   --workspace-action-danger: #b42332;
   --workspace-action-danger-ink: #ffffff;
@@ -8,7 +8,7 @@
   --workspace-action-height: 2.75rem;
 }
 .dark :is(.estate-workspace, body[data-workspace-theme="true"]) {
-  --workspace-action-primary: var(--ed-brand, #14634e);
+  --workspace-action-primary: var(--ed-brand, #515151);
   --workspace-action-primary-ink: var(--ed-onBrand, #ffffff);
   --workspace-action-danger: #ffb4ba;
   --workspace-action-danger-ink: #4b111a;
@@ -248,11 +248,11 @@
 }
 
 .estate-workspace [data-workspace-icon-tone="sky"] { color: #1d5d9b; }
-.estate-workspace [data-workspace-icon-tone="mint"] { color: #206b50; }
+.estate-workspace [data-workspace-icon-tone="mint"] { color: #595959; }
 .estate-workspace [data-workspace-icon-tone="peach"] { color: #975321; }
-.estate-workspace [data-workspace-icon-tone="teal"] { color: #14b8a6; }
+.estate-workspace [data-workspace-icon-tone="teal"] { color: #949494; }
 .dark .estate-workspace [data-workspace-icon-tone="sky"] { color: #91c5ff; }
-.dark .estate-workspace [data-workspace-icon-tone="mint"] { color: #79edb6; }
+.dark .estate-workspace [data-workspace-icon-tone="mint"] { color: #d0d0d0; }
 .dark .estate-workspace [data-workspace-icon-tone="peach"] { color: #ffc48a; }
-.dark .estate-workspace [data-workspace-icon-tone="teal"] { color: #99f6e4; }
+.dark .estate-workspace [data-workspace-icon-tone="teal"] { color: #e1e1e1; }
 .estate-workspace :is([data-workspace-action], [aria-current="page"]) [data-workspace-icon-tone] { color: inherit; }

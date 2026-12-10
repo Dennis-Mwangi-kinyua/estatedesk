@@ -36,7 +36,7 @@ body.estate-glass-system {
 .workspace-hero__description { max-width: 42rem; margin-top: .85rem; color: var(--muted-foreground); font-size: .875rem; line-height: 1.75; }
 .workspace-hero__details { margin-top: 1rem; }
 .workspace-hero__actions { display: flex; flex-wrap: wrap; gap: .6rem; width: 100%; }
-.workspace-hero__actions > a { min-height: 2.75rem; flex: 1 1 auto; }
+.workspace-hero__actions > :is(a, button) { min-height: 2.75rem; max-width: 100%; flex: 1 1 auto; }
 .estate-glass-system .workspace-metric { background: var(--card) !important; border-radius: 1.125rem; }
 .workspace-metric-sticker { display: inline-grid; place-items: center; width: 2.5rem; height: 2.5rem; flex-shrink: 0; border: 1px solid color-mix(in srgb, var(--border) 70%, transparent); border-radius: .9rem; background: var(--card); font-size: 1.4rem; }
 .workspace-identity { align-items: center; gap: .6rem; max-width: 15rem; padding: .25rem .4rem; }
@@ -50,7 +50,7 @@ body.estate-glass-system {
 }
 @media (prefers-reduced-transparency: reduce) {
   body.estate-glass-system { --system-glass-fill: #fff; --system-glass-control: #fff; }
-  .dark body.estate-glass-system { --system-glass-fill: #19263b; --system-glass-control: #1a283e; }
+  .dark body.estate-glass-system { --system-glass-fill: #000; --system-glass-control: #000; }
 }
 @media print {
   .workspace-hero { background: white; color: black; }

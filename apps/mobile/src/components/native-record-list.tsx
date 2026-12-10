@@ -50,9 +50,9 @@ const s = StyleSheet.create({
   preview: { flexDirection: "row", flexWrap: "wrap", gap: 16 },
   previewField: { flexGrow: 1, flexBasis: 120, minWidth: 0, gap: 4 },
   cardField: { flexBasis: 80, flexShrink: 1 },
-  open: { color: "#14634e", fontSize: 12, fontWeight: "600", marginTop: "auto" },
+  open: { color: mobileTheme.color.brand, fontSize: 12, fontWeight: "600", marginTop: "auto" },
   chip: { paddingHorizontal: 16, paddingVertical: 12, minHeight: 44, borderRadius: 24, borderWidth: 1, borderColor: mobileTheme.color.border, backgroundColor: mobileTheme.color.surface, justifyContent: "center" },
-  selected: { backgroundColor: "#173e32", borderColor: "#173e32" },
+  selected: { backgroundColor: "#353535", borderColor: "#353535" },
   chipText: { fontSize: 12, fontWeight: "600", color: mobileTheme.color.text },
   selectedText: { color: "#fff" },
 });

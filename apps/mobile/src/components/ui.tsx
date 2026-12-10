@@ -12,7 +12,7 @@ export function Button({ label, onPress, disabled, secondary, checked, selected,
   </Pressable>;
 }
 export function Field({ label, style, ...props }: TextInputProps & { label: string }) {
-  return <View style={{ gap: 8 }}><Text style={styles.label}>{label}</Text><TextInput inputAccessoryViewID={Platform.OS === "ios" ? "estatedesk-input-toolbar" : undefined} accessibilityLabel={label} style={[styles.input, props.multiline && { textAlignVertical: "top", minHeight: 112 }, style]} {...props} /></View>;
+  return <View style={{ gap: 8 }}><Text style={styles.label}>{label}</Text><TextInput inputAccessoryViewID={Platform.OS === "ios" ? "estatedesk-input-toolbar" : undefined} accessibilityLabel={label} placeholderTextColor={mobileTheme.color.muted} style={[styles.input, props.multiline && { textAlignVertical: "top", minHeight: 112 }, style]} {...props} /></View>;
 }
 /** Wide forms use balanced field pairs; phone and larger-text layouts stack. */
 export function FormColumns({ children }: { children: ReactNode }) {
@@ -25,12 +25,12 @@ export function FormColumns({ children }: { children: ReactNode }) {
 export const styles = StyleSheet.create({
   title: { fontSize: 27, lineHeight: 35, letterSpacing: -0.5, fontWeight: "700", color: mobileTheme.color.ink },
   subtitle: { fontSize: 14, lineHeight: 22, color: mobileTheme.color.text },
-  card: { minWidth: 0, backgroundColor: mobileTheme.color.surface, padding: 18, borderRadius: 20, borderWidth: 1, borderColor: mobileTheme.color.border, gap: 16, boxShadow: "0px 2px 8px rgba(18, 57, 47, 0.04)" },
+  card: { minWidth: 0, backgroundColor: mobileTheme.color.surface, padding: mobileTheme.space.lg, borderRadius: mobileTheme.radius.card, borderWidth: 1, borderColor: mobileTheme.color.border, gap: 16, boxShadow: "0px 2px 8px rgba(0, 0, 0, 0.04)" },
   cardTitle: { fontSize: 18, lineHeight: 25, color: mobileTheme.color.ink, fontWeight: "600" },
   label: { color: mobileTheme.color.ink, fontSize: 13, lineHeight: 19, fontWeight: "600" },
   input: { minHeight: 50, borderWidth: 1, backgroundColor: mobileTheme.color.surface, borderColor: mobileTheme.color.input, borderRadius: mobileTheme.radius.control, paddingHorizontal: 14, paddingVertical: 12, color: mobileTheme.color.ink, fontSize: 16 },
   button: { maxWidth: "100%", flexShrink: 1, flexDirection: "row", gap: 9, backgroundColor: mobileTheme.color.brand, borderRadius: mobileTheme.radius.control, minHeight: 50, padding: 14, alignItems: "center", justifyContent: "center" },
-  secondary: { backgroundColor: mobileTheme.color.buttonSecondary },
+  secondary: { backgroundColor: mobileTheme.color.buttonSecondary, borderWidth: 1, borderColor: mobileTheme.color.input },
   buttonText: { textAlign: "center", flexShrink: 1, color: mobileTheme.color.onBrand, fontSize: 16, fontWeight: "600" },
   error: { backgroundColor: "#fce9e7", color: "#8f261f", padding: 16, borderRadius: 12, lineHeight: 22 },
 });

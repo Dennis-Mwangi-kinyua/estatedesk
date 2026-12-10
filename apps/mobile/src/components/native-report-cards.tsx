@@ -8,7 +8,7 @@ import { DashboardSection } from "./dashboard-ui";
 const sections: { title: string; description: string; ids: string[]; icon: AppIconName; color: string }[] = [
   { title: "Needs attention", description: "Current backlog across all dates", ids: ["attention"], icon: "alert-circle", color: "#a63c44" },
   { title: "Workspace coverage", description: "Organization status across the platform", ids: ["organizations"], icon: "briefcase", color: "#3265bb" },
-  { title: "Billing & payments", description: "Subscription health and recent payment activity", ids: ["subscriptions", "payment-volume"], icon: "credit-card", color: "#16805d" },
+  { title: "Billing & payments", description: "Subscription health and recent payment activity", ids: ["subscriptions", "payment-volume"], icon: "credit-card", color: "#676767" },
   { title: "Operations & delivery", description: "Maintenance workload and notification backlog", ids: ["issues", "notifications"], icon: "activity", color: "#b66a12" },
 ];
 

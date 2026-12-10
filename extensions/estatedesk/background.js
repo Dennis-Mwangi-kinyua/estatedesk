@@ -38,7 +38,7 @@ function formatBadgeCount(count) {
 async function applyBadge(count) {
   const text = formatBadgeCount(count);
   await chrome.action.setBadgeText({ text });
-  await chrome.action.setBadgeBackgroundColor({ color: "#0f766e" });
+  await chrome.action.setBadgeBackgroundColor({ color: "#262626" });
 }
 
 async function openPath(path, siteUrl = DEFAULT_SITE_URL) {

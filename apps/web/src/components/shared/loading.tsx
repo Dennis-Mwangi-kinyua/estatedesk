@@ -11,8 +11,8 @@ export function AppLoading({ label = "Loading" }: LoadingProps) {
       role="status"
       aria-live="polite"
     >
-      <div className="inline-flex min-h-11 items-center gap-3 rounded-full border border-border bg-card px-4 text-sm font-semibold text-card-foreground shadow-sm">
-        <Loader2 className="h-4 w-4 animate-spin text-muted-foreground" />
+      <div className="inline-flex min-h-11 items-center gap-3 rounded-xl border border-border bg-card px-4 text-sm font-semibold text-card-foreground shadow-sm">
+        <Loader2 className="h-4 w-4 animate-spin text-muted-foreground motion-reduce:animate-none" />
         <span>{label}</span>
       </div>
     </div>

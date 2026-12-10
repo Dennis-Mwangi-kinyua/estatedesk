@@ -1,3 +1,4 @@
+import { mobileTheme } from "../design-tokens";
 import { useEffect, useState } from "react";
 import { ActivityIndicator, Text, View } from "react-native";
 import type { MobileSession, MobileWorkspaceDashboard, MobileWorkspaceLink } from "@estatedesk/contracts/mobile";
@@ -33,7 +34,7 @@ export function LandlordHome({ session, busy, refreshKey, active, open, onError 
       <Text accessibilityRole="header" style={styles.cardTitle}>Welcome, {session.fullName.split(" ")[0] || "landlord"}</Text>
       <Text style={styles.subtitle}>Review your assigned portfolio, owner statements and recorded payouts.</Text>
     </View>
-    {loading ? <View style={styles.card}><ActivityIndicator color="#14634e" /></View> : null}
+    {loading ? <View style={styles.card}><ActivityIndicator color={mobileTheme.color.brand} /></View> : null}
     {error ? <View style={styles.card}><DashboardSection title="Workspace unavailable" description={error}><View /></DashboardSection><Button label="Try again" icon="refresh-cw" onPress={() => { api.invalidateWorkspaceReads(); setRevision(value => value + 1); }} disabled={busy} /></View> : null}
     {data?.metrics.length ? <DashboardSection title="Portfolio at a glance"><View style={grid.grid}>{data.metrics.map(metric => <FeatureCard key={metric.title} title={metric.value} description={metric.title} badge={metric.emoji} style={layout.cell} disabled={busy} onPress={() => { const link = data.links.find(item => item.path === metric.path); if (link) open(link); }} />)}</View></DashboardSection> : null}
     {data?.links.map((link, index) => index === 0 || data.links[index - 1].group !== link.group ? <DashboardSection key={link.group} title={link.group}><View style={grid.grid}>{data.links.filter(item => item.group === link.group).map(item => <FeatureCard key={item.path} title={item.title} description={item.description} badge={item.emoji} style={layout.cell} disabled={busy} onPress={() => open(item)} />)}</View></DashboardSection> : null)}

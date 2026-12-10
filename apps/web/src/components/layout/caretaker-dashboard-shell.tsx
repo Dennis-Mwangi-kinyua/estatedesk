@@ -19,9 +19,8 @@ export function CaretakerDashboardShell({
         <div className="flex min-h-0 min-w-0 flex-1 flex-col">
           <CaretakerDashboardHeader fullName={fullName} />
 
-          <main tabIndex={-1} className="mobile-bottom-safe min-h-0 flex-1 overflow-y-auto overscroll-y-contain px-3 py-3 sm:px-5 sm:py-5 md:px-6 lg:px-8">
-            <div className="app-content-shell w-full min-w-0 space-y-4 sm:space-y-6">
-
+          <main tabIndex={-1} className="workspace-main mobile-bottom-safe min-h-0 flex-1 overflow-y-auto overscroll-y-contain py-3 sm:py-4">
+            <div className="app-content-shell workspace-content">
               {children}
             </div>
           </main>

@@ -11,7 +11,7 @@ export function EmptyState({
   className?: string;
 }) {
   return (
-    <div className={cn("px-4 py-10 text-center text-sm text-muted-foreground", className)}>
+    <div className={cn("px-4 py-8 text-center text-sm leading-6 text-muted-foreground sm:py-10", className)}>
       <p>{message}</p>
       {children ? <div className="mt-4 flex justify-center">{children}</div> : null}
     </div>

@@ -164,8 +164,8 @@
   box-shadow: 0 -4px 24px rgb(15 23 42 / 7%);
 }
 .platform-mobile-dock [data-dock-tone="sky"] { --dock-color: #0369a1; --dock-tint: #e0f2fe; }
-.platform-mobile-dock [data-dock-tone="teal"] { --dock-color: #0f766e; --dock-tint: #f0fdfa; }
-.platform-mobile-dock [data-dock-tone="emerald"] { --dock-color: #047857; --dock-tint: #d1fae5; }
+.platform-mobile-dock [data-dock-tone="teal"] { --dock-color: #606060; --dock-tint: #fafafa; }
+.platform-mobile-dock [data-dock-tone="emerald"] { --dock-color: #5d5d5d; --dock-tint: #f0f0f0; }
 .platform-mobile-dock [data-dock-tone="slate"] { --dock-color: #475569; --dock-tint: #f1f5f9; }
 .platform-mobile-dock .platform-dock-item { color: var(--muted-foreground); font-size: .6875rem; gap: .25rem; }
 .platform-mobile-dock .platform-dock-icon {
@@ -189,8 +189,8 @@
   box-shadow: 0 3px 8px color-mix(in srgb, var(--dock-color) 25%, transparent);
 }
 .dark .platform-mobile-dock [data-dock-tone="sky"] { --dock-color: #7dd3fc; --dock-tint: #0c4a6e; }
-.dark .platform-mobile-dock [data-dock-tone="teal"] { --dock-color: #ccfbf1; --dock-tint: #0d9488; }
-.dark .platform-mobile-dock [data-dock-tone="emerald"] { --dock-color: #6ee7b7; --dock-tint: #064e3b; }
+.dark .platform-mobile-dock [data-dock-tone="teal"] { --dock-color: #f0f0f0; --dock-tint: #767676; }
+.dark .platform-mobile-dock [data-dock-tone="emerald"] { --dock-color: #cacaca; --dock-tint: #3d3d3d; }
 .dark .platform-mobile-dock [data-dock-tone="slate"] { --dock-color: #cbd5e1; --dock-tint: #334155; }
 .dark .platform-mobile-dock .platform-dock-item[aria-current="page"] .platform-dock-icon { color: #0f172a; }
 @media (hover: hover) {
@@ -212,9 +212,9 @@
   --platform-active: #e0f2fe;
   --platform-active-ink: #075985;
 }
-.platform-shell-developer { --platform-active: #f0fdfa; --platform-active-ink: #14b8a6; }
+.platform-shell-developer { --platform-active: #fafafa; --platform-active-ink: #949494; }
 .dark .platform-shell-admin { --platform-active: #0c4a6e; --platform-active-ink: #e0f2fe; }
-.dark .platform-shell-developer { --platform-active: #0d9488; --platform-active-ink: #f0fdfa; }
+.dark .platform-shell-developer { --platform-active: #767676; --platform-active-ink: #fafafa; }
 /* Developer tools include compact status callouts whose light-theme text
    shades otherwise disappear after their backgrounds are adapted for dark mode. */
 .dark .platform-shell-developer :is(

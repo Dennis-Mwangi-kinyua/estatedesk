@@ -14,5 +14,5 @@ export async function LeaseAgreementPanel({ leaseId }: { leaseId: string }) {
     orderBy: [{ createdAt: "desc" }, { id: "desc" }], select: { metadata: true },
   }) : null;
   const metadata = (lease.contractDocument?.metadata ?? template?.metadata) as { title?: string; landlordName?: string; terms?: string; accentColor?: string; fontFamily?: "sans" | "serif"; footerText?: string } | null;
-  return <LeaseAgreementForm publicLeaseId={encodePublicId(lease.id, "lease")} leaseId={lease.id} title={metadata?.title || "Tenancy lease agreement"} landlordName={metadata?.landlordName || lease.org.name} terms={metadata?.terms || DEFAULT_LEASE_TERMS} accentColor={metadata?.accentColor || "#0a6452"} fontFamily={metadata?.fontFamily || "sans"} footerText={metadata?.footerText || ""} hasContract={!!lease.contractDocumentId} canEdit={memberHasOrgPermission(session, "leases.manage")} />;
+  return <LeaseAgreementForm publicLeaseId={encodePublicId(lease.id, "lease")} leaseId={lease.id} title={metadata?.title || "Tenancy lease agreement"} landlordName={metadata?.landlordName || lease.org.name} terms={metadata?.terms || DEFAULT_LEASE_TERMS} accentColor={metadata?.accentColor || "#505050"} fontFamily={metadata?.fontFamily || "sans"} footerText={metadata?.footerText || ""} hasContract={!!lease.contractDocumentId} canEdit={memberHasOrgPermission(session, "leases.manage")} />;
 }

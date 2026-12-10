@@ -95,7 +95,7 @@ export default async function PlatformPaymentsPage({
         </div>
 
         <form className="grid gap-3 border-b border-border p-4 sm:grid-cols-[1fr_auto]">
-          <label className="min-w-0 text-sm font-medium">Find an organisation<div className="relative mt-2"><Search aria-hidden="true" className="absolute left-3 top-3.5 h-4 w-4 text-muted-foreground" /><input name="q" defaultValue={q} maxLength={200} placeholder="Organisation name or slug" className="min-h-11 w-full rounded-xl border border-border bg-card py-3 pl-10 pr-3 text-base font-normal sm:text-sm" /></div></label>
+          <label className="min-w-0 text-sm font-medium">Find an organisation<div className="relative mt-2"><Search aria-hidden="true" className="absolute left-3 top-3.5 h-4 w-4 text-muted-foreground" /><input name="q" defaultValue={q} maxLength={200} placeholder="Organisation name or slug" className="workspace-field pl-10 font-normal" /></div></label>
           <button data-workspace-action="true" className="min-h-11 self-end rounded-xl bg-primary px-5 py-3 text-sm font-semibold text-primary-foreground">
             Apply
           </button>

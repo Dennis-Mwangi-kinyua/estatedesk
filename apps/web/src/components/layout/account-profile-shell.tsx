@@ -125,7 +125,7 @@ export function AccountProfileShell({
     </div> : null}
 
     <div className="flex flex-1 flex-col lg:ml-72">
-      <main className="app-content-shell mx-auto w-full max-w-7xl flex-1 px-4 py-6 sm:px-6 lg:px-8">
+      <main className="app-content-shell workspace-main w-full flex-1 py-6">
         {children}
       </main>
       <footer className="mt-auto border-t border-border bg-card/80 px-4 py-4 text-sm text-muted-foreground sm:px-6 lg:px-8">

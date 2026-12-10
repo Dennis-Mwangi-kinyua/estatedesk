@@ -119,7 +119,7 @@ function PlatformShellInner({
 
             <section className="min-h-0 min-w-0 flex-1 overflow-hidden p-0 sm:p-3 lg:p-6">
               <div className="platform-content-frame ios-panel h-full min-w-0 overflow-hidden rounded-none border-0 border-border bg-card/90 shadow-none backdrop-blur-sm dark:bg-card/80 sm:rounded-xl sm:border sm:shadow-sm">
-                <div className="platform-theme-content ed-mobile-content h-full min-w-0 overflow-x-hidden overflow-y-auto overscroll-y-contain p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] text-foreground sm:p-5 lg:p-6">
+                <div className="workspace-main workspace-content platform-theme-content ed-mobile-content h-full overflow-x-hidden overflow-y-auto overscroll-y-contain pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:pt-4">
                   <DeveloperSensitiveBanner isSuperAdmin={isSuperAdmin} />
                   {children}
                 </div>

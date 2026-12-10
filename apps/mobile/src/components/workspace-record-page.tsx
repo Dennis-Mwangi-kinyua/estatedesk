@@ -55,7 +55,7 @@ export function WorkspaceRecordPage({ record, workspace, emoji, close, act, open
 
 const s = StyleSheet.create({
   surface: { flex: 1, backgroundColor: mobileTheme.color.surface },
-  toolbar: { width: "100%", maxWidth: 760, alignSelf: "center", paddingHorizontal: 20, paddingVertical: 12, borderBottomWidth: 1, borderBottomColor: "#dce6df" },
+  toolbar: { width: "100%", maxWidth: 760, alignSelf: "center", paddingHorizontal: 20, paddingVertical: 12, borderBottomWidth: 1, borderBottomColor: "#e3e3e3" },
   content: { width: "100%", maxWidth: 760, alignSelf: "center", padding: 20, gap: 26, paddingBottom: 40 },
   status: { alignSelf: "flex-start", backgroundColor: mobileTheme.color.surface, borderRadius: 8 },
   fields: { flexDirection: "row", flexWrap: "wrap", gap: 10 },
@@ -70,7 +70,7 @@ const s = StyleSheet.create({
   actionCopy: { flex: 1, minWidth: 0, gap: 4 },
   actionTitle: { color: mobileTheme.color.ink, fontSize: 15, lineHeight: 20, fontWeight: "700" },
   actionDescription: { color: mobileTheme.color.muted, fontSize: 12, lineHeight: 17 },
-  nativeLabel: { marginTop: 2, color: "#14634e", fontSize: 11, fontWeight: "700" },
+  nativeLabel: { marginTop: 2, color: mobileTheme.color.brand, fontSize: 11, fontWeight: "700" },
   pressed: { backgroundColor: mobileTheme.color.surface, opacity: 0.8 },
   recentCard: { flexDirection: "row", alignItems: "center", gap: 13, padding: 16, borderRadius: 18, borderWidth: 1, borderColor: "#e4dcf4", backgroundColor: "#faf8ff" },
   recentIcon: { width: 42, height: 42, borderRadius: 14, alignItems: "center", justifyContent: "center", backgroundColor: "#eee8fb" },
@@ -78,11 +78,11 @@ const s = StyleSheet.create({
 });
 
 const fieldColors = [
-  { background: "#e7f4ed", border: "#c9e4d4", color: "#16805d" },
+  { background: "#f1f1f1", border: "#dddddd", color: "#676767" },
   { background: "#eaf1fd", border: "#d3e0fa", color: "#3265bb" },
   { background: "#fff3e4", border: "#f2dfc1", color: "#b66a12" },
   { background: "#f3eafd", border: "#e2d4f5", color: "#7952b9" },
-  { background: "#e4f4f5", border: "#cbe8e9", color: "#087e8b" },
+  { background: "#e4f4f5", border: "#e2e2e2", color: "#087e8b" },
   { background: "#fdebf0", border: "#f4d5df", color: "#b84268" },
 ];
 

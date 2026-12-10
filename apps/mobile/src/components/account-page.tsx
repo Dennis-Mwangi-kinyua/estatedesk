@@ -79,13 +79,13 @@ export function AccountPage({ session, busy, loggingOut, logout, open, refreshSe
 
     <View style={[s.identity, wide && s.identityWide]}>
       <Pressable accessibilityRole="button" accessibilityLabel={photoBusy ? "Updating profile photo" : "Change profile photo"} disabled={busy || photoBusy} onPress={showPhotoOptions} style={({ pressed }) => [s.avatar, (pressed || photoBusy) && { opacity: 0.7 }]}>
-        {photoBusy ? <ActivityIndicator color="#14634e" /> : session.profileImageUrl && !imageFailed ? <Image source={{ uri: session.profileImageUrl }} onError={() => setImageFailed(true)} style={s.avatarImage} /> : <Text style={s.initials}>{initials}</Text>}
-        <View style={s.cameraBadge}><AppIcon name="camera" size={13} color="#ffffff" /></View>
+        {photoBusy ? <ActivityIndicator color={mobileTheme.color.brand} /> : session.profileImageUrl && !imageFailed ? <Image source={{ uri: session.profileImageUrl }} onError={() => setImageFailed(true)} style={s.avatarImage} /> : <Text style={s.initials}>{initials}</Text>}
+        <View style={s.cameraBadge}><AppIcon name="camera" size={13} color={mobileTheme.color.onBrand} /></View>
       </Pressable>
       <View style={s.identityInfo}>
         <Text accessibilityRole="header" style={s.name}>{session.fullName}</Text>
         <Text style={s.organization}>{session.organizationName ?? "EstateDesk"}</Text>
-        <View style={s.rolePill}><AppIcon name="user-check" size={15} color="#14634e" /><Text style={s.role}>{role}</Text></View>
+        <View style={s.rolePill}><AppIcon name="user-check" size={15} color={mobileTheme.color.brand} /><Text style={s.role}>{role}</Text></View>
       </View>
     </View>
     {photoError ? <Text accessibilityRole="alert" style={styles.error}>{photoError}</Text> : null}
@@ -99,7 +99,7 @@ export function AccountPage({ session, busy, loggingOut, logout, open, refreshSe
         style={({ pressed }) => [s.settingCard, wide && s.settingCardWide, pressed && s.pressed, busy && { opacity: 0.55 }]}>
         <IconTile name={item.icon} size={21} />
         <View style={s.settingCopy}><Text style={s.settingTitle}>{item.title}</Text><Text style={s.settingDetail}>{item.detail}</Text></View>
-        <AppIcon name="chevron-right" size={19} color="#85968d" />
+        <AppIcon name="chevron-right" size={19} color="#929292" />
       </Pressable>)}
     </View>
 
@@ -119,13 +119,13 @@ const s = StyleSheet.create({
   identityWide: { padding: 20, gap: 17 },
   avatar: { position: "relative", width: 62, height: 62, borderRadius: 31, alignItems: "center", justifyContent: "center", backgroundColor: mobileTheme.color.surface, overflow: "visible" },
   avatarImage: { width: 62, height: 62, borderRadius: 31 },
-  cameraBadge: { position: "absolute", right: -2, bottom: -2, width: 23, height: 23, borderRadius: 12, alignItems: "center", justifyContent: "center", backgroundColor: "#14634e", borderColor: "#ffffff", borderWidth: 2 },
+  cameraBadge: { position: "absolute", right: -2, bottom: -2, width: 23, height: 23, borderRadius: 12, alignItems: "center", justifyContent: "center", backgroundColor: mobileTheme.color.brand, borderColor: mobileTheme.color.canvas, borderWidth: 2 },
   initials: { fontSize: 22, lineHeight: 29, color: mobileTheme.color.ink, fontWeight: "700", letterSpacing: -0.4 },
   identityInfo: { flex: 1, minWidth: 0, alignItems: "flex-start", gap: 4 },
   name: { color: mobileTheme.color.ink, fontSize: 19, lineHeight: 26, fontWeight: "700", letterSpacing: -0.3 },
   organization: { color: mobileTheme.color.muted, fontSize: 13, lineHeight: 19 },
   rolePill: { marginTop: 3, flexDirection: "row", alignItems: "center", gap: 6, backgroundColor: mobileTheme.color.surface, borderRadius: 99, paddingHorizontal: 10, paddingVertical: 5 },
-  role: { color: "#14634e", fontSize: 11, lineHeight: 16, fontWeight: "700", textTransform: "capitalize", letterSpacing: 0.4 },
+  role: { color: mobileTheme.color.brand, fontSize: 11, lineHeight: 16, fontWeight: "700", textTransform: "capitalize", letterSpacing: 0.4 },
   sectionHeading: { gap: 4 },
   sectionTitle: { color: mobileTheme.color.ink, fontSize: 20, fontWeight: "700", letterSpacing: -0.3 },
   grid: { gap: 11 },
@@ -135,7 +135,7 @@ const s = StyleSheet.create({
   settingCopy: { flex: 1, minWidth: 0, gap: 3 },
   settingTitle: { color: mobileTheme.color.ink, fontSize: 15, lineHeight: 21, fontWeight: "700" },
   settingDetail: { color: mobileTheme.color.muted, fontSize: 12, lineHeight: 17 },
-  pressed: { backgroundColor: mobileTheme.color.surface, borderColor: "#83aa92", transform: [{ scale: 0.99 }] },
+  pressed: { backgroundColor: mobileTheme.color.surface, borderColor: "#a0a0a0", transform: [{ scale: 0.99 }] },
   logout: { borderTopWidth: 1, borderTopColor: mobileTheme.color.border, paddingTop: 20, gap: 14, flexDirection: "row", alignItems: "center", justifyContent: "space-between", flexWrap: "wrap" },
   logoutCopy: { flex: 1, minWidth: 180, gap: 2 },
   logoutTitle: { color: mobileTheme.color.ink, fontSize: 15, fontWeight: "700" },

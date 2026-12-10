@@ -68,6 +68,9 @@ jobs:
       - name: Check architecture boundaries
         run: npm run architecture:check
 
+      - name: Validate shared design tokens
+        run: npm run design:check
+
       - name: Test worker transport
         run: npm run worker:test
 
@@ -92,6 +95,9 @@ jobs:
       - name: Run unit tests
         run: npm test
 
+      - name: Run shared UI browser smoke tests
+        run: npm run test:e2e -- --test-list tests/e2e/shared-ui-smoke.txt
+
       - name: Apply test database migrations
         run: npx prisma migrate deploy
 
@@ -112,10 +118,10 @@ jobs:
           node --conditions=react-server --import tsx scripts/qa/seed-move-out.ts
           node --conditions=react-server --import tsx scripts/qa/seed-tenant-start.ts
 
-      - name: Run browser smoke tests
+      - name: Run remaining browser tests
         env:
           TEST_DATABASE_URL: postgresql://estatedesk:ci-only-password@localhost:5432/estatedesk_test
-        run: npm run test:e2e
+        run: npm run test:e2e -- --test-list-invert tests/e2e/shared-ui-smoke.txt
 
       - name: Verify disposable backup recovery
         env:

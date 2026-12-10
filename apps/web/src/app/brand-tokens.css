@@ -2,9 +2,9 @@
 :root, body.estate-glass-system, body.estate-glass-system :is(.estate-workspace, .ed-theme-page, .ed-mobile-surface, .app-mobile-canvas, .platform-shell-admin, .platform-shell-developer) {
   --ed-canvas: #ffffff;
   --ed-surface: #ffffff;
-  --ed-brand: #14634e;
-  --ed-brandHover: #104f3f;
-  --ed-brandDark: #123c32;
+  --ed-brand: #000000;
+  --ed-brandHover: #262626;
+  --ed-brandDark: #171717;
   --ed-onBrand: #ffffff;
   --ed-ink: #000000;
   --ed-text: #333333;
@@ -15,8 +15,8 @@
   --ed-ring: #000000;
   --ed-danger: #b42332;
   --ed-onDanger: #ffffff;
-  --ed-buttonSecondary: #e3ece5;
-  --ed-buttonSecondaryInk: #12392f;
+  --ed-buttonSecondary: #ffffff;
+  --ed-buttonSecondaryInk: #000000;
   --background: var(--ed-canvas);
   --foreground: var(--ed-ink);
   --card: var(--ed-surface);
@@ -67,10 +67,10 @@
 html.dark, html.dark body.estate-glass-system, html.dark body.estate-glass-system :is(.estate-workspace, .ed-theme-page, .ed-mobile-surface, .app-mobile-canvas, .platform-shell-admin, .platform-shell-developer) {
   --ed-canvas: #000000;
   --ed-surface: #000000;
-  --ed-brand: #79d5b4;
-  --ed-brandHover: #9ce3c9;
-  --ed-brandDark: #123c32;
-  --ed-onBrand: #102b21;
+  --ed-brand: #ffffff;
+  --ed-brandHover: #dddddd;
+  --ed-brandDark: #e5e5e5;
+  --ed-onBrand: #000000;
   --ed-ink: #ffffff;
   --ed-text: #e5e5e5;
   --ed-muted: #b3b3b3;
@@ -80,8 +80,8 @@ html.dark, html.dark body.estate-glass-system, html.dark body.estate-glass-syste
   --ed-ring: #ffffff;
   --ed-danger: #ffb4ba;
   --ed-onDanger: #4b111a;
-  --ed-buttonSecondary: #243e32;
-  --ed-buttonSecondaryInk: #edf6f0;
+  --ed-buttonSecondary: #000000;
+  --ed-buttonSecondaryInk: #ffffff;
   --background: var(--ed-canvas);
   --foreground: var(--ed-ink);
   --card: var(--ed-surface);

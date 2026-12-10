@@ -1,5 +1,11 @@
 :root {
-  color-scheme: light;
+  color-scheme: light dark;
+  --canvas: #fff;
+  --ink: #000;
+  --muted: #555;
+  --border: #767676;
+  --hover: #f5f5f5;
+  --primary-hover: #262626;
   font-family:
     ui-sans-serif,
     system-ui,
@@ -9,6 +15,17 @@
     sans-serif;
 }
 
+@media (prefers-color-scheme: dark) {
+  :root {
+    --canvas: #000;
+    --ink: #fff;
+    --muted: #b3b3b3;
+    --border: #8c8c8c;
+    --hover: #171717;
+    --primary-hover: #ddd;
+  }
+}
+
 * {
   box-sizing: border-box;
 }
@@ -16,8 +33,8 @@
 body {
   margin: 0;
   width: 320px;
-  background: #f8fafc;
-  color: #0f172a;
+  background: var(--canvas);
+  color: var(--ink);
 }
 
 .panel {
@@ -32,6 +49,7 @@ body {
 
 .logo {
   border-radius: 12px;
+  filter: grayscale(1);
 }
 
 .eyebrow {
@@ -40,7 +58,7 @@ body {
   font-weight: 600;
   letter-spacing: 0.12em;
   text-transform: uppercase;
-  color: #0f766e;
+  color: var(--ink);
 }
 
 .title {
@@ -55,8 +73,8 @@ body {
   height: 28px;
   padding: 0 8px;
   border-radius: 999px;
-  background: #0f766e;
-  color: #ffffff;
+  background: var(--ink);
+  color: var(--canvas);
   font-size: 12px;
   font-weight: 700;
   display: inline-flex;
@@ -72,7 +90,7 @@ body {
   margin: 14px 0 0;
   font-size: 13px;
   line-height: 1.5;
-  color: #475569;
+  color: var(--muted);
 }
 
 .actions,
@@ -83,10 +101,10 @@ body {
 }
 
 .button {
-  border: 1px solid #cbd5e1;
+  border: 1px solid var(--border);
   border-radius: 12px;
-  background: #ffffff;
-  color: #0f172a;
+  background: var(--canvas);
+  color: var(--ink);
   font-size: 13px;
   font-weight: 600;
   padding: 11px 14px;
@@ -94,22 +112,22 @@ body {
 }
 
 .button:hover {
-  background: #f1f5f9;
+  background: var(--hover);
 }
 
 .button-primary {
-  border-color: #0f766e;
-  background: #0f766e;
-  color: #ffffff;
+  border-color: var(--ink);
+  background: var(--ink);
+  color: var(--canvas);
 }
 
 .button-primary:hover {
-  background: #115e59;
+  background: var(--primary-hover);
 }
 
 .footnote {
   margin: 14px 0 0;
   font-size: 11px;
   line-height: 1.5;
-  color: #64748b;
+  color: var(--muted);
 }

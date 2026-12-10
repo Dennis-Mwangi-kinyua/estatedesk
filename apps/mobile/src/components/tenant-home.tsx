@@ -129,7 +129,7 @@ export function TenantHome({ session, busy, openNative, openPlatform, onError, t
         <Text style={m.eyebrow}>YOUR TENANT WORKSPACE</Text>
         <Text accessibilityRole="header" style={m.greeting}>Welcome back, {session.fullName.split(" ")[0]}</Text>
         <Text style={s.heroBody}>Your rent, lease, and service requests in one place.</Text>
-        <View style={m.organizationPill}><AppIcon name="home" size={15} color="#d6ece0" /><Text style={m.organizationName}>{session.organizationName ?? "EstateDesk"}</Text></View>
+        <View style={m.organizationPill}><AppIcon name="home" size={15} color="#e6e6e6" /><Text style={m.organizationName}>{session.organizationName ?? "EstateDesk"}</Text></View>
       </View>
       <View style={[m.heroActions, cardGrid.columns >= 3 && { flexDirection: "row", alignItems: "stretch" }]}>
         {session.canViewBills ? <View style={cardGrid.columns >= 3 ? { flex: 1, minWidth: 0 } : undefined}><Action dark emoji="💳" title={summary.bills && summary.bills.totalBalance > 0 ? "Pay outstanding balance" : "View payments"} onPress={() => openNative("bills")} disabled={busy} /></View> : null}
@@ -139,7 +139,7 @@ export function TenantHome({ session, busy, openNative, openPlatform, onError, t
     </View>
 
     <Section title="Your account at a glance">
-      {loading ? <ActivityIndicator accessibilityLabel="Loading your account summary" color="#14634e" /> : null}
+      {loading ? <ActivityIndicator accessibilityLabel="Loading your account summary" color={mobileTheme.color.brand} /> : null}
       <View style={[cardGridStyles.grid, { justifyContent: "flex-start" }]}>{metrics.map(metric => <Pressable key={metric.title} accessibilityRole="button" accessibilityLabel={`${metric.title}: ${metric.value}. ${metric.detail}`} disabled={busy} onPress={metric.onPress}
         style={({ pressed }) => [s.metric, cardGridStyles.card, m.centerCard, gridStyle, m.compactCard, pressed && cardGridStyles.pressed, busy && cardGridStyles.disabled]}>
         <View style={s.metricHeading}><AppIcon badge={metric.emoji} size={24} /><Text style={[s.metricLabel, s.flex]}>{metric.title}</Text></View><Text style={s.metricValue}>{metric.value}</Text><Text style={s.caption}>{metric.detail}</Text>
@@ -220,7 +220,7 @@ export function TenantHome({ session, busy, openNative, openPlatform, onError, t
 
     {tab === "services" ? <>
     <View style={{ gap: 12 }}>
-      <TextInput accessibilityLabel="Search tenant features" placeholder="Search bills, lease, help…" placeholderTextColor="#6b7d72" value={query} onChangeText={setQuery} autoCorrect={false} maxLength={100} returnKeyType="search" onSubmitEditing={Keyboard.dismiss} style={[s.searchInput, m.searchInput]} />
+      <TextInput accessibilityLabel="Search tenant features" placeholder="Search bills, lease, help…" placeholderTextColor="#787878" value={query} onChangeText={setQuery} autoCorrect={false} maxLength={100} returnKeyType="search" onSubmitEditing={Keyboard.dismiss} style={[s.searchInput, m.searchInput]} />
       {query ? <Action title="Clear search" onPress={() => { setQuery(""); Keyboard.dismiss(); }} /> : null}
       {query ? <Text accessibilityLiveRegion="polite" style={s.caption}>{visibleGroups.reduce((total, group) => total + group.cards.length, 0)} matching features</Text> : null}
     </View>
@@ -258,7 +258,7 @@ const m = StyleSheet.create({
   hero: { padding: mobileTheme.space.xl, gap: 18, backgroundColor: mobileTheme.color.surface, borderWidth: 1, borderColor: mobileTheme.color.border, borderRadius: mobileTheme.radius.panel },
   greeting: { textAlign: "left", color: mobileTheme.color.ink, fontSize: 29, lineHeight: 36, fontWeight: "700", letterSpacing: -0.5, marginTop: 3 },
   balance: { textAlign: "left", color: mobileTheme.color.ink, fontSize: 32, lineHeight: 41, fontWeight: "700", letterSpacing: -0.6 },
-  bell: { minWidth: 48, minHeight: 48, borderRadius: 16, backgroundColor: "#285447", alignItems: "center", justifyContent: "center" },
+  bell: { minWidth: 48, minHeight: 48, borderRadius: 16, backgroundColor: "#4a4a4a", alignItems: "center", justifyContent: "center" },
   bellEmoji: { fontSize: 23, lineHeight: 31 }, unreadDot: { position: "absolute", top: 9, right: 9, width: 8, height: 8, borderRadius: 4, backgroundColor: "#f5c96c" },
   shortcut: { padding: 16, minHeight: 124, gap: 8, borderRadius: 18, backgroundColor: mobileTheme.color.surface, borderWidth: 1, borderColor: mobileTheme.color.border },
   shortcutEmoji: { fontSize: 26, lineHeight: 34 }, pageHeading: { gap: 8 }, pageTitle: { textAlign: "left", color: mobileTheme.color.ink, fontSize: 27, lineHeight: 35, fontWeight: "700" },

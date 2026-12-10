@@ -211,21 +211,21 @@ html.dark body.estate-glass-system .subscription-warning {
 
 /* Legacy unclassified actions use the shared brand; variants retain their hierarchy. */
 body.estate-glass-system {
-  --primary: var(--ed-brand, #14634e);
+  --primary: var(--ed-brand, #515151);
   --primary-foreground: #fff;
-  --ring: var(--ed-ring, #14634e);
+  --ring: var(--ed-ring, #515151);
 }
 body.estate-glass-system :is(button, summary[role="button"], a[data-workspace-action="true"], a[data-page-button="true"]):not([class*="inset-0"]):not([class*="inset-x-0"]):not([aria-label*="overlay"]):not([role="switch"]):not(.workspace-navigation-backdrop):not([data-logout-form] *):not([data-variant]):not([data-theme-toggle]):not(.public-action) {
-  background-color: var(--ed-brand, #14634e) !important;
+  background-color: var(--ed-brand, #515151) !important;
   background-image: none !important;
-  border-color: var(--ed-brand, #14634e) !important;
+  border-color: var(--ed-brand, #515151) !important;
   color: var(--ed-onBrand, #fff) !important;
   border-radius: .75rem;
   transition: background-color 160ms ease, border-color 160ms ease, box-shadow 160ms ease;
 }
 body.estate-glass-system :is(button, summary[role="button"], a[data-workspace-action="true"], a[data-page-button="true"]):not([class*="inset-0"]):not([class*="inset-x-0"]):not([aria-label*="overlay"]):not([role="switch"]):not(.workspace-navigation-backdrop):not([data-logout-form] *):not([data-variant]):not([data-theme-toggle]):not(.public-action):hover {
-  background-color: var(--ed-brandHover, #104f3f) !important;
-  border-color: var(--ed-brandHover, #104f3f) !important;
+  background-color: var(--ed-brandHover, #404040) !important;
+  border-color: var(--ed-brandHover, #404040) !important;
 }
 /* Action labels and icons follow their control's foreground.
    Keep this in utilities alongside the legacy important text mappings. */

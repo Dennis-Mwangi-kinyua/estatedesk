@@ -30,7 +30,7 @@ function Choice({ field, value, change, disabled }: { field: NativeActionField; 
     <Text style={[styles.subtitle, { flex: 1 }]}>{field.options?.find(option => option.value === value)?.label ?? "Choose…"}</Text><AppIcon name="chevron-down" size={18} />
   </Pressable><Modal visible={opened} animationType="slide" presentationStyle="pageSheet" onRequestClose={() => setOpened(false)}><SafeAreaView style={{ flex: 1, padding: 20, gap: 16, backgroundColor: mobileTheme.color.surface }}>
     <Button label="Back to form" icon="arrow-left" secondary onPress={() => setOpened(false)} /><Text accessibilityRole="header" style={styles.cardTitle}>{field.label}</Text>
-    <TextInput accessibilityLabel={`Find ${field.label}`} placeholder="Search options…" placeholderTextColor="#62766a" value={query} onChangeText={setQuery} style={styles.input} autoCorrect={false} />
+    <TextInput accessibilityLabel={`Find ${field.label}`} placeholder="Search options…" placeholderTextColor="#717171" value={query} onChangeText={setQuery} style={styles.input} autoCorrect={false} />
     <FlatList data={choices} keyboardShouldPersistTaps="handled" keyExtractor={option => option.key} ListEmptyComponent={<Text style={styles.subtitle}>No matching options.</Text>} renderItem={({ item }) => <Pressable accessibilityRole="radio" accessibilityLabel={item.label} accessibilityState={{ checked: value === item.value }} onPress={() => { change(item.value); setOpened(false); }} style={[styles.card, { marginBottom: 10, flexDirection: "row", alignItems: "center" }]}><Text style={[styles.subtitle, { flex: 1 }]}>{item.label}</Text>{value === item.value ? <AppIcon name="check-circle" /> : null}</Pressable>} />
   </SafeAreaView></Modal></View>;
 }
@@ -78,7 +78,7 @@ function FormField({ field, value, change, disabled, accessCard = false, values 
     if (accessCard) return <View style={s.accessOptions}>{(field.options ?? []).map(option => {
       const checked = selected.includes(option.value);
       return <Pressable key={option.value} accessibilityRole="checkbox" accessibilityLabel={option.label} accessibilityState={{ checked, disabled }} disabled={disabled} onPress={() => change(JSON.stringify(checked ? selected.filter(item => item !== option.value) : [...selected, option.value]))} style={({ pressed }) => [s.accessOption, checked && s.accessOptionSelected, pressed && { opacity: 0.72 }]}>
-        <View style={[s.accessOptionIcon, checked && s.accessOptionIconSelected]}><AppIcon name={checked ? "eye-off" : "eye"} size={17} color={checked ? "#9a5b16" : "#47725f"} /></View><View style={{ flex: 1, minWidth: 0, gap: 3 }}><Text style={styles.label}>{option.label}</Text><Text style={s.accessOptionHint}>{checked ? "Blocked for this role" : "Available by role rules"}</Text></View><AppIcon name={checked ? "check-circle" : "chevron-right"} size={19} color={checked ? "#a36a21" : "#819188"} />
+        <View style={[s.accessOptionIcon, checked && s.accessOptionIconSelected]}><AppIcon name={checked ? "eye-off" : "eye"} size={17} color={checked ? "#9a5b16" : "#676767"} /></View><View style={{ flex: 1, minWidth: 0, gap: 3 }}><Text style={styles.label}>{option.label}</Text><Text style={s.accessOptionHint}>{checked ? "Blocked for this role" : "Available by role rules"}</Text></View><AppIcon name={checked ? "check-circle" : "chevron-right"} size={19} color={checked ? "#a36a21" : "#8d8d8d"} />
       </Pressable>;
     })}</View>;
     return <View style={{ gap: 10 }}><Text style={styles.label}>{field.label}</Text>{field.options?.map(option => <Button key={option.value} label={option.label} checked={selected.includes(option.value)} disabled={disabled} secondary onPress={() => change(JSON.stringify(selected.includes(option.value) ? selected.filter(item => item !== option.value) : [...selected, option.value]))} />)}</View>;
@@ -216,7 +216,7 @@ export function NativeActionForm({ request, close, onError, onBusyChange }: { re
     <View style={{ paddingHorizontal: 20, paddingVertical: 8 }}><Button label={result ? "Done" : "Back to workspace"} icon="arrow-left" secondary disabled={busy} onPress={leave} /></View>
     <ScrollView ref={scroll} keyboardShouldPersistTaps="handled" contentContainerStyle={{ width: "100%", maxWidth: 760, alignSelf: "center", padding: 20, paddingBottom: 48, gap: 18 }}>
       <IconTile name={definition?.destructive ? "alert-triangle" : "edit-3"} /><Text accessibilityRole="header" style={styles.title}>{definition?.title ?? "Loading form"}</Text>
-      {loading ? <ActivityIndicator accessibilityLabel="Loading form" color="#14634e" /> : null}
+      {loading ? <ActivityIndicator accessibilityLabel="Loading form" color={mobileTheme.color.brand} /> : null}
       {draftMessage ? <Text accessibilityLiveRegion="polite" style={styles.subtitle}>{draftMessage}</Text> : null}
       {savedDraft && definition ? <View style={styles.card}><Text style={styles.cardTitle}>Unfinished form found</Text><Text style={styles.subtitle}>Restore your saved entries. Review them before submitting; passwords, signatures and consent are never restored.</Text>
         <Button label="Restore saved draft" secondary disabled={busy || savedDraft.version !== formDraftVersion(definition)} onPress={() => {
@@ -243,7 +243,7 @@ export function NativeActionForm({ request, close, onError, onBusyChange }: { re
 const s = StyleSheet.create({
   stepCard: { minHeight: 76, flexDirection: "row", alignItems: "center", gap: 12, padding: 14, borderRadius: 18, borderWidth: 1, borderColor: mobileTheme.color.border, backgroundColor: mobileTheme.color.surface },
   stepEyebrow: { color: mobileTheme.color.muted, fontSize: 10, fontWeight: "800", letterSpacing: 1 },
-  stepCount: { color: "#14634e", fontSize: 13, fontWeight: "800" },
+  stepCount: { color: mobileTheme.color.brand, fontSize: 13, fontWeight: "800" },
   accessFieldGrid: { gap: 12 },
   accessFieldCard: { gap: 13, padding: 14, borderWidth: 1, borderColor: mobileTheme.color.border, borderRadius: 18, backgroundColor: mobileTheme.color.surface },
   accessFieldHeading: { flexDirection: "row", alignItems: "center", gap: 11 },

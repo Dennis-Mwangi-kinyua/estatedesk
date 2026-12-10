@@ -6,7 +6,7 @@ export type TenantTab = "home" | "services" | "activity" | "account";
 export function TenantNavigation({ selected, select, account, disabled }: {
   selected: TenantTab; select: (tab: TenantTab) => void; account: () => void; disabled: boolean;
 }) {
-  return <View style={styles.bar}><View style={styles.inner}>
+  return <View style={styles.bar}><View accessibilityRole="tablist" style={styles.inner}>
     {([
       { id: "home", label: "Home", emoji: "🏡" },
       { id: "services", label: "Services", emoji: "🗂️" },
@@ -22,8 +22,8 @@ export function TenantNavigation({ selected, select, account, disabled }: {
 }
 const styles = StyleSheet.create({
   inner: { flexDirection: "row", width: "100%", maxWidth: 680, alignSelf: "center", gap: 4 },
-  bar: { backgroundColor: mobileTheme.color.surface, borderTopWidth: 1, borderTopColor: mobileTheme.color.border, paddingHorizontal: mobileTheme.space.md, paddingTop: mobileTheme.space.sm, paddingBottom: 6, gap: 4, boxShadow: "0px -2px 8px rgba(18, 57, 47, 0.04)" },
-  item: { flex: 1, minWidth: 0, minHeight: 58, paddingVertical: 8, paddingHorizontal: 2, alignItems: "center", justifyContent: "center", gap: 4, borderRadius: 14, borderWidth: 1, borderColor: "transparent" },
+  bar: { backgroundColor: mobileTheme.color.surface, borderTopWidth: 1, borderTopColor: mobileTheme.color.border, paddingHorizontal: mobileTheme.space.md, paddingTop: mobileTheme.space.sm, paddingBottom: 6, gap: 4, boxShadow: "0px -2px 8px rgba(0, 0, 0, 0.04)" },
+  item: { flex: 1, minWidth: 0, minHeight: 58, paddingVertical: 8, paddingHorizontal: 2, alignItems: "center", justifyContent: "center", gap: 4, borderRadius: mobileTheme.radius.control, borderWidth: 1, borderColor: "transparent" },
   selected: { borderColor: mobileTheme.color.input }, icon: { fontSize: 21, lineHeight: 28 },
   label: { textAlign: "center", flexShrink: 1, color: mobileTheme.color.muted, fontSize: 11, fontWeight: "500" }, selectedLabel: { color: mobileTheme.color.brand, fontWeight: "700" },
 });

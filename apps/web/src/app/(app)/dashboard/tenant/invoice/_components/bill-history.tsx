@@ -1,3 +1,4 @@
+import { EmptyState } from "@/components/shared/empty-state";
 import Link from "@/components/navigation/workspace-link";
 import { Fragment } from "react";
 import { Eye, FileDown, Receipt } from "lucide-react";
@@ -553,12 +554,12 @@ export function BillHistory({
           </div>
         </>
       ) : (
-        <div className="mt-5 ed-theme-muted-panel rounded-[20px] p-4 text-center text-sm text-muted-foreground">
-          {filtered ? <p>No bills match this status.</p> : <p>No issued bills yet. Rent and water invoices appear here once charges are issued and approved.</p>}
-          <div className="mt-3">
-            <InAppGuideLink topic="rent" workspace="tenant" />
-          </div>
-        </div>
+        <EmptyState
+          className="ed-theme-muted-panel mt-5 rounded-[20px] border border-border"
+          message={filtered ? "No bills match this status." : "No issued bills yet. Rent and water invoices appear here once charges are issued and approved."}
+        >
+          <InAppGuideLink topic="rent" workspace="tenant" />
+        </EmptyState>
       )}
     </section>
   );

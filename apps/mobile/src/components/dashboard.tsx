@@ -1,3 +1,4 @@
+import { mobileTheme } from "../design-tokens";
 import { useEffect, useState } from "react";
 import { ActivityIndicator, Pressable, Text, View } from "react-native";
 import type { MobileSession } from "@estatedesk/contracts/mobile";
@@ -29,7 +30,7 @@ export function Dashboard({ session, open, busy }: { session: MobileSession; ope
     return () => { active = false; };
   }, [session, version]);
   return <View onLayout={grid.onLayout} style={{ gap: 14 }}>
-    {loading ? <ActivityIndicator accessibilityLabel="Loading summaries" color="#14634e" /> : null}
+    {loading ? <ActivityIndicator accessibilityLabel="Loading summaries" color={mobileTheme.color.brand} /> : null}
     <View style={g.grid}>{tiles.map(tile => <Pressable key={tile.target} accessibilityRole="button" accessibilityLabel={`${tile.label}: ${tile.value}`} accessibilityHint="Open details" disabled={busy} accessibilityState={{ disabled: busy }} onPress={() => open(tile.target)} style={({ pressed }) => [g.card, grid.cell, pressed && g.pressed, busy && g.disabled]}>
       <IconTile badge={tile.badge} />
       <Text style={s.metricLabel}>{tile.label}</Text><Text style={s.metricValue}>{tile.value}</Text>

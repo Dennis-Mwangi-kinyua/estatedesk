@@ -82,7 +82,7 @@ export function ReportIssueWorkspace({ data }: { data: ReportIssuePageData }) {
                     name="unitId"
                     required
                     defaultValue={leaseUnits[0]?.id ?? ""}
-                    className="w-full rounded-2xl border border-border bg-card px-4 py-3 text-sm text-foreground outline-none transition focus:border-neutral-400"
+                    className="workspace-field"
                   >
                     {leaseUnits.map((unit) => (
                       <option key={unit.id} value={unit.id}>
@@ -107,7 +107,7 @@ export function ReportIssueWorkspace({ data }: { data: ReportIssuePageData }) {
                     maxLength={120}
                     defaultValue={sharedTitle}
                     placeholder="e.g. Bathroom sink leaking"
-                    className="w-full rounded-2xl border border-border bg-card px-4 py-3 text-sm text-foreground outline-none transition focus:border-neutral-400"
+                    className="workspace-field"
                   />
                 </div>
 
@@ -122,7 +122,7 @@ export function ReportIssueWorkspace({ data }: { data: ReportIssuePageData }) {
                     id="priority"
                     name="priority"
                     defaultValue="MEDIUM"
-                    className="w-full rounded-2xl border border-border bg-card px-4 py-3 text-sm text-foreground outline-none transition focus:border-neutral-400"
+                    className="workspace-field"
                   >
                     <option value="LOW">Low</option>
                     <option value="MEDIUM">Medium</option>
@@ -146,7 +146,7 @@ export function ReportIssueWorkspace({ data }: { data: ReportIssuePageData }) {
                     maxLength={2000}
                     defaultValue={sharedDescription}
                     placeholder="Describe the problem, where it is, when it started, and anything that makes it worse or urgent."
-                    className="w-full rounded-2xl border border-border bg-card px-4 py-3 text-sm text-foreground outline-none transition focus:border-neutral-400"
+                    className="workspace-field"
                   />
                 </div>
               </div>

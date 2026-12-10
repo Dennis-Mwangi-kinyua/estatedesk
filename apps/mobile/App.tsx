@@ -164,7 +164,7 @@ function Workspace() {
         // native ScrollView tree and remounts Workflows, resetting its screen.
         refreshControl={<RefreshControl refreshing={!!canRefreshTenant && busy} enabled={!!canRefreshTenant && !busy} tintColor={canRefreshTenant ? mobileTheme.color.brand : "transparent"} colors={canRefreshTenant ? [mobileTheme.color.brand] : ["transparent"]} onRefresh={() => { if (canRefreshTenant && !busy) { setBusy(true); void restore(); } }} />}>
         {!session || offline ? <View style={styles.brand}>
-          <View style={styles.logo}><AppIcon name="home" size={22} color="#ffffff" /></View>
+          <View style={styles.logo}><AppIcon name="home" size={22} color={mobileTheme.color.onBrand} /></View>
           <Text style={styles.brandText}>EstateDesk</Text>
         </View> : null}
         {!session ? <Text style={styles.eyebrow}>Your EstateDesk workspace</Text> : null}
@@ -251,7 +251,7 @@ const styles = StyleSheet.create({
   input: { minHeight: 50, borderWidth: 1, borderColor: mobileTheme.color.input, borderRadius: 10, paddingHorizontal: 14, paddingVertical: 12, color: mobileTheme.color.ink, fontSize: 17 },
   button: { backgroundColor: mobileTheme.color.brand, borderRadius: 12, minHeight: 50, padding: 14, alignItems: "center", justifyContent: "center" },
   secondary: { backgroundColor: mobileTheme.color.buttonSecondary },
-  buttonText: { color: "white", fontSize: 16, fontWeight: "600" },
+  buttonText: { color: mobileTheme.color.onBrand, fontSize: 16, fontWeight: "600" },
   error: { backgroundColor: "#fce9e7", color: "#8f261f", padding: 16, borderRadius: 12, lineHeight: 22 },
   balance: { backgroundColor: mobileTheme.color.surface, borderWidth: 1, borderColor: mobileTheme.color.border, borderRadius: 20, padding: 24, gap: 8 },
   balanceLabel: { color: mobileTheme.color.text, fontSize: 14 },

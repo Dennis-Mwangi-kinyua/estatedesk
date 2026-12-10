@@ -268,9 +268,10 @@ export function LandlordDashboardShell({
 
       <div data-sidebar-offset="padding" className="lg:pl-72">
         <div className="flex min-h-screen flex-col pt-[72px] lg:pt-16">
-          <main className="flex-1 px-3 py-3 pb-20 sm:px-5 sm:py-4 lg:px-8">
-            <div className="app-content-shell">
-              {children}</div>
+          <main tabIndex={-1} className="workspace-main flex-1 pt-3 pb-20 sm:pt-4">
+            <div className="app-content-shell workspace-content">
+              {children}
+            </div>
           </main>
 
           <footer className="fixed bottom-0 left-0 right-0 z-[85] border-t border-border bg-card/80 backdrop-blur-2xl lg:left-72">

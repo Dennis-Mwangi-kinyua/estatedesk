@@ -1,3 +1,4 @@
+import { WorkspaceHero } from "@/components/shared/workspace-hero";
 import { PlatformSticker as VisualSticker } from "./platform-sticker";
 import Link from "@/components/navigation/workspace-link";
 import type { ReactNode } from "react";
@@ -65,28 +66,7 @@ export function PageHeader({
   description: string;
   action?: ReactNode;
 }) {
-  return (
-    <div className="page-header ios-panel rounded-xl border border-border bg-card/90 p-3 shadow-sm backdrop-blur-sm sm:p-5 lg:p-6">
-      <div className="flex flex-col gap-3 sm:gap-4 lg:flex-row lg:items-end lg:justify-between">
-        <div className="min-w-0 flex-1">
-          <p className="text-[10px] font-semibold uppercase tracking-[0.16em] text-muted-foreground sm:text-xs">
-            <span className="inline-flex items-center gap-2"><VisualSticker label={title} size="xs" />{eyebrow}</span>
-          </p>
-          <h1 className="mt-1.5 text-xl font-semibold tracking-tight text-foreground sm:mt-2 sm:text-2xl lg:text-3xl">
-            {title}
-          </h1>
-          <p className="mt-1.5 max-w-3xl text-sm leading-6 text-muted-foreground sm:mt-2">
-            {description}
-          </p>
-        </div>
-        {action ? (
-          <div className="flex w-full min-w-0 shrink-0 flex-col gap-2 sm:w-auto sm:flex-row sm:flex-wrap lg:justify-end [&>*]:w-full [&>*]:justify-center sm:[&>*]:w-auto">
-            {action}
-          </div>
-        ) : null}
-      </div>
-    </div>
-  );
+  return <WorkspaceHero kind="platform" className="page-header" eyebrow={eyebrow} title={title} description={description} actions={action} />;
 }
 
 export function StatCard({

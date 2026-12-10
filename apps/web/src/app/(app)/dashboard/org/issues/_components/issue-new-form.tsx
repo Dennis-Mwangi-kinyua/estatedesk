@@ -64,7 +64,7 @@ export function IssueNewForm({
             minLength={3}
             defaultValue={sharedTitle}
             placeholder="e.g. Broken water heater"
-            className="w-full rounded-md border bg-background px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-ring"
+            className="workspace-field"
           />
         </div>
 
@@ -80,7 +80,7 @@ export function IssueNewForm({
             rows={6}
             defaultValue={sharedDescription}
             placeholder="Describe the issue, location details, and urgency..."
-            className="w-full rounded-md border bg-background px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-ring"
+            className="workspace-field"
           />
         </div>
 
@@ -93,7 +93,7 @@ export function IssueNewForm({
               id="propertyId"
               name="propertyId"
               defaultValue={selectedPropertyId}
-              className="w-full rounded-md border bg-background px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-ring"
+              className="workspace-field"
             >
               <option value="">Select property (optional)</option>
               {properties.map((property) => (
@@ -112,7 +112,7 @@ export function IssueNewForm({
               id="unitId"
               name="unitId"
               defaultValue={selectedUnitId}
-              className="w-full rounded-md border bg-background px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-ring"
+              className="workspace-field"
             >
               <option value="">Select unit (optional)</option>
               {unitsForSelectedProperty.map((unit) => (
@@ -133,7 +133,7 @@ export function IssueNewForm({
             id="priority"
             name="priority"
             defaultValue="MEDIUM"
-            className="w-full rounded-md border bg-background px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-ring"
+            className="workspace-field"
           >
             <option value="LOW">Low</option>
             <option value="MEDIUM">Medium</option>

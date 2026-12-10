@@ -19,18 +19,18 @@ export function PrintedWorkOrder({ data }: { data: PrintedWorkOrderData }) {
       .work-order-document { width: 100%; table-layout: fixed; border-collapse: collapse; }
       .work-order-document thead { background: #fff !important; }
       .work-order-sheet .work-order-document td { padding: 0; vertical-align: top; white-space: normal; overflow-wrap: anywhere; }
-      .wo-header { background: #fff !important; color: #152536; display: flex; justify-content: space-between; gap: 20px; padding-bottom: 18px; border-bottom: 3px solid #166354; }
+      .wo-header { background: #fff !important; color: #152536; display: flex; justify-content: space-between; gap: 20px; padding-bottom: 18px; border-bottom: 3px solid #525252; }
       .wo-header > div { min-width: 0; }
       .wo-header > div:first-child { flex: 1; }
       .wo-header > div:last-child { flex: 0 0 105px; }
-      .wo-header h1 { margin: 3px 0; color: #166354; font-size: 27px; line-height: 1.2; letter-spacing: .08em; }
+      .wo-header h1 { margin: 3px 0; color: #525252; font-size: 27px; line-height: 1.2; letter-spacing: .08em; }
       .wo-brand { font-weight: 700; font-size: 16px; overflow-wrap: anywhere; }
       .work-order-sheet .wo-small { white-space: normal; font-size: 10px; color: #526273; overflow-wrap: anywhere; }
       .wo-reference { margin-top: 8px; font-size: 11px; font-weight: 700; }
       .wo-qr { width: 86px; height: 86px; display: block; margin-left: auto; }
       .wo-qr-caption { max-width: 125px; text-align: right; font-size: 9px; color: #526273; }
       .wo-section { margin-top: 19px; }
-      .wo-section h2 { margin: 0 0 10px; color: #166354; font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .1em; border-bottom: 1px solid #dce4e8; padding-bottom: 6px; }
+      .wo-section h2 { margin: 0 0 10px; color: #525252; font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .1em; border-bottom: 1px solid #dce4e8; padding-bottom: 6px; }
       .wo-title { margin: 16px 0 4px; font-size: 19px; font-weight: 700; line-height: 1.4; overflow-wrap: anywhere; }
       .wo-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px 20px; }
       .wo-grid-three { grid-template-columns: repeat(3, minmax(0, 1fr)); }

@@ -351,7 +351,7 @@ function RentalSearchStrip() {
       </div>
       <Link data-workspace-action="true"
         href="/vacancies"
-        className="inline-flex min-h-12 items-center justify-center gap-2 rounded-lg bg-slate-950 px-4 text-sm font-semibold text-white shadow-sm transition hover:bg-slate-800 lg:min-h-11 lg:px-5 dark:bg-emerald-400 dark:text-[#07130f] dark:hover:bg-emerald-300"
+        className="inline-flex min-h-12 items-center justify-center gap-2 rounded-lg bg-slate-950 px-4 text-sm font-semibold text-white shadow-sm transition hover:bg-slate-800 lg:min-h-11 lg:px-5 dark:bg-emerald-400 dark:text-[#101010] dark:hover:bg-emerald-300"
       >
         <SlidersHorizontal className="h-4 w-4" />
         Browse

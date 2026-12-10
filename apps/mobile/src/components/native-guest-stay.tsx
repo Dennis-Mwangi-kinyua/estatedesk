@@ -40,7 +40,7 @@ export function NativeGuestStay({ back }: { back: () => void }) {
   return <View style={{ gap: 18 }}>
     <Button label="Back to sign in" icon="arrow-left" secondary onPress={back} />
     <View style={styles.card}><IconTile name="key" /><Text accessibilityRole="header" style={styles.title}>Guest stay access</Text><Text style={styles.subtitle}>Use the private access code provided by your host. Your code is stored securely on this device.</Text></View>
-    {busy ? <View style={styles.card}><ActivityIndicator accessibilityLabel="Loading stay" color="#14634e" /><Text style={styles.subtitle}>Checking guest access…</Text></View> : null}
+    {busy ? <View style={styles.card}><ActivityIndicator accessibilityLabel="Loading stay" color={mobileTheme.color.brand} /><Text style={styles.subtitle}>Checking guest access…</Text></View> : null}
     {!stay && !busy ? <View style={styles.card}>
       <Text style={styles.label}>Guest access code</Text>
       <TextInput accessibilityLabel="Guest access code" autoCapitalize="none" autoCorrect={false} value={code} onChangeText={setCode} editable={!busy} style={styles.input} maxLength={64} />
@@ -55,11 +55,11 @@ export function NativeGuestStay({ back }: { back: () => void }) {
         <Button label="Sign out of this stay" icon="log-out" secondary onPress={() => void logout()} />
       </View>
       <View style={styles.card}><Text accessibilityRole="header" style={styles.cardTitle}>Contact your host</Text><Text style={styles.subtitle}>Send a stay request or message. Only your host and authorized workspace staff can review it.</Text>
-        <TextInput accessibilityLabel="Message to host" placeholder="How can your host help?" placeholderTextColor="#62766a" multiline maxLength={2000} value={message} onChangeText={setMessage} editable={!sending} style={[styles.input, { minHeight: 120, textAlignVertical: "top" }]} />
+        <TextInput accessibilityLabel="Message to host" placeholder="How can your host help?" placeholderTextColor="#717171" multiline maxLength={2000} value={message} onChangeText={setMessage} editable={!sending} style={[styles.input, { minHeight: 120, textAlignVertical: "top" }]} />
         {notice ? <Text accessibilityLiveRegion="polite" style={styles.subtitle}>{notice}</Text> : null}{error ? <Text accessibilityRole="alert" style={styles.error}>{error}</Text> : null}
         <Button label={sending ? "Sending request…" : "Send request"} icon="send" disabled={sending || message.trim().length < 5} onPress={() => void submit()} />
       </View>
-      <View style={{ gap: 10 }}><Text accessibilityRole="header" style={styles.cardTitle}>Recent requests</Text>{stay.requests.length ? stay.requests.map(item => <View key={item.id} style={styles.card}><View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}><AppIcon name={item.resolved ? "check-circle" : "clock"} size={18} color={item.resolved ? "#14634e" : "#a36519"} /><Text style={styles.label}>{item.resolved ? "Resolved" : "Open"} · {date(item.createdAt)}</Text></View><Text style={styles.subtitle}>{item.message}</Text></View>) : <Text style={styles.subtitle}>No requests have been sent for this stay.</Text>}</View>
+      <View style={{ gap: 10 }}><Text accessibilityRole="header" style={styles.cardTitle}>Recent requests</Text>{stay.requests.length ? stay.requests.map(item => <View key={item.id} style={styles.card}><View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}><AppIcon name={item.resolved ? "check-circle" : "clock"} size={18} color={item.resolved ? mobileTheme.color.brand : "#a36519"} /><Text style={styles.label}>{item.resolved ? "Resolved" : "Open"} · {date(item.createdAt)}</Text></View><Text style={styles.subtitle}>{item.message}</Text></View>) : <Text style={styles.subtitle}>No requests have been sent for this stay.</Text>}</View>
     </> : null}
   </View>;
 }
